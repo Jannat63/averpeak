@@ -391,3 +391,9 @@ h2 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); margin-bottom: 1.1rem; }
   .fact { grid-template-columns: 5.2rem 1fr; }
   .hero .actions--center { flex-direction: column; }
 }
+
+/* Developer credit */
+.credit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; margin: 1rem 0; font-size: .9rem; }
+.credit a { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.credit a:hover, .credit a:focus-visible { color: var(--accent); }
+.credit svg { width: 20px; height: 20px; }

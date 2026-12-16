@@ -72,3 +72,12 @@ Needs Apache hosting with PHP 7.4+ and the SQLite extension (usual on cPanel). G
 Features: drafts, scheduling, preview, categories, tags, search, pagination, media library, RSS, sitemap, 301 redirects for changed URLs, password change.
 
 The admin sets a session cookie, so check the site's privacy note.
+
+## Run it on your computer
+
+Opening `index.html` directly shows only the landing page. The blog needs PHP.
+
+1. Windows: install XAMPP (only its PHP is used), then double-click `start-windows.bat`. Mac or Linux: install PHP with SQLite, then run `sh start-mac-linux.sh`.
+2. Create `blog/data/password.txt` with a password of 10+ characters, then reload the admin page.
+
+Before deploying, do not upload your local `blog/data/hash` unless you want the same password on the live site.

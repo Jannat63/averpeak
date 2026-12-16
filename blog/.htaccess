@@ -2,6 +2,7 @@ DirectoryIndex index.php
 RewriteEngine On
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1) [NC]
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]

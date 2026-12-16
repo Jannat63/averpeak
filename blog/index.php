@@ -18,8 +18,11 @@ if ($slug === '') {
     $ld = ['@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $title, 'url' => $url, 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => $items]];
     $head = ($filtered ? '<meta name="robots" content="noindex,follow">' : '') . '<meta property="og:type" content="website"><meta property="og:image" content="' . h(absolute(cfg('banner_image') ?: '/assets/img/og-image.png')) . '"><script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
     page_top($title, cfg('banner_text'), $url, $head);
-    echo '<section class="banner">' . (cfg('banner_image') ? img(cfg('banner_image'), '', 'fetchpriority="high"') : '') . '<div><h1>' . h($cat ?: cfg('banner_title')) . '</h1><p>' . h(cfg('banner_text')) . '</p></div></section>';
-    echo '<form class="search"><label>Search articles<input type="search" name="q" value="' . h($find) . '"></label></form>';
+    echo '<section class="hub-hero"><div class="wrap"><h1>' . h($cat ?: cfg('banner_title')) . '</h1><p>' . h(cfg('banner_text')) . '</p><form class="search" role="search" action="/blog/"><input type="search" name="q" value="' . h($find) . '" placeholder="Search articles" aria-label="Search articles"><button class="btn">Search</button></form>';
+    $cats = array_unique(array_filter(array_column(live(), 'category')));
+    if ($cats) { echo '<nav class="chips" aria-label="Categories"><a class="pill" href="/blog/">All</a>'; foreach ($cats as $c) echo '<a class="pill" href="/blog/?category=' . h(urlencode($c)) . '">' . h($c) . '</a>'; echo '</nav>'; }
+    echo '</div></section><div class="wrap">';
+    if (cfg('banner_image') && !$filtered) echo '<div class="banner">' . img(cfg('banner_image'), '', 'fetchpriority="high"') . '</div>';
     $card = function ($p) {
         echo '<article class="card">' . ($p['image'] ? '<a href="/blog/' . h($p['slug']) . '">' . img($p['image'], $p['image_alt']) . '</a>' : '') . '<div>'
             . ($p['category'] ? '<a href="/blog/?category=' . h(urlencode($p['category'])) . '">' . h($p['category']) . '</a>' : '')
@@ -30,10 +33,11 @@ if ($slug === '') {
     $ids = array_column($top, 'id');
     $rest = array_filter($shown, function ($p) use ($ids) { return !in_array($p['id'], $ids); });
     if ($rest) { echo '<h2>' . ($filtered ? 'Results' : 'Latest articles') . '</h2><div class="grid">'; array_map($card, $rest); echo '</div>'; }
-    if (!$shown) echo '<p>No posts found.</p>';
+    if (!$shown) echo '<div class="empty"><h2>' . ($filtered ? 'No matching articles' : 'First articles are on the way') . '</h2><p>' . ($filtered ? 'Try a different word, or see all articles.' : 'In the meantime, you can see my work and services on my portfolio.') . '</p><a class="btn" href="' . ($filtered ? '/blog/">All articles' : 'https://siamsamin.com/">Come to my portfolio') . '</a></div>';
     $link = function ($n) use ($find, $cat, $tag) { return '/blog/?' . h(http_build_query(array_filter(['q' => $find, 'category' => $cat, 'tag' => $tag, 'page' => $n]))); };
     if ($page > 1) echo '<a href="' . $link($page - 1) . '">Newer</a> ';
     if ($page * 9 < count($posts)) echo '<a href="' . $link($page + 1) . '">Older</a>';
+    echo '</div>';
     page_end(); exit;
 }
 $p = q("SELECT * FROM posts WHERE slug=? AND status='published' AND published_at<=?", [$slug, date('Y-m-d H:i')])->fetch();

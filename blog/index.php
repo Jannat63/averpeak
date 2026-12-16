@@ -51,11 +51,11 @@ $ld = ['@context' => 'https://schema.org', '@graph' => [
 $head = '<meta property="og:type" content="article"><meta property="og:image" content="' . h($img) . '"><meta name="twitter:card" content="summary_large_image">'
     . '<meta name="robots" content="' . ($p['noindex'] ? 'noindex' : 'max-image-preview:large') . '"><script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $head);
-echo '<article class="post"><nav class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a></nav><h1>' . h($p['title']) . '</h1><small>By ' . h($name) . ' · ' . date('j F Y', strtotime($p['published_at'])) . ' · ' . minutes($p['body']) . ' min read</small>';
+echo '<article class="post"><nav class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a></nav><h1>' . h($p['title']) . '</h1><small>By <a href="/blog/author">' . h($name) . '</a> · ' . date('j F Y', strtotime($p['published_at'])) . ' · ' . minutes($p['body']) . ' min read</small>';
 if ($p['image']) echo img($p['image'], $p['image_alt'], 'fetchpriority="high"');
 echo render($p['body']);
 foreach (array_filter(array_map('trim', explode(',', (string)$p['tags']))) as $t) echo '<a href="/blog/?tag=' . h(urlencode($t)) . '">#' . h($t) . '</a> ';
-echo '<aside class="author">' . (cfg('author_photo') ? img(cfg('author_photo'), $name) : '') . '<div><strong>' . h($name) . '</strong><br><small>' . h(cfg('author_job')) . '</small><p>' . h(cfg('author_bio')) . '</p><a href="' . h(cfg('author_url')) . '" rel="author">More about ' . h($name) . '</a></div></aside>';
+echo '<aside class="author">' . (cfg('author_photo') ? img(cfg('author_photo'), $name) : '') . '<div><strong>' . h($name) . '</strong><br><small>' . h(cfg('author_job')) . '</small><p>' . h(cfg('author_bio')) . '</p><a href="/blog/author" rel="author">More about ' . h($name) . '</a></div></aside>';
 $more = array_slice(array_filter(live(), function ($r) use ($p) { return $r['id'] !== $p['id'] && $r['category'] === $p['category']; }), 0, 3);
 if ($more) { echo '<h2>Related articles</h2><ul>'; foreach ($more as $r) echo '<li><a href="/blog/' . h($r['slug']) . '">' . h($r['title']) . '</a></li>'; echo '</ul>'; }
 echo '</article>';

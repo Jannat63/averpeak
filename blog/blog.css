@@ -1,0 +1,8 @@
+.blog-bar{display:flex;justify-content:space-between;padding-block:1.25rem}
+.blog-bar nav a{margin-left:1rem}
+.blog{max-width:760px;padding-block:2rem 4rem;overflow-wrap:break-word}
+.blog img{max-width:100%;height:auto}
+.blog a{color:var(--accent)}
+.blog label{display:block;margin:0 0 1rem}
+.blog input:not([type=checkbox]),.blog textarea,.blog select{display:block;width:100%;padding:.6rem;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.blog button{padding:.4rem 1rem;cursor:pointer}

@@ -22,14 +22,22 @@ if (empty($_SESSION['in'])) {
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: admin.php'); exit; }
 if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: admin.php'); exit; }
-$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
+$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
 $p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0];
+if ($post && isset($_POST['password_change'])) {
+    if (password_verify($_POST['current'], file_get_contents($hashFile)) && strlen($_POST['new']) >= 10) { file_put_contents($hashFile, password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
+    else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
+}
+if (isset($_GET['preview']) && $p) { page_top('Preview', '', SITE . '/blog/'); echo '<p><a href="admin.php?id=' . $id . '">Back to editor</a></p><h1>' . h($p['title']) . '</h1>' . ($p['image'] ? '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">' : '') . render($p['body']); page_end(); exit; }
 if ($post && isset($_POST['save'])) {
+    $before = $p['slug']; $old = (string)$p['old_slugs'];
     foreach ($fields as $f) $p[$f] = trim($_POST[$f] ?? '');
+    $p['old_slugs'] = $old;
     $p['noindex'] = isset($_POST['noindex']) ? 1 : 0;
     $p['slug'] = trim(preg_replace('~[^a-z0-9]+~', '-', strtolower($p['slug'] ?: $p['title'])), '-') ?: 'post-' . time();
+    if ($before && $before !== $p['slug']) $p['old_slugs'] = trim("$old $before");
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
     $p['published_at'] = str_replace('T', ' ', $p['published_at']) ?: date('Y-m-d H:i');
     $p['author'] = $p['author'] ?: 'Siam Samin';
@@ -57,6 +65,8 @@ field('Title', 'title', $p, 'required');
 field('URL slug (blank = from title)', 'slug', $p);
 area('Excerpt', 'excerpt', $p);
 area('Content (## heading, - list, **bold**, [text](url))', 'body', $p, 'rows="18" required');
+field('Category', 'category', $p);
+field('Tags (comma separated)', 'tags', $p);
 echo '<h2>SEO</h2>';
 field('SEO title (about 60 characters)', 'seo_title', $p, 'maxlength="70"');
 area('Meta description (about 155 characters)', 'meta_description', $p, 'maxlength="170"');
@@ -68,9 +78,14 @@ field('Image alt text', 'image_alt', $p);
 field('Author', 'author', $p);
 echo '<label><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines (noindex)</label>';
 echo '<h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label>';
-echo '<label>Publish date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', $p['published_at'])) . '"></label><button name="save">Save</button></form><h2>All posts</h2>';
+echo '<label>Publish date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', $p['published_at'])) . '"></label><button name="save">Save</button></form>';
+if ($id) echo '<p><a href="admin.php?preview=1&amp;id=' . $id . '">Preview saved version</a></p>';
+echo '<h2>All posts</h2>';
 foreach (q('SELECT id,title,status,published_at FROM posts ORDER BY id DESC') as $r) {
     $state = $r['status'] === 'published' && $r['published_at'] > date('Y-m-d H:i') ? 'scheduled' : $r['status'];
     echo '<form method="post" onsubmit="return confirm(\'Delete this post?\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '"><a href="admin.php?id=' . $r['id'] . '">' . h($r['title']) . "</a> ($state) <button name=\"delete\">Delete</button></form>";
 }
+echo '<h2>Media library</h2>';
+foreach (glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) as $file) { $u = '/blog/uploads/' . basename($file); echo '<p><img src="' . $u . '" alt="" width="120"><br><code>![description](' . $u . ')</code></p>'; }
+echo '<h2>Change password</h2><form method="post">' . $token . '<label>Current<input type="password" name="current" required></label><label>New<input type="password" name="new" minlength="10" required></label><button name="password_change">Change</button></form>';
 page_end();

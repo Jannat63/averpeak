@@ -6,7 +6,7 @@ function db() {
     static $db;
     if (!$db) {
         $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
+        $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, category TEXT, tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
     }
     return $db;
 }
@@ -36,7 +36,7 @@ function page_top($title, $desc, $canonical, $head = '') { ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= h($title) ?></title><meta name="description" content="<?= h($desc) ?>"><link rel="canonical" href="<?= h($canonical) ?>">
 <meta property="og:title" content="<?= h($title) ?>"><meta property="og:description" content="<?= h($desc) ?>"><meta property="og:url" content="<?= h($canonical) ?>"><?= $head ?>
-<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/blog.css"></head>
+<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/blog.css"><link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml"></head>
 <body><header class="blog-bar wrap"><a href="/">averpeak</a><nav><a href="/blog/">Blog</a> <a href="https://siamsamin.com/">Portfolio ↗</a></nav></header><main class="wrap blog">
 <?php }
 function page_end() { echo '</main></body></html>'; }

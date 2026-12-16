@@ -69,4 +69,6 @@ Needs Apache hosting with PHP 7.4+ and the SQLite extension (usual on cPanel). G
 2. Open `https://averpeak.com/blog/admin.php` and sign in. The text file is replaced by a hash.
 3. Make sure `blog/data` and `blog/uploads` are writable. Back both up; they are not stored in Git.
 
+Features: drafts, scheduling, preview, categories, tags, search, pagination, media library, RSS, sitemap, 301 redirects for changed URLs, password change.
+
 The admin sets a session cookie, so check the site's privacy note.

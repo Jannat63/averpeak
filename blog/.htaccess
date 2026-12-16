@@ -1,4 +1,5 @@
 DirectoryIndex index.php
 RewriteEngine On
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
+RewriteRule ^feed\.xml$ feed.php [L]
 RewriteRule ^([a-z0-9-]+)/?$ index.php?slug=$1 [L,QSA]

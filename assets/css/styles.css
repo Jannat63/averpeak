@@ -381,7 +381,7 @@ h2 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); margin-bottom: 1.1rem; }
 
 @media (max-width: 640px) {
   .bar { height: 4rem; }
-  .bar__nav a:not(.pill) { display: none; }
+  .bar__nav a:not(.pill):not([href="/blog/"]) { display: none; }
   .hero { padding-top: 6rem; }
   .ridge__line { stroke-width: 3; }
   .row { grid-template-columns: 2.6rem 1fr; gap: .4rem 1rem; padding: 1.9rem 0; }

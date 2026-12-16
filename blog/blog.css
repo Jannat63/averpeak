@@ -6,3 +6,19 @@
 .blog label{display:block;margin:0 0 1rem}
 .blog input:not([type=checkbox]),.blog textarea,.blog select{display:block;width:100%;padding:.6rem;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card)}
 .blog button{padding:.4rem 1rem;cursor:pointer}
+.blog{max-width:1120px}
+.blog-bar nav{display:flex;gap:1rem}.blog-bar nav a{margin:0}.logo{font-weight:700}
+.blog-foot{padding-block:2rem;border-top:1px solid var(--line)}
+.post,.blog>form{max-width:760px;margin-inline:auto}
+.post>img{width:100%;margin-block:1.5rem;border-radius:12px}
+.banner{display:grid;min-height:320px;border-radius:16px;overflow:hidden;background:var(--paper-2)}
+.banner>*{grid-area:1/1}.banner img{width:100%;height:100%;object-fit:cover}
+.banner div{place-self:end start;margin:1rem;padding:1.25rem;border-radius:12px;background:var(--card);max-width:36rem}
+.banner h1{margin:0;font-size:clamp(1.6rem,5vw,3rem);line-height:1.15}
+.search{padding-top:1.5rem}
+.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin-bottom:2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.card div{padding:1.1rem}.card h3{margin:.3rem 0;line-height:1.3}
+.featured .card{border-color:var(--accent)}
+.author{display:flex;gap:1rem;flex-wrap:wrap;margin-block:2.5rem;padding:1.25rem;background:var(--card);border-radius:14px}
+.author img{width:80px;height:80px;border-radius:50%;object-fit:cover}.author div{flex:1;min-width:200px}

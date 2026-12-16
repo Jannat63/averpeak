@@ -11,21 +11,37 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) exit('Session expired. Go back and reload.');
 $token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
 $msg = '';
+$lock = __DIR__ . '/data/fails';
 if ($post && isset($_POST['login'])) {
+    $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
+    if ($fails >= 5) exit('Too many attempts. Try again in 15 minutes.');
     if (is_file($hashFile) && password_verify($_POST['password'], file_get_contents($hashFile))) { session_regenerate_id(true); $_SESSION['in'] = true; header('Location: admin.php'); exit; }
-    sleep(2); $msg = 'Wrong password.';
+    file_put_contents($lock, $fails + 1); sleep(2); $msg = 'Wrong password.';
 }
 if (empty($_SESSION['in'])) {
     page_top('Blog admin', '', SITE . '/blog/admin.php');
     echo '<h1>Sign in</h1><p>' . (is_file($hashFile) ? h($msg) : 'First run: create blog/data/password.txt on the server with a password of 10+ characters, then reload.') . '</p><form method="post">' . $token . '<label>Password<input type="password" name="password" required></label><button name="login">Sign in</button></form>';
     page_end(); exit;
 }
+function store_image($key) {
+    $f = $_FILES[$key]['tmp_name'] ?? '';
+    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    if (!$f || filesize($f) > 2000000 || !isset($types[$type = mime_content_type($f)])) return '';
+    $name = (make_slug(pathinfo($_FILES[$key]['name'], PATHINFO_FILENAME)) ?: 'image') . '-' . bin2hex(random_bytes(3)) . '.' . $types[$type];
+    return move_uploaded_file($f, __DIR__ . '/uploads/' . $name) ? '/blog/uploads/' . $name : '';
+}
+if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
+if ($post && isset($_POST['settings'])) {
+    foreach (['banner_title', 'banner_text', 'author_name', 'author_job', 'author_bio', 'author_url', 'author_linkedin'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
+    foreach (['banner_image', 'author_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
+    $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
+}
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: admin.php'); exit; }
 if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: admin.php'); exit; }
-$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
+$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
-$p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0];
+$p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0, 'featured' => 0];
 if ($post && isset($_POST['password_change'])) {
     if (password_verify($_POST['current'], file_get_contents($hashFile)) && strlen($_POST['new']) >= 10) { file_put_contents($hashFile, password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
     else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
@@ -36,18 +52,15 @@ if ($post && isset($_POST['save'])) {
     foreach ($fields as $f) $p[$f] = trim($_POST[$f] ?? '');
     $p['old_slugs'] = $old;
     $p['noindex'] = isset($_POST['noindex']) ? 1 : 0;
-    $p['slug'] = trim(preg_replace('~[^a-z0-9]+~', '-', strtolower($p['slug'] ?: $p['title'])), '-') ?: 'post-' . time();
+    $base = make_slug($p['slug'] ?: $p['title']) ?: 'post-' . time();
+    $p['slug'] = $base;
+    for ($n = 2; q('SELECT 1 FROM posts WHERE slug=? AND id<>?', [$p['slug'], $id])->fetch(); $n++) $p['slug'] = "$base-$n";
+    $p['featured'] = isset($_POST['featured']) ? 1 : 0;
     if ($before && $before !== $p['slug']) $p['old_slugs'] = trim("$old $before");
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
     $p['published_at'] = str_replace('T', ' ', $p['published_at']) ?: date('Y-m-d H:i');
-    $p['author'] = $p['author'] ?: 'Siam Samin';
-    if (!empty($_FILES['upload']['tmp_name'])) {
-        $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-        $type = mime_content_type($_FILES['upload']['tmp_name']);
-        if (isset($types[$type])) { $name = bin2hex(random_bytes(8)) . '.' . $types[$type]; if (move_uploaded_file($_FILES['upload']['tmp_name'], __DIR__ . '/uploads/' . $name)) $p['image'] = '/blog/uploads/' . $name; }
-        else $msg = 'Image skipped: use JPG, PNG or WebP. ';
-    }
-    $cols = array_merge($fields, ['noindex', 'updated_at']);
+    if (!empty($_FILES['upload']['name'])) { if ($u = store_image('upload')) $p['image'] = $u; else $msg = 'Image skipped: JPG, PNG or WebP under 2 MB only. '; }
+    $cols = array_merge($fields, ['noindex', 'featured', 'updated_at']);
     $p['updated_at'] = date('Y-m-d H:i');
     $vals = array_map(function ($c) use ($p) { return $p[$c]; }, $cols);
     try {
@@ -67,6 +80,8 @@ area('Excerpt', 'excerpt', $p);
 area('Content (## heading, - list, **bold**, [text](url))', 'body', $p, 'rows="18" required');
 field('Category', 'category', $p);
 field('Tags (comma separated)', 'tags', $p);
+echo '<label>Insert image into content (at cursor)<input type="file" id="inline" accept="image/*"></label>';
+echo '<label><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Feature on blog hub (newest 3 show)</label>';
 echo '<h2>SEO</h2>';
 field('SEO title (about 60 characters)', 'seo_title', $p, 'maxlength="70"');
 area('Meta description (about 155 characters)', 'meta_description', $p, 'maxlength="170"');
@@ -75,7 +90,6 @@ field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
 field('Featured image path or URL', 'image', $p);
 echo '<label>Or upload an image<input type="file" name="upload" accept="image/*"></label>';
 field('Image alt text', 'image_alt', $p);
-field('Author', 'author', $p);
 echo '<label><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines (noindex)</label>';
 echo '<h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label>';
 echo '<label>Publish date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', $p['published_at'])) . '"></label><button name="save">Save</button></form>';
@@ -85,6 +99,25 @@ foreach (q('SELECT id,title,status,published_at FROM posts ORDER BY id DESC') as
     $state = $r['status'] === 'published' && $r['published_at'] > date('Y-m-d H:i') ? 'scheduled' : $r['status'];
     echo '<form method="post" onsubmit="return confirm(\'Delete this post?\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '"><a href="admin.php?id=' . $r['id'] . '">' . h($r['title']) . "</a> ($state) <button name=\"delete\">Delete</button></form>";
 }
+echo <<<'JS'
+<script>
+document.getElementById('inline').onchange = async function () {
+  if (!this.files[0]) return;
+  const data = new FormData(); data.append('csrf', document.querySelector('[name=csrf]').value); data.append('inline', this.files[0]);
+  try {
+    const url = (await (await fetch('admin.php', { method: 'POST', body: data })).json()).url;
+    if (!url) throw 0;
+    const alt = (prompt('Describe the image (alt text)') || '').replace(/[\[\]]/g, '');
+    const box = document.querySelector('[name=body]');
+    box.setRangeText('\n\n![' + alt + '](' + url + ')\n\n', box.selectionStart, box.selectionEnd, 'end');
+  } catch (e) { alert('Upload failed: JPG, PNG or WebP under 2 MB only.'); }
+  this.value = '';
+};
+</script>
+JS;
+echo '<h2>Banner and author</h2><form method="post" enctype="multipart/form-data">' . $token;
+foreach (['banner_title' => 'Banner title', 'banner_text' => 'Banner text', 'author_name' => 'Author name', 'author_job' => 'Job title', 'author_bio' => 'Bio', 'author_url' => 'Author page URL', 'author_linkedin' => 'LinkedIn URL'] as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>';
+echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label><label>Author photo<input type="file" name="author_photo" accept="image/*"></label><button name="settings">Save settings</button></form>';
 echo '<h2>Media library</h2>';
 foreach (glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) as $file) { $u = '/blog/uploads/' . basename($file); echo '<p><img src="' . $u . '" alt="" width="120"><br><code>![description](' . $u . ')</code></p>'; }
 echo '<h2>Change password</h2><form method="post">' . $token . '<label>Current<input type="password" name="current" required></label><label>New<input type="password" name="new" minlength="10" required></label><button name="password_change">Change</button></form>';

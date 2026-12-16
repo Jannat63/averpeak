@@ -10,30 +10,53 @@ if ($slug === '') {
     }));
     $page = max(1, (int)($_GET['page'] ?? 1));
     $filtered = $find . $cat . $tag !== '';
-    page_top('Blog | Averpeak', 'SEO and digital marketing articles by Siam Samin.', SITE . '/blog/' . ($page > 1 && !$filtered ? "?page=$page" : ''), $filtered ? '<meta name="robots" content="noindex">' : '');
-    echo '<h1>Blog</h1><form><label>Search<input name="q" value="' . h($find) . '"></label></form>';
-    $shown = array_slice($posts, ($page - 1) * 10, 10);
+    $title = $cat !== '' ? "$cat articles | Averpeak Blog" : 'Averpeak Blog | SEO & Digital Marketing Guides' . ($page > 1 ? " (page $page)" : '');
+    $url = SITE . '/blog/' . ($page > 1 && !$filtered ? "?page=$page" : '');
+    $shown = array_slice($posts, ($page - 1) * 9, 9);
+    $items = [];
+    foreach ($shown as $i => $p) $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE . '/blog/' . $p['slug']];
+    $ld = ['@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $title, 'url' => $url, 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => $items]];
+    $head = ($filtered ? '<meta name="robots" content="noindex,follow">' : '') . '<meta property="og:type" content="website"><meta property="og:image" content="' . h(absolute(cfg('banner_image') ?: '/assets/img/og-image.png')) . '"><script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+    page_top($title, cfg('banner_text'), $url, $head);
+    echo '<section class="banner">' . (cfg('banner_image') ? img(cfg('banner_image'), '', 'fetchpriority="high"') : '') . '<div><h1>' . h($cat ?: cfg('banner_title')) . '</h1><p>' . h(cfg('banner_text')) . '</p></div></section>';
+    echo '<form class="search"><label>Search articles<input type="search" name="q" value="' . h($find) . '"></label></form>';
+    $card = function ($p) {
+        echo '<article class="card">' . ($p['image'] ? '<a href="/blog/' . h($p['slug']) . '">' . img($p['image'], $p['image_alt']) . '</a>' : '') . '<div>'
+            . ($p['category'] ? '<a href="/blog/?category=' . h(urlencode($p['category'])) . '">' . h($p['category']) . '</a>' : '')
+            . '<h3><a href="/blog/' . h($p['slug']) . '">' . h($p['title']) . '</a></h3><p>' . h($p['excerpt']) . '</p><small>' . date('j M Y', strtotime($p['published_at'])) . ' · ' . minutes($p['body']) . ' min read</small></div></article>';
+    };
+    $top = !$filtered && $page === 1 ? array_slice(array_values(array_filter($posts, function ($p) { return $p['featured']; })), 0, 3) : [];
+    if ($top) { echo '<h2>Featured</h2><div class="grid featured">'; array_map($card, $top); echo '</div>'; }
+    $ids = array_column($top, 'id');
+    $rest = array_filter($shown, function ($p) use ($ids) { return !in_array($p['id'], $ids); });
+    if ($rest) { echo '<h2>' . ($filtered ? 'Results' : 'Latest articles') . '</h2><div class="grid">'; array_map($card, $rest); echo '</div>'; }
     if (!$shown) echo '<p>No posts found.</p>';
-    foreach ($shown as $p) echo '<article><h2><a href="/blog/' . h($p['slug']) . '">' . h($p['title']) . '</a></h2><small>' . date('j F Y', strtotime($p['published_at'])) . ($p['category'] ? ' · <a href="/blog/?category=' . h(urlencode($p['category'])) . '">' . h($p['category']) . '</a>' : '') . '</small><p>' . h($p['excerpt']) . '</p></article>';
     $link = function ($n) use ($find, $cat, $tag) { return '/blog/?' . h(http_build_query(array_filter(['q' => $find, 'category' => $cat, 'tag' => $tag, 'page' => $n]))); };
     if ($page > 1) echo '<a href="' . $link($page - 1) . '">Newer</a> ';
-    if ($page * 10 < count($posts)) echo '<a href="' . $link($page + 1) . '">Older</a>';
+    if ($page * 9 < count($posts)) echo '<a href="' . $link($page + 1) . '">Older</a>';
     page_end(); exit;
 }
 $p = q("SELECT * FROM posts WHERE slug=? AND status='published' AND published_at<=?", [$slug, date('Y-m-d H:i')])->fetch();
 if (!$p) foreach (live() as $r) if (in_array($slug, explode(' ', (string)$r['old_slugs']), true)) { header('Location: /blog/' . $r['slug'], true, 301); exit; }
 if (!$p) { http_response_code(404); page_top('Page not found | Averpeak', '', SITE . '/blog/', '<meta name="robots" content="noindex">'); echo '<h1>Post not found</h1>'; page_end(); exit; }
 $url = $p['canonical'] ?: SITE . '/blog/' . $p['slug'];
-$img = $p['image'] ? (strpos($p['image'], '/') === 0 ? SITE . $p['image'] : $p['image']) : SITE . '/assets/img/og-image.png';
-$desc = $p['meta_description'] ?: $p['excerpt'];
-$ld = ['@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => $p['title'], 'description' => $desc, 'image' => $img, 'mainEntityOfPage' => $url,
-    'datePublished' => date('c', strtotime($p['published_at'])), 'dateModified' => date('c', strtotime($p['updated_at'])), 'author' => ['@type' => 'Person', 'name' => $p['author']]];
+$img = absolute($p['image'] ?: '/assets/img/og-image.png');
+$desc = $p['meta_description'] ?: ($p['excerpt'] ?: substr(trim(preg_replace('~[#*\[\]!]|\(\S+\)|\s+~', ' ', $p['body'])), 0, 155));
+$name = cfg('author_name');
+$person = array_filter(['@type' => 'Person', 'name' => $name, 'url' => cfg('author_url'), 'jobTitle' => cfg('author_job'), 'image' => cfg('author_photo') ? absolute(cfg('author_photo')) : '', 'sameAs' => cfg('author_linkedin')]);
+$ld = ['@context' => 'https://schema.org', '@graph' => [
+    ['@type' => 'BlogPosting', 'headline' => $p['title'], 'description' => $desc, 'image' => [$img], 'mainEntityOfPage' => $url, 'datePublished' => date('c', strtotime($p['published_at'])), 'dateModified' => date('c', max(strtotime($p['updated_at']), strtotime($p['published_at']))),
+     'author' => $person, 'publisher' => ['@type' => 'Organization', 'name' => 'Averpeak', 'url' => SITE . '/', 'logo' => SITE . '/assets/img/apple-touch-icon.png'], 'timeRequired' => 'PT' . minutes($p['body']) . 'M'],
+    ['@type' => 'BreadcrumbList', 'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => SITE . '/'], ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => SITE . '/blog/'], ['@type' => 'ListItem', 'position' => 3, 'name' => $p['title']]]]]];
 $head = '<meta property="og:type" content="article"><meta property="og:image" content="' . h($img) . '"><meta name="twitter:card" content="summary_large_image">'
-    . ($p['noindex'] ? '<meta name="robots" content="noindex">' : '') . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+    . '<meta name="robots" content="' . ($p['noindex'] ? 'noindex' : 'max-image-preview:large') . '"><script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $head);
-echo '<article><h1>' . h($p['title']) . '</h1><small>' . h($p['author']) . ' · ' . date('j F Y', strtotime($p['published_at'])) . '</small>';
-if ($p['image']) echo '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">';
+echo '<article class="post"><nav class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a></nav><h1>' . h($p['title']) . '</h1><small>By ' . h($name) . ' · ' . date('j F Y', strtotime($p['published_at'])) . ' · ' . minutes($p['body']) . ' min read</small>';
+if ($p['image']) echo img($p['image'], $p['image_alt'], 'fetchpriority="high"');
 echo render($p['body']);
 foreach (array_filter(array_map('trim', explode(',', (string)$p['tags']))) as $t) echo '<a href="/blog/?tag=' . h(urlencode($t)) . '">#' . h($t) . '</a> ';
+echo '<aside class="author">' . (cfg('author_photo') ? img(cfg('author_photo'), $name) : '') . '<div><strong>' . h($name) . '</strong><br><small>' . h(cfg('author_job')) . '</small><p>' . h(cfg('author_bio')) . '</p><a href="' . h(cfg('author_url')) . '" rel="author">More about ' . h($name) . '</a></div></aside>';
+$more = array_slice(array_filter(live(), function ($r) use ($p) { return $r['id'] !== $p['id'] && $r['category'] === $p['category']; }), 0, 3);
+if ($more) { echo '<h2>Related articles</h2><ul>'; foreach ($more as $r) echo '<li><a href="/blog/' . h($r['slug']) . '">' . h($r['title']) . '</a></li>'; echo '</ul>'; }
 echo '</article>';
 page_end();

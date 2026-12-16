@@ -7,6 +7,8 @@ function db() {
     if (!$db) {
         $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
         $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, category TEXT, tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
+        $db->exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)");
+        if (!in_array('featured', array_column($db->query('PRAGMA table_info(posts)')->fetchAll(), 'name'))) $db->exec('ALTER TABLE posts ADD COLUMN featured INTEGER DEFAULT 0');
     }
     return $db;
 }
@@ -14,12 +16,29 @@ function q($sql, $args = []) { $s = db()->prepare($sql); $s->execute($args); ret
 function h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function live() { return q("SELECT * FROM posts WHERE status='published' AND published_at<=? ORDER BY published_at DESC", [date('Y-m-d H:i')])->fetchAll(); }
 
+function cfg($k) {
+    $d = ['banner_title' => 'SEO & digital marketing insights', 'banner_text' => 'Practical guides to help your business get found.', 'author_name' => 'Siam Samin', 'author_job' => 'SEO Expert & Digital Marketing Consultant', 'author_url' => 'https://siamsamin.com/'];
+    $v = q('SELECT v FROM settings WHERE k=?', [$k])->fetchColumn();
+    return $v === false ? ($d[$k] ?? '') : $v;
+}
+function absolute($u) { return strpos($u, '/') === 0 ? SITE . $u : $u; }
+function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', trim((string)$text), -1, PREG_SPLIT_NO_EMPTY)) / 200)); }
+function img($src, $alt, $extra = 'loading="lazy"') {
+    $size = preg_match('~^/blog/uploads/[\w.-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? getimagesize(__DIR__ . '/..' . $src) : false;
+    return '<img src="' . h($src) . '" alt="' . h($alt) . '" ' . ($size ? $size[3] . ' ' : '') . $extra . '>';
+}
+function make_slug($text) {
+    $words = preg_split('~[^a-z0-9]+~', strtolower(str_replace(["'", "’"], '', $text)), -1, PREG_SPLIT_NO_EMPTY);
+    $words = array_diff($words, ['a', 'an', 'the', 'of', 'to', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'your', 'with']);
+    return rtrim(substr(implode('-', $words), 0, 60), '-');
+}
+
 // Simple writing format: ## heading, ### subheading, "- " list, **bold**, [text](url), ![alt](url)
 function render($text) {
     $inline = function ($s) {
         $s = h($s);
         $url = '((?:https?://|/)[^\s)]+)';
-        $s = preg_replace("~!\[([^\]]*)\]\($url\)~", '<img src="$2" alt="$1" loading="lazy">', $s);
+        $s = preg_replace_callback("~!\[([^\]]*)\]\($url\)~", function ($m) { return img(htmlspecialchars_decode($m[2], ENT_QUOTES), htmlspecialchars_decode($m[1], ENT_QUOTES)); }, $s);
         $s = preg_replace("~\[([^\]]+)\]\($url\)~", '<a href="$2">$1</a>', $s);
         return preg_replace('~\*\*(.+?)\*\*~', '<strong>$1</strong>', $s);
     };
@@ -37,6 +56,6 @@ function page_top($title, $desc, $canonical, $head = '') { ?>
 <title><?= h($title) ?></title><meta name="description" content="<?= h($desc) ?>"><link rel="canonical" href="<?= h($canonical) ?>">
 <meta property="og:title" content="<?= h($title) ?>"><meta property="og:description" content="<?= h($desc) ?>"><meta property="og:url" content="<?= h($canonical) ?>"><?= $head ?>
 <link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/blog.css"><link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml"></head>
-<body><header class="blog-bar wrap"><a href="/">averpeak</a><nav><a href="/blog/">Blog</a> <a href="https://siamsamin.com/">Portfolio ↗</a></nav></header><main class="wrap blog">
+<body><header class="blog-bar wrap"><a class="logo" href="/">averpeak</a><nav><a href="/">Home</a><a href="/blog/">Blog</a><a href="https://siamsamin.com/">Portfolio ↗</a></nav></header><main class="wrap blog">
 <?php }
-function page_end() { echo '</main></body></html>'; }
+function page_end() { echo '</main><footer class="wrap blog-foot">© ' . date('Y') . ' Averpeak · <a href="/#privacy">Privacy</a> · <a href="/blog/feed.xml">RSS</a></footer></body></html>'; }

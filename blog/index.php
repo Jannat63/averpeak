@@ -43,7 +43,7 @@ $url = $p['canonical'] ?: SITE . '/blog/' . $p['slug'];
 $img = absolute($p['image'] ?: '/assets/img/og-image.png');
 $desc = $p['meta_description'] ?: ($p['excerpt'] ?: substr(trim(preg_replace('~[#*\[\]!]|\(\S+\)|\s+~', ' ', $p['body'])), 0, 155));
 $name = cfg('author_name');
-$person = array_filter(['@type' => 'Person', 'name' => $name, 'url' => cfg('author_url'), 'jobTitle' => cfg('author_job'), 'image' => cfg('author_photo') ? absolute(cfg('author_photo')) : '', 'sameAs' => cfg('author_linkedin')]);
+$person = array_filter(['@type' => 'Person', 'name' => $name, 'url' => SITE . '/blog/author', 'jobTitle' => cfg('author_job'), 'image' => cfg('author_photo') ? absolute(cfg('author_photo')) : '', 'sameAs' => array_values(array_filter([cfg('author_url'), cfg('author_linkedin'), cfg('author_facebook'), cfg('author_x')]))]);
 $ld = ['@context' => 'https://schema.org', '@graph' => [
     ['@type' => 'BlogPosting', 'headline' => $p['title'], 'description' => $desc, 'image' => [$img], 'mainEntityOfPage' => $url, 'datePublished' => date('c', strtotime($p['published_at'])), 'dateModified' => date('c', max(strtotime($p['updated_at']), strtotime($p['published_at']))),
      'author' => $person, 'publisher' => ['@type' => 'Organization', 'name' => 'Averpeak', 'url' => SITE . '/', 'logo' => SITE . '/assets/img/apple-touch-icon.png'], 'timeRequired' => 'PT' . minutes($p['body']) . 'M'],

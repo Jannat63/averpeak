@@ -32,7 +32,7 @@ function store_image($key) {
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
 if ($post && isset($_POST['settings'])) {
-    foreach (['banner_title', 'banner_text', 'author_name', 'author_job', 'author_bio', 'author_url', 'author_linkedin'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
+    foreach (['banner_title', 'banner_text', 'author_name', 'author_job', 'author_bio', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
     foreach (['banner_image', 'author_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
 }
@@ -54,7 +54,7 @@ if ($post && isset($_POST['save'])) {
     $p['noindex'] = isset($_POST['noindex']) ? 1 : 0;
     $base = make_slug($p['slug'] ?: $p['title']) ?: 'post-' . time();
     $p['slug'] = $base;
-    for ($n = 2; q('SELECT 1 FROM posts WHERE slug=? AND id<>?', [$p['slug'], $id])->fetch(); $n++) $p['slug'] = "$base-$n";
+    for ($n = 2; $p['slug'] === 'author' || q('SELECT 1 FROM posts WHERE slug=? AND id<>?', [$p['slug'], $id])->fetch(); $n++) $p['slug'] = "$base-$n";
     $p['featured'] = isset($_POST['featured']) ? 1 : 0;
     if ($before && $before !== $p['slug']) $p['old_slugs'] = trim("$old $before");
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
@@ -116,7 +116,8 @@ document.getElementById('inline').onchange = async function () {
 </script>
 JS;
 echo '<h2>Banner and author</h2><form method="post" enctype="multipart/form-data">' . $token;
-foreach (['banner_title' => 'Banner title', 'banner_text' => 'Banner text', 'author_name' => 'Author name', 'author_job' => 'Job title', 'author_bio' => 'Bio', 'author_url' => 'Author page URL', 'author_linkedin' => 'LinkedIn URL'] as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>';
+foreach (['banner_title' => 'Banner title', 'banner_text' => 'Banner text', 'author_name' => 'Author name', 'author_job' => 'Job title', 'author_bio' => 'Bio', 'author_url' => 'Personal website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_expertise' => 'Expertise (comma separated)', 'author_seo_title' => 'Author page SEO title', 'author_meta' => 'Author page meta description'] as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>';
+echo '<label>Author page content (## heading, - list, **bold**, [text](url))<textarea name="author_about" rows="10">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p>';
 echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label><label>Author photo<input type="file" name="author_photo" accept="image/*"></label><button name="settings">Save settings</button></form>';
 echo '<h2>Media library</h2>';
 foreach (glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) as $file) { $u = '/blog/uploads/' . basename($file); echo '<p><img src="' . $u . '" alt="" width="120"><br><code>![description](' . $u . ')</code></p>'; }

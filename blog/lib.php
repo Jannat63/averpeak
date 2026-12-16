@@ -2,14 +2,23 @@
 const SITE = 'https://averpeak.com';
 date_default_timezone_set('Asia/Dhaka');
 
+function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/config.php') ? require __DIR__ . '/data/config.php' : []; return $c; }
 function db() {
     static $db;
-    if (!$db) {
-        $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    if ($db) return $db;
+    $c = config();
+    $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
+    if ($c) {
+        try { $db = new PDO('mysql:host=' . $c['db_host'] . ';dbname=' . $c['db_name'] . ';charset=utf8mb4', $c['db_user'], $c['db_pass'], $opts); }
+        catch (PDOException $e) { http_response_code(503); exit('Database connection failed. Check blog/data/config.php.'); }
+        $db->exec('CREATE TABLE IF NOT EXISTS posts (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255), slug VARCHAR(191) UNIQUE, excerpt TEXT, body MEDIUMTEXT, seo_title VARCHAR(255), meta_description TEXT, keyword VARCHAR(255), category VARCHAR(191), tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author VARCHAR(191), noindex TINYINT, featured TINYINT DEFAULT 0, status VARCHAR(20), published_at VARCHAR(16), updated_at VARCHAR(16)) DEFAULT CHARSET=utf8mb4');
+        $db->exec('CREATE TABLE IF NOT EXISTS settings (k VARCHAR(64) PRIMARY KEY, v MEDIUMTEXT) DEFAULT CHARSET=utf8mb4');
+        return $db;
+    }
+        $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, $opts);
         $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, category TEXT, tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
         $db->exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)");
         if (!in_array('featured', array_column($db->query('PRAGMA table_info(posts)')->fetchAll(), 'name'))) $db->exec('ALTER TABLE posts ADD COLUMN featured INTEGER DEFAULT 0');
-    }
     return $db;
 }
 function q($sql, $args = []) { $s = db()->prepare($sql); $s->execute($args); return $s; }

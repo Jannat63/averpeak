@@ -1,6 +1,7 @@
 blog/data/*.sqlite
 blog/data/password.txt
 blog/data/hash
+blog/data/config.php
 blog/data/fails
 blog/uploads/*
 !blog/uploads/.htaccess

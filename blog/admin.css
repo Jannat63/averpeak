@@ -1,0 +1,17 @@
+body.login{display:grid;place-items:center;min-height:100vh;padding:1.5rem;background:radial-gradient(45% 55% at 85% 20%,rgba(var(--sage),.9),transparent),radial-gradient(40% 50% at 10% 75%,rgba(var(--sky),.85),transparent),radial-gradient(35% 45% at 70% 90%,rgba(var(--blush),.8),transparent),var(--paper)}
+.login-card{width:min(100%,420px);padding:2.4rem;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:0 30px 60px -40px rgba(29,42,47,.45);text-align:center}
+.login-card h1{font-size:1.9rem;margin:1.2rem 0 .3rem}.login-card form{text-align:left}.login-card .btn{width:100%;justify-content:center;margin-bottom:1.2rem}
+label{display:block;margin-bottom:1rem;font-weight:600;font-size:.9rem}
+input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:.3rem;padding:.75rem .9rem;font:inherit;font-weight:400;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent)}
+.alert{padding:.7rem 1rem;border-radius:12px;background:rgba(var(--blush),.7)}
+.dash{display:grid;grid-template-columns:230px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:.3rem;padding:1.5rem;background:var(--card);border-right:1px solid var(--line)}
+aside a{padding:.45rem .7rem;border-radius:10px}aside a:hover{background:var(--paper-2)}aside .brand{margin-bottom:1rem}aside form{margin-top:auto}
+.dash main{width:min(100%,900px);padding:2rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}.stats div,section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.2rem}.stats strong{display:block;font:2rem var(--font-display)}
+section{margin-bottom:1.5rem;padding:1.8rem}section h2{font-size:1.6rem}
+button:not(.btn){font:inherit;padding:.5rem 1.3rem;border:1px solid var(--line);border-radius:999px;background:var(--paper);cursor:pointer}
+button[name=save],button[name=settings]{background:var(--accent);color:#fff}
+#posts form{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:.7rem 0;border-top:1px solid var(--line)}
+@media(max-width:760px){.dash{display:block}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}aside form{margin:0}.dash main{padding:1rem}section{padding:1.1rem}}

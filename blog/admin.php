@@ -3,25 +3,44 @@ require __DIR__ . '/lib.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('X-Robots-Tag: noindex');
-$hashFile = __DIR__ . '/data/hash';
-$plain = __DIR__ . '/data/password.txt';
-if (is_file($plain) && strlen($pw = trim(file_get_contents($plain))) >= 10) { file_put_contents($hashFile, password_hash($pw, PASSWORD_DEFAULT)); unlink($plain); }
+if (strpos($_SERVER['REQUEST_URI'], '/blog/admin.php') === 0) { header('Location: /admin', true, 301); exit; }
+$local = PHP_SAPI === 'cli-server';
+$ready = config() || $local;
+$hash = $ready ? cfg('admin_hash') : '';
+function set_value($k, $v) { q('REPLACE INTO settings VALUES (?,?)', [$k, $v]); }
 $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) exit('Session expired. Go back and reload.');
 $token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
 $msg = '';
 $lock = __DIR__ . '/data/fails';
-if ($post && isset($_POST['login'])) {
-    $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
-    if ($fails >= 5) exit('Too many attempts. Try again in 15 minutes.');
-    if (is_file($hashFile) && password_verify($_POST['password'], file_get_contents($hashFile))) { session_regenerate_id(true); $_SESSION['in'] = true; header('Location: admin.php'); exit; }
-    file_put_contents($lock, $fails + 1); sleep(2); $msg = 'Wrong password.';
+$fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
+if ($post && isset($_POST['login']) && $ready) {
+    $email = strtolower(trim($_POST['email'] ?? '')); $pw = (string)($_POST['password'] ?? '');
+    $ok = false;
+    if ($fails >= 5) $msg = 'Too many attempts. Try again in 15 minutes.';
+    elseif ($hash) { $ok = hash_equals(cfg('admin_email'), $email) && password_verify($pw, $hash); if (!$ok) $msg = 'Email or password is incorrect.'; }
+    elseif (!$local && (strlen(config()['setup_key'] ?? '') < 12 || !hash_equals(config()['setup_key'], (string)($_POST['setup_key'] ?? '')))) $msg = 'Setup key is incorrect (it needs 12+ characters in config.php).';
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pw) < 10) $msg = 'Enter a valid email and a password of 10+ characters.';
+    else { set_value('admin_email', $email); set_value('admin_hash', password_hash($pw, PASSWORD_DEFAULT)); $ok = true; }
+    if ($ok) { session_regenerate_id(true); $_SESSION['in'] = true; @unlink($lock); header('Location: /admin'); exit; }
+    if ($fails < 5) { file_put_contents($lock, $fails + 1); sleep(1); }
 }
 if (empty($_SESSION['in'])) {
-    page_top('Blog admin', '', SITE . '/blog/admin.php');
-    echo '<h1>Sign in</h1><p>' . (is_file($hashFile) ? h($msg) : 'First run: create blog/data/password.txt on the server with a password of 10+ characters, then reload.') . '</p><form method="post">' . $token . '<label>Password<input type="password" name="password" required></label><button name="login">Sign in</button></form>';
-    page_end(); exit;
+    $setup = $ready && !$hash;
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css"></head><body class="login"><main class="login-card"><a class="brand" href="/">averpeak</a><h1>' . ($setup ? 'Create your admin account' : 'Welcome back') . '</h1><p>' . ($setup ? 'This is done once.' : 'Sign in to manage your blog.') . '</p>';
+    if ($msg) echo '<p class="alert" role="alert">' . h($msg) . '</p>';
+    if (!$ready) echo '<p class="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
+    else {
+        echo '<form method="post">' . $token . '<label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" id="pw" autocomplete="' . ($setup ? 'new' : 'current') . '-password" required></label><label class="check"><input type="checkbox" onchange="document.getElementById(\'pw\').type=this.checked?\'text\':\'password\'"> Show password</label>';
+        if ($setup && !$local) echo '<label>Setup key<input type="password" name="setup_key" required></label>';
+        echo '<button class="btn" name="login">' . ($setup ? 'Create account' : 'Sign in') . '</button></form>';
+    }
+    echo '<a href="/blog/">Back to the blog</a></main></body></html>'; exit;
+}
+if ($post && isset($_POST['password_change'])) {
+    if (password_verify($_POST['current'], $hash) && strlen($_POST['new']) >= 10) { set_value('admin_hash', password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
+    else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
 }
 function store_image($key) {
     $f = $_FILES[$key]['tmp_name'] ?? '';
@@ -36,17 +55,13 @@ if ($post && isset($_POST['settings'])) {
     foreach (['banner_image', 'author_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
 }
-if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: admin.php'); exit; }
-if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: admin.php'); exit; }
+if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
+if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: /admin'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
 $p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0, 'featured' => 0];
-if ($post && isset($_POST['password_change'])) {
-    if (password_verify($_POST['current'], file_get_contents($hashFile)) && strlen($_POST['new']) >= 10) { file_put_contents($hashFile, password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
-    else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
-}
-if (isset($_GET['preview']) && $p) { page_top('Preview', '', SITE . '/blog/'); echo '<p><a href="admin.php?id=' . $id . '">Back to editor</a></p><h1>' . h($p['title']) . '</h1>' . ($p['image'] ? '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">' : '') . render($p['body']); page_end(); exit; }
+if (isset($_GET['preview']) && $p) { page_top('Preview', '', SITE . '/blog/'); echo '<p><a href="/admin?id=' . $id . '">Back to editor</a></p><h1>' . h($p['title']) . '</h1>' . ($p['image'] ? '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">' : '') . render($p['body']); page_end(); exit; }
 if ($post && isset($_POST['save'])) {
     $before = $p['slug']; $old = (string)$p['old_slugs'];
     foreach ($fields as $f) $p[$f] = trim($_POST[$f] ?? '');
@@ -71,9 +86,14 @@ if ($post && isset($_POST['save'])) {
 }
 function field($label, $name, $p, $extra = '') { echo "<label>$label<input name=\"$name\" value=\"" . h($p[$name]) . "\" $extra></label>"; }
 function area($label, $name, $p, $extra = '') { echo "<label>$label<textarea name=\"$name\" $extra>" . h($p[$name]) . '</textarea></label>'; }
-page_top('Blog admin', '', SITE . '/blog/admin.php');
-echo '<form method="post">' . $token . '<a href="admin.php">New post</a> <button name="logout">Sign out</button></form><p>' . h($msg) . '</p>';
-echo '<form method="post" action="admin.php" enctype="multipart/form-data">' . $token . '<input type="hidden" name="id" value="' . $id . '">';
+$now = date('Y-m-d H:i');
+$count = function ($sql, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $sql", $a)->fetchColumn(); };
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Dashboard | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css"></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><a href="#editor">Write</a><a href="#posts">Posts</a><a href="#profile">Banner and author</a><a href="#media">Media</a><a href="#security">Security</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main>';
+if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
+echo '<div class="stats">';
+foreach (['Published' => $count("status='published' AND published_at<=?", [$now]), 'Scheduled' => $count("status='published' AND published_at>?", [$now]), 'Drafts' => $count("status='draft'")] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
+echo '</div><section id="editor"><h2>' . ($id ? 'Edit post' : 'New post') . '</h2>' . ($id ? '<p><a href="/admin">Start a new post</a></p>' : '');
+echo '<form method="post" action="/admin" enctype="multipart/form-data">' . $token . '<input type="hidden" name="id" value="' . $id . '">';
 field('Title', 'title', $p, 'required');
 field('URL slug (blank = from title)', 'slug', $p);
 area('Excerpt', 'excerpt', $p);
@@ -93,11 +113,11 @@ field('Image alt text', 'image_alt', $p);
 echo '<label><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines (noindex)</label>';
 echo '<h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label>';
 echo '<label>Publish date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', $p['published_at'])) . '"></label><button name="save">Save</button></form>';
-if ($id) echo '<p><a href="admin.php?preview=1&amp;id=' . $id . '">Preview saved version</a></p>';
-echo '<h2>All posts</h2>';
+if ($id) echo '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>';
+echo '</section><section id="posts"><h2>All posts</h2>';
 foreach (q('SELECT id,title,status,published_at FROM posts ORDER BY id DESC') as $r) {
     $state = $r['status'] === 'published' && $r['published_at'] > date('Y-m-d H:i') ? 'scheduled' : $r['status'];
-    echo '<form method="post" onsubmit="return confirm(\'Delete this post?\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '"><a href="admin.php?id=' . $r['id'] . '">' . h($r['title']) . "</a> ($state) <button name=\"delete\">Delete</button></form>";
+    echo '<form method="post" onsubmit="return confirm(\'Delete this post?\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '"><a href="/admin?id=' . $r['id'] . '">' . h($r['title']) . "</a> ($state) <button name=\"delete\">Delete</button></form>";
 }
 echo <<<'JS'
 <script>
@@ -105,7 +125,7 @@ document.getElementById('inline').onchange = async function () {
   if (!this.files[0]) return;
   const data = new FormData(); data.append('csrf', document.querySelector('[name=csrf]').value); data.append('inline', this.files[0]);
   try {
-    const url = (await (await fetch('admin.php', { method: 'POST', body: data })).json()).url;
+    const url = (await (await fetch('/admin', { method: 'POST', body: data })).json()).url;
     if (!url) throw 0;
     const alt = (prompt('Describe the image (alt text)') || '').replace(/[\[\]]/g, '');
     const box = document.querySelector('[name=body]');
@@ -115,11 +135,12 @@ document.getElementById('inline').onchange = async function () {
 };
 </script>
 JS;
-echo '<h2>Banner and author</h2><form method="post" enctype="multipart/form-data">' . $token;
+echo '</section><section id="profile"><h2>Banner and author</h2><form method="post" enctype="multipart/form-data">' . $token;
 foreach (['banner_title' => 'Banner title', 'banner_text' => 'Banner text', 'author_name' => 'Author name', 'author_job' => 'Job title', 'author_bio' => 'Bio', 'author_url' => 'Personal website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_expertise' => 'Expertise (comma separated)', 'author_seo_title' => 'Author page SEO title', 'author_meta' => 'Author page meta description'] as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>';
 echo '<label>Author page content (## heading, - list, **bold**, [text](url))<textarea name="author_about" rows="10">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p>';
 echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label><label>Author photo<input type="file" name="author_photo" accept="image/*"></label><button name="settings">Save settings</button></form>';
-echo '<h2>Media library</h2>';
+echo '</section><section id="media"><h2>Media library</h2>';
 foreach (glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) as $file) { $u = '/blog/uploads/' . basename($file); echo '<p><img src="' . $u . '" alt="" width="120"><br><code>![description](' . $u . ')</code></p>'; }
-echo '<h2>Change password</h2><form method="post">' . $token . '<label>Current<input type="password" name="current" required></label><label>New<input type="password" name="new" minlength="10" required></label><button name="password_change">Change</button></form>';
-page_end();
+echo '</section><section id="security"><h2>Change password</h2><form method="post">' . $token . '<label>Current<input type="password" name="current" required></label><label>New<input type="password" name="new" minlength="10" required></label><button name="password_change">Change</button></form>';
+echo '</section></main></body></html>';
+

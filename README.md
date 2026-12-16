@@ -61,23 +61,15 @@ Motion is switched off automatically for visitors who set "reduce motion" in the
 3. **Email authentication.** This page helps people verify the sender, but mail providers check DNS: make sure SPF, DKIM and DMARC records are set for averpeak.com so the outreach emails reach the inbox.
 4. **Indexing.** The site is open to search engines. To keep it out of search results, change `Allow: /` to `Disallow: /` in `robots.txt` and add `<meta name="robots" content="noindex">` to `index.html`.
 
-## Blog
+## Blog and admin
 
-Needs Apache hosting with PHP 7.4+ and the SQLite extension (usual on cPanel). GitHub Pages, Netlify and static Vercel cannot run it.
+Admin: `/admin`. On the server, create `blog/data/config.php` (never commit it):
 
-1. Upload the site, then create `blog/data/password.txt` containing a password of 10+ characters.
-2. Open `https://averpeak.com/blog/admin.php` and sign in. The text file is replaced by a hash.
-3. Make sure `blog/data` and `blog/uploads` are writable. Back both up; they are not stored in Git.
+```php
+<?php
+return ['db_host' => 'localhost', 'db_name' => '', 'db_user' => '', 'db_pass' => '', 'setup_key' => ''];
+```
 
-Features: drafts, scheduling, preview, categories, tags, search, pagination, media library, RSS, sitemap, 301 redirects for changed URLs, password change.
+Fill in the MySQL details from hPanel and a setup key of 12+ characters, then open `/admin` and create the account. Uploaded images are in `blog/uploads`; back them up together with the database.
 
-The admin sets a session cookie, so check the site's privacy note.
-
-## Run it on your computer
-
-Opening `index.html` directly shows only the landing page. The blog needs PHP.
-
-1. Windows: install XAMPP (only its PHP is used), then double-click `start-windows.bat`. Mac or Linux: install PHP with SQLite, then run `sh start-mac-linux.sh`.
-2. Create `blog/data/password.txt` with a password of 10+ characters, then reload the admin page.
-
-Before deploying, do not upload your local `blog/data/hash` unless you want the same password on the live site.
+Local testing: run `start-windows.bat` or `sh start-mac-linux.sh` (uses SQLite, no config needed), then open http://localhost:8080/admin.

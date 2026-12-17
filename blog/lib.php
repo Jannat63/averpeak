@@ -31,7 +31,7 @@ function cfg($k) {
     return $v === false ? ($d[$k] ?? '') : $v;
 }
 function absolute($u) { return strpos($u, '/') === 0 ? SITE . $u : $u; }
-function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', trim((string)$text), -1, PREG_SPLIT_NO_EMPTY)) / 200)); }
+function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', trim(strip_tags((string)$text)), -1, PREG_SPLIT_NO_EMPTY)) / 200)); }
 function img($src, $alt, $extra = 'loading="lazy"') {
     $size = preg_match('~^/blog/uploads/[\w.-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? getimagesize(__DIR__ . '/..' . $src) : false;
     return '<img src="' . h($src) . '" alt="' . h($alt) . '" ' . ($size ? $size[3] . ' ' : '') . $extra . '>';
@@ -43,7 +43,28 @@ function make_slug($text) {
 }
 
 // Simple writing format: ## heading, ### subheading, "- " list, **bold**, [text](url), ![alt](url)
+function clean($html) {
+    $allow = array_flip(explode(' ', 'p br h2 h3 h4 h5 h6 strong b em i u s sub sup a ul ol li blockquote pre code hr img figure figcaption table thead tbody tfoot tr th td caption colgroup col span div iframe video source'));
+    $attrs = array_flip(explode(' ', 'href src alt title width height class style target rel colspan rowspan id controls allowfullscreen'));
+    $d = new DOMDocument();
+    @$d->loadHTML('<?xml encoding="utf-8"?><div id="root">' . $html . '</div>');
+    foreach (iterator_to_array($d->getElementsByTagName('*')) as $el) {
+        $tag = $el->nodeName;
+        if ($tag === 'html' || $tag === 'body' || $el->getAttribute('id') === 'root' || !$el->parentNode) continue;
+        if (in_array($tag, ['script', 'style', 'object', 'embed', 'form'])) { $el->parentNode->removeChild($el); continue; }
+        if (!isset($allow[$tag])) { while ($el->firstChild) $el->parentNode->insertBefore($el->firstChild, $el); $el->parentNode->removeChild($el); continue; }
+        foreach (iterator_to_array($el->attributes) as $a) {
+            if (!isset($attrs[$a->name]) || (in_array($a->name, ['href', 'src']) && !preg_match('~^(https?://|/|#|mailto:|tel:)~i', trim($a->value)))) $el->removeAttribute($a->name);
+        }
+        if ($tag === 'iframe' && !preg_match('~^https://(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/)~', $el->getAttribute('src'))) $el->parentNode->removeChild($el);
+        elseif ($tag === 'img') $el->setAttribute('loading', 'lazy');
+        elseif ($tag === 'a' && $el->getAttribute('target') === '_blank') $el->setAttribute('rel', 'noopener');
+    }
+    $out = ''; foreach ($d->getElementsByTagName('div')->item(0)->childNodes as $n) $out .= $d->saveHTML($n);
+    return $out;
+}
 function render($text) {
+    if (preg_match('~^\s*<~', (string)$text)) return clean($text);
     $inline = function ($s) {
         $s = h($s);
         $url = '((?:https?://|/)[^\s)]+)';
@@ -64,7 +85,7 @@ function page_top($title, $desc, $canonical, $head = '') { ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= h($title) ?></title><meta name="description" content="<?= h($desc) ?>"><link rel="canonical" href="<?= h($canonical) ?>">
 <meta property="og:title" content="<?= h($title) ?>"><meta property="og:description" content="<?= h($desc) ?>"><meta property="og:url" content="<?= h($canonical) ?>">
-<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/blog.css?v=2"><link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml"><script src="/assets/js/main.js"></script><?= $head ?></head>
+<link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/blog.css?v=3"><link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml"><script src="/assets/js/main.js"></script><?= $head ?></head>
 <body><header class="site-header" data-header><div class="wrap bar"><a class="brand" href="/" aria-label="Averpeak home"><svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26L13 6L19 17L24 9L30 26H24L23 21L19 27L13 16L8 26Z" fill="currentColor"/></svg><span>averpeak</span></a><nav class="bar__nav" aria-label="Main"><a href="/#verify">About this domain</a><a href="/#services">Services</a><a href="/blog/">Blog</a><a href="/#contact">Contact</a><a class="pill" href="https://siamsamin.com/">Portfolio <span aria-hidden="true">↗</span></a></nav></div></header><main class="blog">
 <?php }
 function page_end() { echo '</main><footer class="footer"><div class="wrap"><div class="footer__row"><p>© ' . date('Y') . ' Averpeak · Professional outreach by Siam Samin</p><nav class="footer__links" aria-label="Footer"><a href="https://siamsamin.com/">Main website ↗</a><a href="/blog/">Blog</a><a href="/blog/feed.xml">RSS</a><a href="/#privacy">Privacy information</a></nav></div><p class="credit">Designed and developed by Ahsan Jannat<a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a><a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a></p></div></footer></body></html>'; }

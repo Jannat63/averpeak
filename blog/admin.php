@@ -56,7 +56,8 @@ if ($post && isset($_POST['settings'])) {
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
-if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: /admin'); exit; }
+if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp)$~', $f) && is_file($f)) unlink($f); header('Location: /admin?view=media'); exit; }
+if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
@@ -87,60 +88,117 @@ if ($post && isset($_POST['save'])) {
 function field($label, $name, $p, $extra = '') { echo "<label>$label<input name=\"$name\" value=\"" . h($p[$name]) . "\" $extra></label>"; }
 function area($label, $name, $p, $extra = '') { echo "<label>$label<textarea name=\"$name\" $extra>" . h($p[$name]) . '</textarea></label>'; }
 $now = date('Y-m-d H:i');
-$count = function ($sql, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $sql", $a)->fetchColumn(); };
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Dashboard | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css"></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><a href="#editor">Write</a><a href="#posts">Posts</a><a href="#profile">Banner and author</a><a href="#media">Media</a><a href="#security">Security</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main>';
-if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
-echo '<div class="stats">';
-foreach (['Published' => $count("status='published' AND published_at<=?", [$now]), 'Scheduled' => $count("status='published' AND published_at>?", [$now]), 'Drafts' => $count("status='draft'")] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
-echo '</div><section id="editor"><h2>' . ($id ? 'Edit post' : 'New post') . '</h2>' . ($id ? '<p><a href="/admin">Start a new post</a></p>' : '');
-echo '<form method="post" action="/admin" enctype="multipart/form-data">' . $token . '<input type="hidden" name="id" value="' . $id . '">';
-field('Title', 'title', $p, 'required');
-field('URL slug (blank = from title)', 'slug', $p);
-area('Excerpt', 'excerpt', $p);
-area('Content (## heading, - list, **bold**, [text](url))', 'body', $p, 'rows="18" required');
-field('Category', 'category', $p);
-field('Tags (comma separated)', 'tags', $p);
-echo '<label>Insert image into content (at cursor)<input type="file" id="inline" accept="image/*"></label>';
-echo '<label><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Feature on blog hub (newest 3 show)</label>';
-echo '<h2>SEO</h2>';
-field('SEO title (about 60 characters)', 'seo_title', $p, 'maxlength="70"');
-area('Meta description (about 155 characters)', 'meta_description', $p, 'maxlength="170"');
-field('Focus keyword (your own note)', 'keyword', $p);
-field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
-field('Featured image path or URL', 'image', $p);
-echo '<label>Or upload an image<input type="file" name="upload" accept="image/*"></label>';
-field('Image alt text', 'image_alt', $p);
-echo '<label><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines (noindex)</label>';
-echo '<h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label>';
-echo '<label>Publish date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', $p['published_at'])) . '"></label><button name="save">Save</button></form>';
-if ($id) echo '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>';
-echo '</section><section id="posts"><h2>All posts</h2>';
-foreach (q('SELECT id,title,status,published_at FROM posts ORDER BY id DESC') as $r) {
-    $state = $r['status'] === 'published' && $r['published_at'] > date('Y-m-d H:i') ? 'scheduled' : $r['status'];
-    echo '<form method="post" onsubmit="return confirm(\'Delete this post?\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '"><a href="/admin?id=' . $r['id'] . '">' . h($r['title']) . "</a> ($state) <button name=\"delete\">Delete</button></form>";
+$views = ['dashboard' => 'Dashboard', 'posts' => 'Posts', 'write' => 'Write', 'appearance' => 'Banner and author', 'media' => 'Media', 'security' => 'Security'];
+$view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
+function state($r, $now) { return $r['status'] !== 'published' ? 'Draft' : ($r['published_at'] > $now ? 'Scheduled' : 'Published'); }
+function table($rows, $token, $now) {
+    if (!$rows) { echo '<div class="none"><p>No posts here yet.</p><a class="btn" href="/admin?view=write">Write a post</a></div>'; return; }
+    echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
+    foreach ($rows as $r) { $s = state($r, $now);
+        echo '<tr><td><a href="/admin?view=write&amp;id=' . $r['id'] . '"><strong>' . h($r['title']) . '</strong></a></td><td><span class="tag ' . $s . '">' . $s . '</span></td><td>' . h(substr((string)$r['published_at'], 0, 10)) . '</td><td><form method="post" action="/admin?view=posts" onsubmit="return confirm(\'Delete this post? This cannot be undone.\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '">'
+            . ($s === 'Published' ? '<a href="/blog/' . h($r['slug']) . '">View</a>' : '<a href="/admin?preview=1&amp;id=' . $r['id'] . '">Preview</a>') . '<button class="danger" name="delete">Delete</button></form></td></tr>';
+    }
+    echo '</tbody></table></div>';
 }
-echo <<<'JS'
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css?v=4"></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
+foreach ($views as $k => $l) echo '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
+echo '</nav><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : $views[$view]) . '</h1>' . ($view === 'write' && !$id ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</header>';
+if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
+$list = 'SELECT id,title,slug,status,published_at FROM posts';
+if ($view === 'dashboard') {
+    $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
+    echo '<div class="stats">';
+    foreach (['Published' => $count("status='published' AND published_at<=?", [$now]), 'Scheduled' => $count("status='published' AND published_at>?", [$now]), 'Drafts' => $count("status='draft'")] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
+    echo '</div><section><h2>Recent posts</h2>'; table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now); echo '</section>';
+} elseif ($view === 'posts') {
+    $find = trim((string)($_GET['q'] ?? ''));
+    echo '<section><form class="find" action="/admin"><input type="hidden" name="view" value="posts"><input type="search" name="q" value="' . h($find) . '" placeholder="Search by title" aria-label="Search by title"><button>Search</button></form>';
+    table(q("$list WHERE title LIKE ? ORDER BY id DESC", ["%$find%"])->fetchAll(), $token, $now); echo '</section>';
+} elseif ($view === 'write') {
+    echo '<form class="editor" method="post" action="/admin?view=write" enctype="multipart/form-data">' . $token . '<input type="hidden" name="id" value="' . $id . '"><div><section>';
+    field('Title', 'title', $p, 'required');
+    echo '<label>Content<textarea name="body" id="body" rows="24">' . h($p['body'] === '' ? '' : render($p['body'])) . '</textarea></label>';
+    area('Excerpt (shown on blog cards)', 'excerpt', $p, 'rows="3"');
+    echo '</section><section><h2>Search engine preview</h2><div class="serp"><small id="su"></small><b id="st"></b><p id="sd"></p></div>';
+    field('URL slug (blank = from title)', 'slug', $p);
+    field('SEO title (aim for about 60 characters)', 'seo_title', $p, 'maxlength="70"');
+    area('Meta description (aim for about 155 characters)', 'meta_description', $p, 'maxlength="170" rows="3"');
+    echo '<details><summary>Advanced</summary>';
+    field('Focus keyword (your own note)', 'keyword', $p);
+    field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
+    echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Feature on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
+    echo '<label>Upload (under 2 MB)<input type="file" name="upload" accept="image/*"></label>';
+    field('Or image path or URL', 'image', $p);
+    field('Alt text', 'image_alt', $p);
+    echo '</section><section><h2>Organise</h2>';
+    field('Category', 'category', $p, 'list="cats"');
+    echo '<datalist id="cats">'; foreach (q("SELECT DISTINCT category FROM posts WHERE category<>''") as $c) echo '<option value="' . h($c['category']) . '">'; echo '</datalist>';
+    field('Tags (comma separated)', 'tags', $p);
+    echo '</section></div></form>';
+    echo <<<'JS'
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.6/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
-document.getElementById('inline').onchange = async function () {
-  if (!this.files[0]) return;
-  const data = new FormData(); data.append('csrf', document.querySelector('[name=csrf]').value); data.append('inline', this.files[0]);
-  try {
+const form = document.querySelector('.editor'), f = n => form.querySelector('[name=' + n + ']');
+let dirty = false;
+function update() {
+  const ed = window.tinymce && tinymce.get('body');
+  const doc = new DOMParser().parseFromString(ed ? ed.getContent() : f('body').value, 'text/html');
+  const words = (doc.body.textContent.trim().match(/\S+/g) || []).length;
+  const title = f('seo_title').value || f('title').value, desc = f('meta_description').value, key = f('keyword').value.trim().toLowerCase();
+  st.textContent = title || 'Post title';
+  su.textContent = 'averpeak.com/blog/' + (f('slug').value || 'your-post');
+  sd.textContent = desc || f('excerpt').value || 'Add a meta description.';
+  checks.replaceChildren(...[
+    ['SEO title is 30 to 60 characters', title.length >= 30 && title.length <= 60],
+    ['Meta description is 120 to 160 characters', desc.length >= 120 && desc.length <= 160],
+    ['Focus keyword is in the title', key && title.toLowerCase().includes(key)],
+    ['Content has a subheading', doc.querySelector('h2,h3')],
+    ['Content has an internal link', doc.querySelector('a[href^="/"],a[href*="averpeak.com"]')],
+    ['All content images have alt text', !doc.querySelector('img:not([alt]),img[alt=""]')],
+    ['Feature image has alt text', f('image_alt').value]
+  ].map(([text, ok]) => { const li = document.createElement('li'); li.className = ok ? 'ok' : ''; li.textContent = (ok ? '✓ ' : '○ ') + text; return li; }));
+  document.getElementById('words').textContent = words + ' words · ' + Math.max(1, Math.ceil(words / 200)) + ' min read';
+}
+const changed = () => { dirty = true; update(); };
+form.addEventListener('input', changed); form.addEventListener('submit', () => dirty = false);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); form.querySelector('[name=save]').click(); } });
+if (window.tinymce) tinymce.init({
+  selector: '#body', height: 680, menubar: 'file edit view insert format tools table help', branding: false, promotion: false,
+  plugins: 'advlist anchor autolink autosave charmap code codesample emoticons fullscreen help image insertdatetime link lists media nonbreaking preview quickbars searchreplace table visualblocks wordcount',
+  toolbar: 'undo redo restoredraft | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr | link anchor image media table | codesample emoticons charmap | removeformat | searchreplace visualblocks code preview fullscreen help',
+  toolbar_mode: 'wrap', block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Preformatted=pre',
+  relative_urls: false, remove_script_host: true, convert_urls: false, image_caption: true, image_advtab: true, autosave_interval: '20s', autosave_retention: '1440m',
+  autosave_prefix: 'post-' + f('id').value + '-',
+  content_style: 'body{font:17px/1.75 system-ui,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}img{max-width:100%;height:auto}',
+  images_upload_handler: async blob => {
+    const data = new FormData(); data.append('csrf', f('csrf').value); data.append('inline', blob.blob(), blob.filename());
     const url = (await (await fetch('/admin', { method: 'POST', body: data })).json()).url;
-    if (!url) throw 0;
-    const alt = (prompt('Describe the image (alt text)') || '').replace(/[\[\]]/g, '');
-    const box = document.querySelector('[name=body]');
-    box.setRangeText('\n\n![' + alt + '](' + url + ')\n\n', box.selectionStart, box.selectionEnd, 'end');
-  } catch (e) { alert('Upload failed: JPG, PNG or WebP under 2 MB only.'); }
-  this.value = '';
-};
+    if (!url) throw 'Use a JPG, PNG or WebP under 2 MB.';
+    return url;
+  },
+  setup: ed => { ed.on('input change undo redo', changed); ed.on('init', update); }
+});
+update();
 </script>
 JS;
-echo '</section><section id="profile"><h2>Banner and author</h2><form method="post" enctype="multipart/form-data">' . $token;
-foreach (['banner_title' => 'Banner title', 'banner_text' => 'Banner text', 'author_name' => 'Author name', 'author_job' => 'Job title', 'author_bio' => 'Bio', 'author_url' => 'Personal website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_expertise' => 'Expertise (comma separated)', 'author_seo_title' => 'Author page SEO title', 'author_meta' => 'Author page meta description'] as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>';
-echo '<label>Author page content (## heading, - list, **bold**, [text](url))<textarea name="author_about" rows="10">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p>';
-echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label><label>Author photo<input type="file" name="author_photo" accept="image/*"></label><button name="settings">Save settings</button></form>';
-echo '</section><section id="media"><h2>Media library</h2>';
-foreach (glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) as $file) { $u = '/blog/uploads/' . basename($file); echo '<p><img src="' . $u . '" alt="" width="120"><br><code>![description](' . $u . ')</code></p>'; }
-echo '</section><section id="security"><h2>Change password</h2><form method="post">' . $token . '<label>Current<input type="password" name="current" required></label><label>New<input type="password" name="new" minlength="10" required></label><button name="password_change">Change</button></form>';
-echo '</section></main></body></html>';
-
+} elseif ($view === 'appearance') {
+    echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
+    $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
+    $group('Blog banner', ['banner_title' => 'Banner title', 'banner_text' => 'Banner text']);
+    echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label></section>';
+    $group('Author profile', ['author_name' => 'Name', 'author_job' => 'Job title', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
+    echo '<label>Photo<input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
+    $group('Links and author SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
+    echo '</section><button class="btn" name="settings">Save changes</button></form>';
+} elseif ($view === 'media') {
+    echo '<section><div class="media">';
+    $files = glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) ?: [];
+    foreach ($files as $file) { $n = basename($file); $u = '/blog/uploads/' . $n;
+        echo '<figure><img src="' . h($u) . '" alt="" loading="lazy"><input readonly aria-label="Image path" value="' . h($u) . '" onclick="this.select()"><form method="post" action="/admin?view=media" onsubmit="return confirm(\'Delete this image? Posts using it will lose it.\')">' . $token . '<button class="danger" name="remove" value="' . h($n) . '">Delete</button></form></figure>';
+    }
+    echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post.</p></div>') . '</section>';
+} else {
+    echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
+}
+echo '</main></body></html>';

@@ -27,3 +27,18 @@
 .blog label input:not([type=checkbox]),.blog textarea,.blog select{display:block;width:100%;padding:.7rem .9rem;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .blog button:not(.btn){font:inherit;padding:.45rem 1.2rem;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
 @media(max-width:640px){.blog{padding-top:4rem}}
+
+/* Article */
+.progress{position:fixed;inset:0 0 auto;height:3px;background:var(--accent);transform-origin:left;transform:scaleX(0);z-index:60}
+.post-hero{text-align:center;padding:3.5rem 0 2.5rem;background:radial-gradient(45% 70% at 85% 30%,rgba(var(--sage),.75),transparent),radial-gradient(40% 60% at 8% 80%,rgba(var(--sky),.7),transparent)}
+.post-hero .wrap{max-width:880px}.post-hero h1{font-size:clamp(2.2rem,5.5vw,4rem);line-height:1.1;letter-spacing:-.03em;margin:1rem 0}.post-hero p{font-size:1.2rem;color:var(--muted)}
+.byline{display:flex;justify-content:center;align-items:center;gap:.8rem;text-align:left;font-size:.95rem;margin-top:1.5rem}.byline img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.cover img{display:block;width:100%;height:auto;max-height:560px;object-fit:cover;border-radius:28px}
+.layout{display:grid;grid-template-columns:240px minmax(0,720px);justify-content:center;gap:3.5rem;margin-top:3rem}.layout.single{grid-template-columns:minmax(0,720px)}
+.toc{position:sticky;top:6rem;align-self:start;font-size:.95rem}.toc ol{list-style:none;padding:0;border-left:2px solid var(--line)}.toc li{padding:.35rem 0 .35rem 1rem}.toc .l3{padding-left:2rem}
+.layout .post{width:100%;padding:0;margin:0;line-height:1.8}.post h2,.post h3{scroll-margin-top:6rem;line-height:1.25;margin:2.2rem 0 .8rem}
+.post blockquote{margin:1.8rem 0;padding:.4rem 1.5rem;border-left:4px solid var(--accent);font:italic 1.35rem/1.6 var(--font-display)}
+.post pre{overflow-x:auto;padding:1.2rem;background:var(--ink);color:var(--paper);border-radius:14px}.post table{display:block;overflow-x:auto;border-collapse:collapse}.post td,.post th{border:1px solid var(--line);padding:.6rem .9rem}
+.post iframe,.post video{width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:14px}
+.tags,.share{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:2rem}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);gap:1.5rem}.toc{position:static;background:var(--card);padding:1rem 1.2rem;border-radius:16px}}

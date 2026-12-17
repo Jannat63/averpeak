@@ -6,6 +6,7 @@ function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/co
 
 require_once __DIR__ . '/pages.php';
 require_once __DIR__ . '/seed.php';
+require_once __DIR__ . '/schema.php';
 
 function db() {
     static $db;
@@ -149,7 +150,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=11">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=12">
   <script src="/assets/js/theme.js?v=1"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>

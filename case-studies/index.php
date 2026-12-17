@@ -68,20 +68,34 @@ if ($slug === '') {
     foreach ($items as $i => $cs) {
         $ldList[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE . '/case-studies/' . $cs['slug'], 'name' => $cs['title']];
     }
-    $ld = [
-        '@context' => 'https://schema.org',
-        '@graph' => [
-            ['@type' => 'CollectionPage', 'name' => $title, 'description' => $desc, 'url' => $canonical, 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => $ldList]],
-            ['@type' => 'BreadcrumbList', 'itemListElement' => [
-                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => SITE . '/'],
-                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Case Studies', 'item' => SITE . '/case-studies/'],
-            ]],
-        ],
+    $crumbs = [
+        ['name' => 'Home', 'item' => SITE . '/'],
+        ['name' => 'Case Studies', 'item' => $filtered ? SITE . '/case-studies/' : null],
     ];
+    if ($specAuthor) {
+        $crumbs[] = ['name' => $specAuthor['name']];
+    } elseif ($activeCat) {
+        $crumbs[] = ['name' => $activeCat['name']];
+    }
     $head = ($filtered ? '<meta name="robots" content="noindex,follow">' : '')
         . '<meta property="og:type" content="website">'
         . '<meta property="og:image" content="' . h(SITE . '/assets/img/og-image.png') . '">'
-        . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+        . '<meta name="twitter:card" content="summary_large_image">'
+        . schema_script([
+            schema_website_node(),
+            schema_org_node(),
+            [
+                '@type' => 'CollectionPage',
+                '@id' => $canonical . '#webpage',
+                'name' => $title,
+                'description' => $desc,
+                'url' => $canonical,
+                'isPartOf' => ['@id' => SITE . '/#website'],
+                'about' => ['@id' => SITE . '/#org'],
+                'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => $ldList],
+            ],
+            schema_breadcrumbs($crumbs, $canonical),
+        ]);
 
     $buildFilterUrl = function ($spec, $cat) {
         $q = array_filter(['specialist' => $spec, 'category' => $cat]);
@@ -238,50 +252,49 @@ if (!$cs) {
     exit;
 }
 
-$lead = author($cs['lead_specialist'] ?? 'ahsan');
+$leadKey = ($cs['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+$lead = author($leadKey);
 $url = $cs['canonical_url'] ?: SITE . '/case-studies/' . $cs['slug'];
 $img = absolute($cs['og_image'] ?: $cs['hero_image'] ?: '/assets/img/og-image.png');
 $desc = $cs['meta_description'] ?: $cs['summary'];
-$person = array_filter([
-    '@type' => 'Person',
-    'name' => $lead['name'],
-    'url' => SITE . $lead['page'],
-    'jobTitle' => $lead['expertise_line'],
-    'sameAs' => array_values(array_filter([$lead['url'], $lead['linkedin']])),
-]);
-$crumbItems = [
-    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => SITE . '/'],
-    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Case Studies', 'item' => SITE . '/case-studies/'],
+$crumbs = [
+    ['name' => 'Home', 'item' => SITE . '/'],
+    ['name' => 'Case Studies', 'item' => SITE . '/case-studies/'],
 ];
 if (!empty($cs['category_name'])) {
-    $crumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $cs['category_name'], 'item' => SITE . '/case-studies/?category=' . $cs['category_slug']];
-    $crumbItems[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $cs['title']];
-} else {
-    $crumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $cs['title']];
+    $crumbs[] = ['name' => $cs['category_name'], 'item' => SITE . '/case-studies/?category=' . $cs['category_slug']];
 }
-$ld = [
-    '@context' => 'https://schema.org',
-    '@graph' => [
-        [
-            '@type' => 'CreativeWork',
+$crumbs[] = ['name' => $cs['title']];
+
+$csAbout = array_values(array_filter(array_map('trim', explode(',', (string)($cs['services'] ?? '')))));
+$head = '<meta property="og:type" content="article">'
+    . '<meta property="og:image" content="' . h($img) . '">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . '<meta name="robots" content="' . (!empty($cs['noindex']) ? 'noindex' : 'max-image-preview:large') . '">'
+    . schema_script([
+        schema_website_node(),
+        schema_org_node(),
+        schema_person_node($leadKey, true),
+        array_filter([
+            '@type' => 'Article',
+            '@id' => $url . '#article',
             'headline' => $cs['title'],
             'name' => $cs['title'],
             'description' => $desc,
             'image' => [$img],
             'mainEntityOfPage' => $url,
+            'isPartOf' => ['@id' => SITE . '/#website'],
             'datePublished' => date('c', strtotime($cs['published_at'])),
-            'dateModified' => date('c', max(strtotime($cs['updated_at']), strtotime($cs['published_at']))),
-            'author' => $person,
-            'publisher' => ['@type' => 'Organization', 'name' => 'Averpeak', 'url' => SITE . '/'],
-        ],
-        ['@type' => 'BreadcrumbList', 'itemListElement' => $crumbItems],
-    ],
-];
-$head = '<meta property="og:type" content="article">'
-    . '<meta property="og:image" content="' . h($img) . '">'
-    . '<meta name="twitter:card" content="summary_large_image">'
-    . '<meta name="robots" content="' . (!empty($cs['noindex']) ? 'noindex' : 'max-image-preview:large') . '">'
-    . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+            'dateModified' => date('c', max(strtotime((string)($cs['updated_at'] ?: $cs['published_at'])), strtotime($cs['published_at']))),
+            'articleSection' => $cs['category_name'] ?: 'Case Study',
+            'keywords' => $cs['services'] ?: $cs['industry'],
+            'about' => $csAbout ? array_map(function ($s) { return ['@type' => 'Thing', 'name' => $s]; }, $csAbout) : null,
+            'inLanguage' => 'en',
+            'author' => ['@id' => schema_person_id($leadKey)],
+            'publisher' => ['@id' => SITE . '/#org'],
+        ]),
+        schema_breadcrumbs($crumbs, $url),
+    ]);
 
 page_top($cs['seo_title'] ?: $cs['title'] . ' | Case Study | Averpeak', $desc, $url, $head, 'case-studies');
 render_case_study_detail($cs, $all, live(), false);

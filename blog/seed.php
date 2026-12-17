@@ -112,7 +112,7 @@ HTML;
         'author_url' => 'https://siamsamin.com/',
         'author_linkedin' => 'https://www.linkedin.com/in/siamsamin',
         'author_facebook' => 'https://www.facebook.com/siamsamin.me/',
-        'author_photo' => '/assets/img/siam-samin.png',
+        'author_photo' => '/assets/img/siam-samin.webp',
         'author_expertise' => 'SEO Strategy & Consulting, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Technical SEO Audits, On-Page SEO, Local SEO & Google Business Profile, Ecommerce SEO',
         'author_seo_title' => 'Siam Samin — SEO, AEO & GEO Consultant | Averpeak',
         'author_meta' => 'Siam Samin is an AI SEO, AEO & GEO consultant in Bangladesh helping businesses rank on Google, Google Maps, and AI-powered search platforms.',

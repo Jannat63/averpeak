@@ -5,10 +5,66 @@ $p = q("SELECT * FROM pages WHERE slug=? AND status='published'", [$slug])->fetc
 if (!$p) { http_response_code(404); readfile(__DIR__ . '/404.html'); exit; }
 $contactState = ($slug === 'contact') ? contact_process('/contact?sent=1') : null;
 $url = SITE . '/' . $slug;
-$type = ['about' => 'AboutPage', 'contact' => 'ContactPage'][$slug] ?? 'WebPage';
+$type = ['about' => 'AboutPage', 'contact' => 'ContactPage', 'services' => 'CollectionPage', 'faq' => 'FAQPage'][$slug] ?? 'WebPage';
 $desc = $p['meta_description'] ?: ($p['intro'] ?: substr(trim(strip_tags((string)$p['body'])), 0, 155));
-$ld = ['@context' => 'https://schema.org', '@type' => $type, 'name' => $p['title'], 'url' => $url, 'description' => $desc];
-page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>', $slug);
+
+$graph = [
+    schema_website_node(),
+    schema_org_node(),
+];
+if ($slug === 'services') {
+    $graph[] = [
+        '@type' => 'CollectionPage',
+        '@id' => $url . '#webpage',
+        'url' => $url,
+        'name' => $p['seo_title'] ?: $p['title'] . ' | Averpeak',
+        'description' => $desc,
+        'isPartOf' => ['@id' => SITE . '/#website'],
+        'about' => ['@id' => SITE . '/#org'],
+        'mainEntity' => ['@id' => SITE . '/services#catalog'],
+    ];
+    $graph[] = schema_services_catalog_node();
+    $graph[] = schema_faq_node(schema_services_faqs(), $url . '#faq');
+} elseif ($slug === 'faq') {
+    $faqPairs = schema_extract_html_faqs(render((string)$p['body']));
+    $faqNode = schema_faq_node($faqPairs, $url . '#webpage');
+    if ($faqNode) {
+        $faqNode['url'] = $url;
+        $faqNode['name'] = $p['seo_title'] ?: $p['title'] . ' | Averpeak';
+        $faqNode['description'] = $desc;
+        $faqNode['isPartOf'] = ['@id' => SITE . '/#website'];
+        $graph[] = $faqNode;
+    }
+} else {
+    $pageNode = [
+        '@type' => $type,
+        '@id' => $url . '#webpage',
+        'url' => $url,
+        'name' => $p['seo_title'] ?: $p['title'] . ' | Averpeak',
+        'description' => $desc,
+        'isPartOf' => ['@id' => SITE . '/#website'],
+        'about' => ['@id' => SITE . '/#org'],
+    ];
+    if ($slug === 'about' || $slug === 'contact') {
+        $pageNode['mainEntity'] = ['@id' => SITE . '/#org'];
+    }
+    $graph[] = $pageNode;
+    if ($slug === 'about') {
+        $graph[] = schema_person_node('ahsan', true);
+        $graph[] = schema_person_node('siam', true);
+    }
+}
+$graph[] = schema_breadcrumbs([
+    ['name' => 'Home', 'item' => SITE . '/'],
+    ['name' => $p['title']],
+], $url);
+
+$head = '<meta property="og:type" content="website">'
+    . '<meta property="og:image" content="' . h(SITE . '/assets/img/og-image.png') . '">'
+    . '<meta name="twitter:card" content="summary_large_image">'
+    . schema_script($graph);
+
+page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $head, $slug);
 if ($slug === 'services') {
     require __DIR__ . '/blog/services_page.php';
     render_services_page($p);

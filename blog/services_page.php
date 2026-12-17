@@ -531,14 +531,7 @@ function render_services_page(array $pageRow): void {
     </div>
     <div class="svc-faq-list">
       <?php
-      $faqs = [
-          ['How do we choose the right service?', "Start with your immediate goal: SEO and Local SEO to rank on Google and Maps, AEO and GEO to earn citations in snippets and AI tools, Meta Ads for fast paid leads, and Technical or Security-Aware SEO to fix or protect your website. If you're unsure, share your URL via the contact page and we'll diagnose where the biggest gap is."],
-          ['How long before we see results?', 'Technical crawl fixes and indexing cleanups often show movement within 2–6 weeks. Meaningful organic keyword and traffic growth typically takes 3–6 months depending on competition, while AEO featured snippets can move in 4–8 weeks and Meta Ads generate measurable data within days.'],
-          ['How is pricing structured?', 'SEO, AEO, and GEO packages are priced transparently as full packages starting from $299 (Starter), $599 (Growth), and $999 (Authority) over 3 or 6 months. Meta Ads management starts from $299/$599/$999 plus ad spend paid directly to Meta. One-time technical audits start from $299, and IT support is custom quoted.'],
-          ['What is the difference between AEO and GEO?', 'AEO (Answer Engine Optimization) focuses on direct-answer extraction inside Google Search (featured snippets, People Also Ask, voice results). GEO (Generative Engine Optimization) optimizes entity clarity, structured proof, and citable content so ChatGPT, Gemini, Perplexity, and AI Overviews cite your brand.'],
-          ['Can you run SEO and Meta Ads together?', 'Yes — running them as one connected system avoids duplicated effort. Paid campaigns validate winning offers and buyer angles quickly, while organic traffic builds long-term authority and feeds warm retargeting audiences.'],
-          ['Do you work with international clients outside Bangladesh?', 'Yes. We work remotely with businesses across Bangladesh, the United Kingdom, Australia, North America, and the Middle East, adapting call windows and reporting to your timezone.'],
-      ];
+      $faqs = schema_services_faqs();
       foreach ($faqs as $idx => [$q, $a]): ?>
         <details class="svc-faq-item"<?= $idx === 0 ? ' open' : '' ?>>
           <summary><?= h($q) ?></summary>

@@ -1,41 +1,59 @@
 # Averpeak
 
-> Shared SEO, AEO, GEO & Meta Ads portfolio, case-study platform, and editorial blog by Ahsan Jannat and Siam Samin.
+> Shared SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO, and Meta Ads portfolio, verified case-study library, and editorial blog by Ahsan Jannat and Siam Samin (`https://averpeak.com/`).
 
-Services: Technical SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO & Google Business Profile, Meta Ads & Conversions API, Security-Aware SEO.
+Location: Dhaka & Satkhira, Bangladesh (serving clients globally across the UK, Australia, North America, the Middle East, and Bangladesh).
+Contact: `ajbmix63@gmail.com` (+880 1643-644550) | `siam@siamsamin.com` (+880 1751-946662) | [Contact Form](https://averpeak.com/contact)
+Pricing: Full SEO/AEO/GEO packages start from `$299` (Starter), `$599` (Growth), and `$999` (Authority) for 3- or 6-month scopes; Meta Ads management starts from `$299`/`$599`/`$999` + ad spend; one-time Technical SEO audits start from `$299`; IT Support & Systems is custom quoted.
 
 ## Specialists
 
-- [Ahsan Jannat](https://averpeak.com/blog/author?who=ahsan): Officer of Digital Marketing at HATIL Complex Ltd, B.Sc. in Computer Science & Engineering, 3+ years of experience in Technical SEO, AEO, GEO, Meta Ads, and Security-Aware SEO.
-- [Siam Samin](https://averpeak.com/blog/author): AI SEO, AEO & GEO consultant based in Bangladesh, 3+ years of experience across technical SEO, local search, Google Maps, and digital growth.
+- [Ahsan Jannat](https://averpeak.com/blog/author?who=ahsan): Officer of Digital Marketing at HATIL Complex Ltd, B.Sc. in Computer Science & Engineering (NUBT Khulna), 3+ years of hands-on experience in Technical SEO, AEO, GEO, Meta Ads & Conversions API, and Security-Aware SEO. Personal portfolio: https://ahsan-jannat.netlify.app/
+- [Siam Samin](https://averpeak.com/blog/author): AI SEO, AEO, GEO, and Local SEO consultant based in Satkhira, Bangladesh, with 3+ years of experience improving organic visibility, Google Map Pack rankings, and qualified enquiries. Personal portfolio: https://siamsamin.com/
 
-## Core Pages
+## Core Pages & Feeds
 
-- [Home](https://averpeak.com/): Overview, practice focus, specialists, and selected case studies
-- [Case Studies](https://averpeak.com/case-studies/): Verified case studies across SEO, Technical SEO, AEO, GEO, Local SEO, and Meta Ads
-- [About](https://averpeak.com/about): Shared methodology and evidence-led reporting approach
-- [Services](https://averpeak.com/services): Service breakdown across SEO, AEO, GEO, Local SEO, Meta Ads, and Security-Aware SEO
-- [FAQ](https://averpeak.com/faq): Common questions on SEO, AEO, GEO, Meta Ads, timelines, and engagements
+- [Home](https://averpeak.com/): Practice focus, specialist profiles, selected case studies grouped by owner, and direct inquiry form
+- [Services](https://averpeak.com/services): 8 structured services across Search & AI Visibility, Paid Social, and Technical/Security/Systems with starting prices, workflow, and FAQ
+- [Case Studies Hub](https://averpeak.com/case-studies/): Filterable by specialist (`?specialist=ahsan`, `?specialist=siam`) and discipline (`?category=...`)
+- [Blog](https://averpeak.com/blog/): Guides on SEO, AEO, GEO, Technical SEO, Meta Ads, and Website Security
+- [About](https://averpeak.com/about): Shared evidence-led methodology and primary-source reporting policy
+- [FAQ](https://averpeak.com/faq): Direct answers on SEO vs. AEO vs. GEO, timelines, guarantees, and combined paid+organic strategy
+- [Editorial Policy](https://averpeak.com/editorial-policy): Primary-source analytics verification and correction standards
 - [Contact](https://averpeak.com/contact): Direct project inquiry form and specialist contact details
-- [Blog](https://averpeak.com/blog/): Articles and guides on SEO, AEO, GEO, and Meta Ads
+- [XML Sitemap](https://averpeak.com/sitemap.xml) | [Blog Sitemap](https://averpeak.com/blog/sitemap.xml) | [RSS Feed](https://averpeak.com/blog/feed.xml)
 
-## Selected Case Studies
+## Services Offered
 
-- [In-House SEO for a Furniture & Home Goods Brand: 76% Page-1 Rankings](https://averpeak.com/case-studies/furniture-ecommerce-in-house-seo): 76% of 372 tracked keywords on page 1, 253K 3-month Search Console clicks
-- [E-Commerce Technical SEO: +230% Organic Traffic in 90 Days](https://averpeak.com/case-studies/ecommerce-technical-seo): 400+ crawl errors resolved, LCP 6.2s to 2.1s, 180+ new top-10 keywords
-- [Local SEO: #1 Google Map Pack Ranking in 60 Days](https://averpeak.com/case-studies/local-seo-map-pack): +150% local leads, +320% GBP views, 47 reviews (4.8★)
-- [AEO Optimization: 8 Featured Snippets Captured in 45 Days](https://averpeak.com/case-studies/aeo-featured-snippets): 8 featured snippets, 30+ PAA placements, +120% visibility
-- [Meta Ads Campaign: 4.2x ROAS (Up From 1.1x) in 60 Days](https://averpeak.com/case-studies/meta-ads-roas): 4.2x blended ROAS, 7.8x retargeting ROAS, -38% CPA
-- [Migration & Education Agency: +220% Organic Click Growth](https://averpeak.com/case-studies/migration-education-agency-organic-seo): +220% clicks, 30+ keywords in top 10, 200+ qualified enquiries
+- **SEO Service** (`from $299`): Technical audit & fixes, keyword intent mapping, on-page optimization, content strategy, monthly GSC reporting
+- **AEO Service** (`from $599`, Growth package): Featured snippets, People Also Ask targeting, answer-first structuring, `FAQPage` & `HowTo` schema
+- **GEO Service** (`from $999`, Authority package): LLM visibility audits (ChatGPT, Gemini, Perplexity, AI Overviews), entity clarity, `llms.txt`, citable proof
+- **Local SEO & GBP** (`from $299`): Google Business Profile optimization, NAP citation cleanup, review strategy, `LocalBusiness` schema
+- **Meta Ads Management** (`from $299 + ad spend`): Cold/Warm/Hot funnels, Custom & Lookalike Audiences, creative testing, Meta Pixel + Conversions API deduplication
+- **Technical SEO** (`audit from $299` one-time): Screaming Frog crawl audits, Core Web Vitals (`LCP`, `INP`, `CLS`), schema, redirects, canonicals
+- **Security-Aware SEO** (Authority add-on): SSL/HTTPS, `HSTS`/`CSP` headers, malware/spam checks, CMS hardening
+- **IT Support & Systems** (Custom quote): Network, DNS, hosting, backups, and troubleshooting
+
+## Case Studies by Ahsan Jannat
+
+- [In-House SEO for a Furniture & Home Goods Brand: 76% Page-1 Rankings](https://averpeak.com/case-studies/furniture-ecommerce-in-house-seo): 76% of 372 tracked keywords on page 1, 82 at #1, 253K clicks / 4.73M impressions (trailing 3 months in GSC), 162,711 Meta engagements at $0.004
+- [E-Commerce Technical SEO: +230% Organic Traffic in 90 Days](https://averpeak.com/case-studies/ecommerce-technical-seo): 400+ crawl errors to 0, LCP 6.2s to 2.1s, average position #42 to #11, 180+ new top-10 keywords
+- [Local SEO: #1 Google Map Pack Ranking in 60 Days](https://averpeak.com/case-studies/local-seo-map-pack): #1 Map Pack, +150% local leads, +320% GBP views, 3 to 47 reviews (4.8★)
+- [AEO Optimization: 8 Featured Snippets Captured in 45 Days](https://averpeak.com/case-studies/aeo-featured-snippets): 8 featured snippets, 30+ PAA placements, +120% visibility, +45% CTR
+- [Meta Ads Campaign: 4.2x ROAS (Up From 1.1x) in 60 Days](https://averpeak.com/case-studies/meta-ads-roas): 4.2x blended ROAS, 7.8x retargeting ROAS, -38% cost per purchase, +180% paid social revenue
+- [International Active GEO & AEO Engagements](https://averpeak.com/case-studies/international-geo-aeo-active-engagements): Live September 2026 programs for City Clinics (Harley Street, London) and GlobalSkillAssess — published transparently before outcomes land
+
+## Case Studies by Siam Samin
+
+- [Migration & Education Agency: +220% Organic Click Growth](https://averpeak.com/case-studies/migration-education-agency-organic-seo): +220% organic clicks, 30+ keywords in top 10, 200+ qualified enquiries
 - [Aesthetic Clinic: +180% Local Traffic & Top 3 Map Pack](https://averpeak.com/case-studies/aesthetic-clinic-local-seo): +180% local traffic, Top 3 Local Pack, 170+ consultation calls
-- [International Active GEO & AEO Engagements](https://averpeak.com/case-studies/international-geo-aeo-active-engagements): Live September 2026 programs for City Clinics (London) and GlobalSkillAssess
-- [Automotive Repair Shop: Local SEO & Google Business Profile](https://averpeak.com/case-studies/automotive-repair-local-seo-gbp): 520+ GBP views, 170+ direction requests, 250+ call clicks
-- [Dental Clinic: Local SEO for Patient Discovery](https://averpeak.com/case-studies/dental-clinic-local-seo): 350+ GBP views, 200+ website clicks, 280+ call clicks
+- [Automotive Repair Shop: Local SEO & Google Business Profile](https://averpeak.com/case-studies/automotive-repair-local-seo-gbp): 520+ GBP views, 170+ direction requests, 250+ call-button clicks
+- [Dental Clinic: Local SEO for Patient Discovery](https://averpeak.com/case-studies/dental-clinic-local-seo): 350+ GBP views, 200+ website clicks, 280+ call-button clicks
 
-## Blog Articles (Ahsan Jannat)
+## Blog Articles (by Ahsan Jannat)
 
-- [The Modern Search Visibility Stack: How SEO, AEO, and GEO Work Together](https://averpeak.com/blog/search-visibility-stack-seo-aeo-geo): Sequencing Technical SEO, AEO, and GEO across 90 days
-- [Diagnosing 'Not Indexed' Pages in Google Search Console Without Panic](https://averpeak.com/blog/search-console-not-indexed-diagnosis-guide): Practical triage for Crawled/Discovered not indexed statuses
-- [Earning Citations in Google AI Overviews: Structure, Fan-Out, and E-E-A-T](https://averpeak.com/blog/earning-citations-google-ai-overviews): Query fan-out coverage and answer-first formatting
-- [Meta Pixel + Conversions API: Fixing Ad Attribution Before You Scale Spend](https://averpeak.com/blog/meta-pixel-conversions-api-attribution-guide): Redundant tracking, eventID deduplication, and Event Match Quality
-- [Security-Aware SEO: How SSL, Malware Hygiene, and Headers Protect Rankings](https://averpeak.com/blog/website-security-ranking-protection-seo): Protecting organic equity against SSL errors, hacks, and spam injections
+- [The Modern Search Visibility Stack: How SEO, AEO, and GEO Work Together](https://averpeak.com/blog/search-visibility-stack-seo-aeo-geo): 90-day sequence uniting Technical SEO, AEO, and GEO
+- [Diagnosing 'Not Indexed' Pages in Google Search Console Without Panic](https://averpeak.com/blog/search-console-not-indexed-diagnosis-guide): Documentation-backed triage for Crawled and Discovered not-indexed statuses
+- [Earning Citations in Google AI Overviews: Structure, Fan-Out, and E-E-A-T](https://averpeak.com/blog/earning-citations-google-ai-overviews): Query fan-out coverage, answer-first structure, and author trust signals
+- [Meta Pixel + Conversions API: Fixing Ad Attribution Before You Scale Spend](https://averpeak.com/blog/meta-pixel-conversions-api-attribution-guide): Redundant browser + server tracking, `eventID`/`event_id` deduplication, and Event Match Quality
+- [Security-Aware SEO: How SSL, Malware Hygiene, and Headers Protect Rankings](https://averpeak.com/blog/website-security-ranking-protection-seo): Protecting search equity from SSL errors, hacks, and spam injections

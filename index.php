@@ -16,51 +16,43 @@ $pickHome = function (array $list, int $limit = 4): array {
 $ahsanHome = $pickHome($ahsanCs, 4);
 $siamHome = $pickHome($siamCs, 3);
 
-$personSchema = function ($a, $initials = '') {
-    return array_filter([
-        '@type' => 'Person',
-        'name' => $a['name'],
-        'url' => $a['url'] ?: (SITE . $a['page']),
-        'jobTitle' => $a['expertise_line'],
-        'sameAs' => array_values(array_filter([$a['url'], $a['linkedin']])),
-        'worksFor' => ['@id' => SITE . '/#org'],
-    ]);
-};
-
-$ld = [
-    '@context' => 'https://schema.org',
-    '@graph' => [
-        [
-            '@type' => 'WebSite',
-            '@id' => SITE . '/#website',
-            'url' => SITE . '/',
-            'name' => 'Averpeak',
-            'publisher' => ['@id' => SITE . '/#org'],
-        ],
-        [
-            '@type' => 'ProfessionalService',
-            '@id' => SITE . '/#org',
-            'name' => 'Averpeak',
-            'url' => SITE . '/',
-            'description' => 'A shared portfolio and insights platform by Ahsan Jannat and Siam across SEO, AEO, GEO and Meta Ads.',
-            'member' => [
-                $personSchema($ahsan),
-                $personSchema($siam),
-            ],
-        ],
-    ],
-];
+$selectedHome = array_merge($ahsanHome, $siamHome);
+$homeCsList = [];
+foreach ($selectedHome as $i => $cs) {
+    $homeCsList[] = [
+        '@type' => 'ListItem',
+        'position' => $i + 1,
+        'url' => SITE . '/case-studies/' . $cs['slug'],
+        'name' => $cs['title'],
+    ];
+}
 
 $head = '<meta property="og:type" content="website">'
     . '<meta property="og:image" content="' . h(SITE . '/assets/img/og-image.png') . '">'
     . '<meta property="og:image:width" content="1200">'
     . '<meta property="og:image:height" content="630">'
     . '<meta name="twitter:card" content="summary_large_image">'
-    . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+    . schema_script([
+        schema_website_node(),
+        schema_org_node(),
+        schema_person_node('ahsan', true),
+        schema_person_node('siam', true),
+        [
+            '@type' => 'WebPage',
+            '@id' => SITE . '/#webpage',
+            'url' => SITE . '/',
+            'name' => 'Averpeak | Search & Digital Growth Portfolio by Ahsan Jannat and Siam Samin',
+            'description' => 'A shared portfolio by Ahsan Jannat and Siam Samin — working across SEO, AEO, GEO and Meta Ads.',
+            'isPartOf' => ['@id' => SITE . '/#website'],
+            'about' => ['@id' => SITE . '/#org'],
+            'inLanguage' => 'en',
+            'mainEntity' => $homeCsList ? ['@type' => 'ItemList', 'itemListElement' => $homeCsList] : null,
+        ],
+    ]);
 
 page_top(
-    'Averpeak | Search & Digital Growth Portfolio by Ahsan Jannat and Siam',
-    'A shared portfolio by Ahsan Jannat and Siam — working across SEO, AEO, GEO and Meta Ads.',
+    'Averpeak | Search & Digital Growth Portfolio by Ahsan Jannat and Siam Samin',
+    'A shared portfolio by Ahsan Jannat and Siam Samin — working across SEO, AEO, GEO and Meta Ads.',
     SITE . '/',
     $head,
     'home'

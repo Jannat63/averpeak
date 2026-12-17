@@ -1852,9 +1852,12 @@ a.cs-owner-chip:hover {
 }
 
 /* Themes */
-:root{--line-strong:var(--line-strong);color-scheme:light}
+:root{--line-strong:#cfcbb9;color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#141715;--surface:#1c201d;--card:#1c201d;--tint:#252a1f;--tint-2:#21251f;--ink:#eceee8;--muted:#a7ada6;--olive:#c3c184;--olive-ink:#d5d3a0;--green:#7cc4b4;--green-hover:#9bd6c9;--line:#333934;--line-strong:#4a524b}
 [data-theme="dark"] *{border-color:var(--line)}[data-theme="dark"] .pill,[data-theme="dark"] .spin{border-color:currentColor}
+[data-theme="dark"] .cs-owner-banner{border-left-color:var(--green)}
+[data-theme="dark"] .cs-owner-banner--siam{border-left-color:var(--olive)}
+[data-theme="dark"] .price-card.popular{border-color:var(--green)}
 [data-theme="dark"] .btn-primary:hover,[data-theme="dark"] .btn-olive:hover{color:var(--bg)}
 [data-theme="dark"] img{filter:brightness(.92)}
 .theme-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:1.1rem;cursor:pointer}

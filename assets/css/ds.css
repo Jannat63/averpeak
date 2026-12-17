@@ -826,3 +826,30 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* Layout polish */
+.grid > .cs-card, .grid > .cs-card--lead, .grid > .cs-card--compact { grid-column: auto; grid-row: auto; }
+@media (min-width: 901px) {
+  .cs-asym > .cs-card:nth-child(n+2) { grid-column: span 3; }
+  .cs-asym > .cs-card:nth-child(n+4) { grid-column: span 2; }
+  .cs-asym > .cs-card:only-child { grid-column: span 12; }
+  .cs-asym > .cs-card:nth-child(2):last-child { grid-column: span 6; grid-row: span 2; }
+  .cs-asym > .cs-card:nth-child(4):last-child { grid-column: span 6; }
+  .cs-asym > .cs-card:nth-child(4):nth-last-child(2), .cs-asym > .cs-card:nth-child(5):last-child { grid-column: span 3; }
+  .cs-asym > .cs-card:nth-child(n+7) { grid-column: span 12; }
+}
+/* Minimal motion: short, opacity and movement only */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .card, .cs-card, .person-card, .blog-invite, .cs-section, .author { transition: opacity .6s ease, translate .6s cubic-bezier(.2,.7,.2,1), transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+  .will-reveal { opacity: 0; translate: 0 14px; }
+  .will-reveal.is-in { opacity: 1; translate: 0 0; }
+  .card:hover, .cs-card:hover { transform: translateY(-3px); }
+  .cs-arrow { transition: transform .25s ease; } .cs-card:hover .cs-arrow { transform: translateX(4px); }
+  .card figure { overflow: hidden; } .card figure img { transition: transform .5s ease; } .card:hover figure img { transform: scale(1.03); }
+  .btn, .pill { transition: background-color .2s, color .2s, transform .15s; } .btn:active, .pill:active { transform: scale(.97); }
+  .menu[open] div { animation: drop .18s ease; }
+  .hero-ed h1, main .head h1 { animation: rise .6s ease both; }
+  @keyframes drop { from { opacity: 0; translate: 0 -6px; } }
+  @keyframes rise { from { translate: 0 12px; } }
+}

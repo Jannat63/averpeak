@@ -84,3 +84,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
   section{padding:1.1rem}
   .grid-2col{grid-template-columns:1fr}
 }
+/* Motion and feedback */
+.busy{pointer-events:none;opacity:.75}
+.busy::after{content:"";display:inline-block;width:.8em;height:.8em;margin-left:.5em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+tbody tr:hover{background:var(--paper-2)}
+@media(prefers-reduced-motion:no-preference){aside a,button,.btn,input,textarea,select{transition:background-color .2s,border-color .2s,color .2s}.alert{animation:note .3s ease}@keyframes note{from{opacity:0;translate:0 -6px}}}

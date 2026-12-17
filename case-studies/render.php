@@ -55,9 +55,9 @@ function render_case_study_detail(array $cs, array $all_cs = [], array $all_post
     if (!empty($cs['collaborators'])) echo '<span>(' . h($cs['collaborators']) . ')</span>';
     echo '</dd></div>';
 
-    echo '<div class="cs-meta-item"><dt>Industry</dt><dd>' . h($cs['industry'] ?: '—') . '</dd></div>';
+    if (!empty($cs['industry'])) echo '<div class="cs-meta-item"><dt>Industry</dt><dd>' . h($cs['industry']) . '</dd></div>';
     $timeMeta = trim((string)($cs['duration'] ?? '')) . ($cs['duration'] && $cs['project_date'] ? ' · ' : '') . trim((string)($cs['project_date'] ?? ''));
-    echo '<div class="cs-meta-item"><dt>Timeline</dt><dd>' . h($timeMeta ?: '—') . '</dd></div>';
+    if ($timeMeta !== '') echo '<div class="cs-meta-item"><dt>Timeline</dt><dd>' . h($timeMeta) . '</dd></div>';
     echo '<div class="cs-meta-item"><dt>Services</dt><dd>' . h($cs['services'] ?: ($catName ?: $lead['expertise_line'])) . '</dd></div>';
     echo '</dl>';
 

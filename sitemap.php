@@ -19,4 +19,5 @@ foreach (live() as $p) {
     $lastmod = $p['updated_at'] ? date('c', strtotime($p['updated_at'])) : date('c', strtotime($p['published_at']));
     echo '  <url><loc>' . SITE . '/blog/' . h($p['slug']) . '</loc><lastmod>' . $lastmod . '</lastmod></url>' . "\n";
 }
+foreach (q("SELECT slug FROM pages WHERE status='published'") as $pg) echo '  <url><loc>' . SITE . '/' . h($pg['slug']) . '</loc></url>' . "\n";
 echo '</urlset>';

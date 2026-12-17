@@ -853,3 +853,10 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
   @keyframes drop { from { opacity: 0; translate: 0 -6px; } }
   @keyframes rise { from { translate: 0 12px; } }
 }
+
+/* Site pages and contact form */
+.page>.post{max-width:760px}.page .specialists-grid{margin-top:2.5rem}
+.contact{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:3rem;margin-top:1.5rem}.contact label{display:block;margin-bottom:1rem;font-weight:600}
+.contact input,.contact textarea{display:block;width:100%;margin-top:.3rem;padding:.75rem .9rem;font:inherit;border:1px solid var(--line);border-radius:8px;background:#fff}
+.contact aside h2{font-size:1rem;margin:0 0 .2rem}.contact .trap{position:absolute;left:-9999px}.notice{padding:1rem 1.2rem;background:var(--tint);border-radius:8px}
+@media(max-width:760px){.contact{grid-template-columns:1fr;gap:1.5rem}}

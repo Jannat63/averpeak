@@ -4,6 +4,8 @@ date_default_timezone_set('Asia/Dhaka');
 
 function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/config.php') ? require __DIR__ . '/data/config.php' : []; return $c; }
 
+require_once __DIR__ . '/pages.php';
+
 function db() {
     static $db;
     if ($db) return $db;
@@ -27,6 +29,7 @@ function db() {
         $db->exec("CREATE TABLE IF NOT EXISTS admin_audit_log (id INTEGER PRIMARY KEY, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id INTEGER, detail TEXT, actor TEXT, created_at TEXT NOT NULL)");
     }
     seed_case_study_categories($db);
+    seed_pages($db);
     return $db;
 }
 
@@ -145,7 +148,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=3">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=4">
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
@@ -164,7 +167,8 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
           <a href="/blog/">Blog</a>
           <a href="/blog/author?who=ahsan">Ahsan Jannat</a>
           <a href="/blog/author">Siam</a>
-          <a href="/#privacy">Privacy</a>
+          <?php foreach (nav_pages('in_menu') as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
+          <a href="<?= privacy_url() ?>">Privacy</a>
         </div>
       </details>
     </nav>
@@ -181,7 +185,8 @@ function page_end($show_privacy = false) {
         . '<a href="/case-studies/">Case Studies</a>'
         . '<a href="/blog/">Blog</a>'
         . '<a href="/blog/feed.xml">RSS</a>'
-        . '<a href="/#privacy">Privacy</a>'
+        . implode('', array_map(function ($n) { return '<a href="/' . h($n['slug']) . '">' . h($n['title']) . '</a>'; }, array_filter(nav_pages('in_footer'), function ($n) { return $n['slug'] !== 'privacy-policy'; })))
+        . '<a href="' . privacy_url() . '">Privacy</a>'
         . '<div class="foot-people">';
     if ($ahsan['linkedin']) echo '<a href="' . h($ahsan['linkedin']) . '" target="_blank" rel="noopener">Ahsan Jannat ↗</a>';
     else echo '<a href="' . h($ahsan['page']) . '">Ahsan Jannat</a>';
@@ -514,7 +519,7 @@ function store_media_upload($key, &$err = '') {
 
 function image_refs($file) {
     $like = "%$file%"; $n = 0;
-    $columns = ['posts' => ['image', 'body'], 'settings' => ['v'],
+    $columns = ['pages' => ['body'], 'posts' => ['image', 'body'], 'settings' => ['v'],
         'case_studies' => ['hero_image', 'card_image', 'og_image', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json']];
     foreach ($columns as $table => $cols) {
         $where = implode(' OR ', array_map(function ($c) { return "$c LIKE ?"; }, $cols));

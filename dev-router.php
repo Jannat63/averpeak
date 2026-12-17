@@ -16,5 +16,6 @@ if ($u === '/admin' || $u === '/admin/') { require __DIR__ . '/blog/admin.php'; 
 if ($u === '/blog/feed.xml') { require __DIR__ . '/blog/feed.php'; return true; }
 if (preg_match('~^/blog/([a-z0-9-]+)$~', $u, $m)) { $_GET['slug'] = $m[1]; require __DIR__ . '/blog/index.php'; return true; }
 if ($u === '/') { require __DIR__ . '/index.php'; return true; }
+if (preg_match('~^/([a-z0-9-]+)/?$~', $u, $m) && !file_exists(__DIR__ . $u)) { $_GET['slug'] = $m[1]; require __DIR__ . '/page.php'; return true; }
 if ($u === '/blog/' || file_exists(__DIR__ . $u)) return false;
 return $notFound();

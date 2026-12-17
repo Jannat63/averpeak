@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
+require __DIR__ . '/admin-pages.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('X-Robots-Tag: noindex');
@@ -49,6 +50,8 @@ function store_image($key) {
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
 handle_cs_admin_actions($msg, $post);
+handle_page_actions($msg, $post);
+if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
 if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
 if ($post && isset($_POST['settings'])) {
     foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
@@ -97,6 +100,8 @@ $views = [
     'write' => 'Write Post',
     'appearance' => 'Authors',
     'media' => 'Media',
+    'pages' => 'Pages',
+    'messages' => 'Messages',
     'activity' => 'Activity',
     'security' => 'Security',
 ];
@@ -142,6 +147,10 @@ if ($view === 'dashboard') {
     render_cs_editor_view($token);
 } elseif ($view === 'cs-categories') {
     render_cs_categories_view($token);
+} elseif ($view === 'pages') {
+    render_pages_view($token);
+} elseif ($view === 'messages') {
+    render_messages_view($token);
 } elseif ($view === 'activity') {
     echo '<section><div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Detail</th></tr></thead><tbody>';
     foreach (q('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 100') as $r) echo '<tr><td>' . h($r['created_at']) . '</td><td>' . h($r['actor']) . '</td><td>' . h(str_replace('_', ' ', $r['action'])) . '</td><td>' . h(str_replace('_', ' ', $r['entity_type'])) . '</td><td>' . h($r['detail']) . '</td></tr>';

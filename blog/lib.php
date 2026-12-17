@@ -150,7 +150,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=4">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=5">
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
@@ -464,6 +464,44 @@ function render_cs_blocks(array $blocks) {
     return $html;
 }
 
+function render_cs_owner_chip(array $cs, bool $linkable = true): string {
+    $leadKey = ($cs['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+    $lead = author($leadKey);
+    $init = $leadKey === 'ahsan' ? 'AJ' : 'SS';
+    $avatar = $lead['photo']
+        ? img($lead['photo'], $lead['name'], 'class="cs-owner-avatar" loading="lazy"')
+        : '<span class="cs-owner-avatar cs-owner-avatar--init" aria-hidden="true">' . h($init) . '</span>';
+    $inner = $avatar . '<span class="cs-owner-meta"><strong>' . h($lead['name']) . '</strong><small>' . h($lead['expertise_line']) . '</small></span>';
+    if ($linkable) {
+        return '<a class="cs-owner-chip cs-owner-chip--' . h($leadKey) . '" href="' . h($lead['page']) . '" aria-label="Case study by ' . h($lead['name']) . '">' . $inner . '</a>';
+    }
+    return '<span class="cs-owner-chip cs-owner-chip--' . h($leadKey) . '">' . $inner . '</span>';
+}
+
+function render_cs_owner_banner(string $who, int $count = 0): string {
+    $key = $who === 'siam' ? 'siam' : 'ahsan';
+    $sp = author($key);
+    $init = $key === 'ahsan' ? 'AJ' : 'SS';
+    $avatar = $sp['photo']
+        ? img($sp['photo'], $sp['name'], 'class="cs-owner-banner-avatar" loading="lazy"')
+        : '<div class="cs-owner-banner-avatar cs-owner-banner-avatar--init" aria-hidden="true">' . h($init) . '</div>';
+    $links = '<a class="text-link" href="' . h($sp['page']) . '">Full Profile</a>'
+        . '<a class="text-link" href="/case-studies/?specialist=' . h($key) . '">' . ($count > 0 ? $count . ' Case Studies' : 'Case Studies') . ' ↗</a>';
+    if (!empty($sp['url'])) {
+        $links .= '<a class="text-link" href="' . h($sp['url']) . '" target="_blank" rel="noopener">Portfolio ↗</a>';
+    }
+    if (!empty($sp['linkedin'])) {
+        $links .= '<a class="text-link" href="' . h($sp['linkedin']) . '" target="_blank" rel="noopener">LinkedIn ↗</a>';
+    }
+    return '<div class="cs-owner-banner cs-owner-banner--' . h($key) . '">'
+        . $avatar
+        . '<div class="cs-owner-banner-info">'
+        . '<div class="cs-owner-banner-head"><h3>' . h($sp['name']) . '</h3><span class="pill">' . h($sp['expertise_line']) . '</span></div>'
+        . (!empty($sp['bio']) ? '<p>' . h($sp['bio']) . '</p>' : '')
+        . '<div class="cs-owner-banner-links">' . $links . '</div>'
+        . '</div></div>';
+}
+
 function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
     $metrics = cs_metrics($cs);
     $cardMetric = null;
@@ -474,7 +512,8 @@ function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
     $imgSrc = $cs['card_image'] ?: $cs['hero_image'];
     $imgAlt = $cs['card_image'] ? $cs['card_image_alt'] : $cs['hero_image_alt'];
     $catName = $cs['category_name'] ?? '';
-    $cls = 'cs-card';
+    $leadKey = ($cs['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+    $cls = 'cs-card cs-card--' . $leadKey;
     if ($variant === 'lead') $cls .= ' cs-card--lead';
     elseif ($variant === 'compact') $cls .= ' cs-card--compact';
 
@@ -483,6 +522,7 @@ function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
     $out .= ($indexNum !== null ? '<span>' . sprintf('%02d', $indexNum) . '</span>' : '<span>' . h($catName ?: 'Case Study') . '</span>');
     if ($catName && $indexNum !== null) $out .= '<span class="pill">' . h($catName) . '</span>';
     $out .= '</div>';
+    $out .= render_cs_owner_chip($cs, true);
     $out .= '<h3><a href="/case-studies/' . h($cs['slug']) . '">' . h($cs['title']) . '</a></h3>';
     if (!empty($cs['summary'])) $out .= '<p class="cs-card-summary">' . h($cs['summary']) . '</p>';
     if ($imgSrc && ($variant === 'lead' || $variant === 'hub')) {
@@ -492,7 +532,7 @@ function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
     if ($cardMetric) {
         $out .= '<strong>' . h($cardMetric['value']) . '</strong><span>' . h($cardMetric['label'] . ($cardMetric['context'] ? ' · ' . $cardMetric['context'] : '')) . '</span>';
     } else {
-        $lead = author($cs['lead_specialist'] ?? 'ahsan');
+        $lead = author($leadKey);
         $out .= '<span>Lead: ' . h($lead['name']) . '</span>';
     }
     $out .= '</div><span class="cs-arrow" aria-hidden="true">→</span></div>';

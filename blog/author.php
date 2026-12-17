@@ -15,6 +15,16 @@ foreach (['Website' => $a['url'], 'LinkedIn' => $a['linkedin'], 'Facebook' => cf
 echo '</div></div>' . render(cfg($pre . 'about'));
 $skills = array_filter(array_map('trim', explode(',', cfg($pre . 'expertise'))));
 if ($skills) { echo '<h2>Expertise</h2><ul>'; foreach ($skills as $s) echo '<li>' . h($s) . '</li>'; echo '</ul>'; }
+$cases = array_values(array_filter(live_case_studies(), function ($c) use ($who) { return (($c['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan') === $who; }));
+if ($cases) {
+    echo '<h2>Case Studies by ' . h($name) . '</h2><ul>';
+    foreach ($cases as $c) {
+        $m = cs_metrics($c);
+        $highlight = $m ? ' — ' . h($m[0]['value'] . ' ' . $m[0]['label']) : '';
+        echo '<li><a href="/case-studies/' . h($c['slug']) . '">' . h($c['title']) . '</a>' . $highlight . '</li>';
+    }
+    echo '</ul><p><a class="text-link" href="/case-studies/?specialist=' . h($who) . '">View all ' . h($name) . ' case studies ↗</a></p>';
+}
 $posts = array_filter(live(), function ($p) use ($who) { return (($p['author'] ?? '') === 'ahsan' ? 'ahsan' : 'siam') === $who; });
 if ($posts) { echo '<h2>Articles by ' . h($name) . '</h2><ul>'; foreach ($posts as $p) echo '<li><a href="/blog/' . h($p['slug']) . '">' . h($p['title']) . '</a> · ' . minutes($p['body']) . ' min read</li>'; echo '</ul>'; }
 echo '</article>';

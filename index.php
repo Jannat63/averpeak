@@ -99,10 +99,9 @@ page_top(
             <h3><?= h($sp['name']) ?></h3>
             <p class="expertise"><?= h($sp['expertise_line']) ?></p>
             <div class="person-links">
+              <a href="<?= h($sp['page']) ?>">Profile</a>
               <?php if ($sp['url']): ?>
                 <a href="<?= h($sp['url']) ?>" target="_blank" rel="noopener">Portfolio ↗</a>
-              <?php else: ?>
-                <a href="<?= h($sp['page']) ?>">Profile</a>
               <?php endif; ?>
               <?php if ($sp['linkedin']): ?>
                 <a href="<?= h($sp['linkedin']) ?>" target="_blank" rel="noopener">LinkedIn ↗</a>

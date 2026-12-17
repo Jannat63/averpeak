@@ -54,7 +54,7 @@ handle_page_actions($msg, $post);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
 if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
 if ($post && isset($_POST['settings'])) {
-    foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
+    foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'ahsan_facebook', 'ahsan_x', 'ahsan_about', 'ahsan_expertise', 'ahsan_seo_title', 'ahsan_meta', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
     foreach (['author_photo', 'ahsan_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 4 MB.';
 }
@@ -230,8 +230,8 @@ JS;
 } elseif ($view === 'appearance') {
     echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
-    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL']);
-    echo '<label>Photo<input type="file" name="ahsan_photo" accept="image/*"></label></section>';
+    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_expertise' => 'Expertise (comma separated)', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL', 'ahsan_facebook' => 'Facebook URL', 'ahsan_x' => 'X URL', 'ahsan_seo_title' => 'SEO title', 'ahsan_meta' => 'Meta description']);
+    echo '<label>Photo<input type="file" name="ahsan_photo" accept="image/*"></label><label>Author page content<textarea name="ahsan_about" rows="8">' . h(cfg('ahsan_about')) . '</textarea></label><p><a href="/blog/author?who=ahsan">View author page</a></p></section>';
     $group('Siam', ['author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
     echo '<label>Photo<input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
     $group('Links and author SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);

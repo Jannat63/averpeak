@@ -5,6 +5,7 @@ date_default_timezone_set('Asia/Dhaka');
 function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/config.php') ? require __DIR__ . '/data/config.php' : []; return $c; }
 
 require_once __DIR__ . '/pages.php';
+require_once __DIR__ . '/seed.php';
 
 function db() {
     static $db;
@@ -30,6 +31,7 @@ function db() {
     }
     seed_case_study_categories($db);
     seed_pages($db);
+    seed_averpeak_content($db);
     return $db;
 }
 
@@ -77,7 +79,7 @@ function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', tri
 function img($src, $alt, $extra = 'loading="lazy"') {
     $src = safe_url($src);
     if ($src === '') return '';
-    $size = preg_match('~^/blog/uploads/[\w.-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? @getimagesize(__DIR__ . '/..' . $src) : false;
+    $size = strpos($src, '..') === false && preg_match('~^/(blog/uploads|assets/img)/[\w./-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? @getimagesize(__DIR__ . '/..' . $src) : false;
     return '<img src="' . h($src) . '" alt="' . h($alt) . '" ' . ($size ? $size[3] . ' ' : '') . $extra . '>';
 }
 

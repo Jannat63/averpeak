@@ -67,7 +67,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  background: rgba(246, 244, 238, 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -203,7 +203,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   align-items: center;
   min-height: 44px;
   padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-bottom: 1px solid rgba(228, 226, 217, 0.55);
   font-weight: 600;
   font-size: 0.96rem;
 }
@@ -339,7 +339,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 }
 .card:hover {
   box-shadow: 0 14px 30px -20px rgba(32, 37, 34, 0.35);
-  border-color: var(--line-strong);
+  border-color: #cfcbb9;
 }
 .meta {
   display: flex;
@@ -492,7 +492,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 }
 .cs-card:hover {
   box-shadow: 0 14px 30px -20px rgba(32, 37, 34, 0.35);
-  border-color: var(--line-strong);
+  border-color: #cfcbb9;
 }
 .cs-card--lead {
   grid-column: span 6;
@@ -580,7 +580,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 }
 .cs-featured:hover {
   box-shadow: 0 14px 30px -20px rgba(32, 37, 34, 0.35);
-  border-color: var(--line-strong);
+  border-color: #cfcbb9;
 }
 .cs-featured h2 {
   font-family: var(--serif);
@@ -1009,7 +1009,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
 
 /* Layout polish */
@@ -1026,24 +1026,65 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 /* Minimal motion: short, opacity and movement only */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  .card, .cs-card, .person-card, .blog-invite, .cs-section, .author { transition: opacity .6s ease, translate .6s cubic-bezier(.2,.7,.2,1), transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
-  .will-reveal { opacity: 0; translate: 0 14px; }
+  .card, .cs-card, .cs-featured, .cs-owner-banner, .person-card, .blog-invite, .cs-section, .cs-chart-card, .cs-callout, .cs-cta-banner,
+  .author, .home-contact-card, .home-contact-form-card, .svc-stat-card, .svc-dash-card, .hub-choose, .hub-svc,
+  .hub-together-card, .svc-proof, .hub-trust > div, .step, .hub-mode, .hub-fit-card, .price-card, .hub-custom, .hub-from,
+  .svc-faq-item, .svc-cta-band, .metric-item, .empty-panel {
+    transition: opacity .55s cubic-bezier(.2,.7,.2,1), translate .55s cubic-bezier(.2,.7,.2,1), transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .will-reveal { opacity: 0; translate: 0 16px; }
   .will-reveal.is-in { opacity: 1; translate: 0 0; }
-  .card:hover, .cs-card:hover { transform: translateY(-3px); }
-  .cs-arrow { transition: transform .25s ease; } .cs-card:hover .cs-arrow { transform: translateX(4px); }
-  .card figure { overflow: hidden; } .card figure img { transition: transform .5s ease; } .card:hover figure img { transform: scale(1.03); }
-  .btn, .pill { transition: background-color .2s, color .2s, transform .15s; } .btn:active, .pill:active { transform: scale(.97); }
+  .card:hover, .cs-card:hover, .cs-featured:hover, .hub-choose:hover, .hub-svc:hover, .hub-together-card:hover,
+  .svc-proof:hover, .price-card:hover, .step:hover, .home-contact-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px -22px rgba(32, 37, 34, 0.34);
+    border-color: #cfcbb9;
+  }
+  .cs-arrow { transition: transform .25s ease, background-color .2s, color .2s, border-color .2s; }
+  .cs-card:hover .cs-arrow { transform: translateX(4px); }
+  .card figure, .cs-card figure, .cs-featured figure { overflow: hidden; }
+  .card figure img, .cs-card figure img, .cs-featured figure img { transition: transform .5s ease; }
+  .card:hover figure img, .cs-card:hover figure img, .cs-featured:hover figure img { transform: scale(1.03); }
+  .btn, .pill { transition: background-color .2s, color .2s, border-color .2s, transform .15s; }
+  .btn:active, .pill:active { transform: scale(.97); }
   .nav-drop[open] .nav-drop-panel { animation: drop .18s ease; }
-  .hero-ed h1, main .head h1 { animation: rise .6s ease both; }
+  .mobile-drawer:not([hidden]) { animation: drop .2s ease; }
+
+  /* Staggered above-the-fold hero & page header entrances */
+  .hero-ed-grid > div > *, .svc-hero-grid > div > *, .cs-hero-grid > div > *, main .head > * {
+    animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .hero-ed-grid > div > :nth-child(2), .svc-hero-grid > div > :nth-child(2), .cs-hero-grid > div > :nth-child(2), main .head > :nth-child(2) { animation-delay: .06s; }
+  .hero-ed-grid > div > :nth-child(3), .svc-hero-grid > div > :nth-child(3), .cs-hero-grid > div > :nth-child(3), main .head > :nth-child(3) { animation-delay: .12s; }
+  .hero-ed-grid > div > :nth-child(4), .svc-hero-grid > div > :nth-child(4), .cs-hero-grid > div > :nth-child(4), main .head > :nth-child(4) { animation-delay: .18s; }
+  .hero-panel, .svc-dash-card, .cs-hero-media { animation: rise .65s cubic-bezier(.2,.7,.2,1) .12s both; }
+
+  /* Services dashboard sparklines & bars */
+  .svc-dash-spark polyline {
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: sparkDraw 1.2s cubic-bezier(.2,.7,.2,1) .25s forwards;
+  }
+  .svc-dash-bars i {
+    transform-origin: bottom;
+    animation: barGrow .75s cubic-bezier(.2,.7,.2,1) .25s both;
+  }
+  .svc-dash-bars i:nth-child(2) { animation-delay: .32s; }
+  .svc-dash-bars i:nth-child(3) { animation-delay: .39s; }
+  .svc-dash-bars i:nth-child(4) { animation-delay: .46s; }
+  .svc-dash-bars i:nth-child(5) { animation-delay: .53s; }
+
   @keyframes drop { from { opacity: 0; translate: 0 -6px; } }
-  @keyframes rise { from { translate: 0 12px; } }
+  @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+  @keyframes sparkDraw { to { stroke-dashoffset: 0; } }
+  @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 }
 
 /* Site pages and contact form */
 .page>.post{max-width:760px}.page .specialists-grid{margin-top:2.5rem}
 .contact{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:3rem;margin-top:1.5rem}
 .contact-form label,.contact label{display:block;margin-bottom:1rem;font-weight:600;font-size:.93rem}
-.contact-form input,.contact-form textarea,.contact input,.contact textarea{display:block;width:100%;margin-top:.35rem;padding:.75rem .9rem;font:inherit;font-weight:400;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);transition:border-color .2s}
+.contact-form input,.contact-form textarea,.contact input,.contact textarea{display:block;width:100%;margin-top:.35rem;padding:.75rem .9rem;font:inherit;font-weight:400;border:1px solid var(--line);border-radius:var(--radius);background:#fff;transition:border-color .2s}
 .contact-form input:focus,.contact-form textarea:focus,.contact input:focus,.contact textarea:focus{border-color:var(--green)}
 .contact aside h2{font-size:1rem;margin:0 0 .2rem}.trap{position:absolute;left:-9999px}.notice{padding:1rem 1.2rem;background:var(--tint);border:1px solid var(--line);border-radius:var(--radius)}
 .contact-privacy{margin:.75rem 0 0;color:var(--muted)}
@@ -1787,11 +1828,11 @@ a.cs-owner-chip:hover {
   border-radius: var(--radius);
 }
 .svc-cta-band h2 { margin: 0 0 0.4rem; font-family: var(--serif); font-weight: 500; font-size: clamp(1.65rem, 3vw, 2.25rem); }
-.svc-cta-band p { margin: 0; color: color-mix(in srgb, var(--bg) 80%, transparent); max-width: 52ch; }
+.svc-cta-band p { margin: 0; color: rgba(246, 244, 238, 0.8); max-width: 52ch; }
 .svc-cta-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .svc-cta-btn-light { background: var(--bg); color: var(--ink); }
 .svc-cta-btn-light:hover { background: var(--green); color: #fff; }
-.svc-cta-btn-ghost { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
+.svc-cta-btn-ghost { background: transparent; color: var(--bg); border-color: rgba(246, 244, 238, 0.4); }
 .svc-cta-btn-ghost:hover { border-color: var(--bg); }
 
 @media (max-width: 1024px) {
@@ -1809,18 +1850,3 @@ a.cs-owner-chip:hover {
 @media (max-width: 600px) {
   .hub-choose-grid, .hub-svc-grid, .hub-trust, .hub-fit, .process-steps, .svc-proof-grid { grid-template-columns: 1fr; }
 }
-
-/* Themes */
-:root{--line-strong:var(--line-strong);color-scheme:light}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#141715;--surface:#1c201d;--card:#1c201d;--tint:#252a1f;--tint-2:#21251f;--ink:#eceee8;--muted:#a7ada6;--olive:#c3c184;--olive-ink:#d5d3a0;--green:#7cc4b4;--green-hover:#9bd6c9;--line:#333934;--line-strong:#4a524b}
-[data-theme="dark"] *{border-color:var(--line)}[data-theme="dark"] .pill,[data-theme="dark"] .spin{border-color:currentColor}
-[data-theme="dark"] .btn-primary:hover,[data-theme="dark"] .btn-olive:hover{color:var(--bg)}
-[data-theme="dark"] img{filter:brightness(.92)}
-.theme-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:1.1rem;cursor:pointer}
-body>.theme-btn{position:fixed;right:1rem;bottom:1rem;z-index:50}
-@media(max-width:480px){.top nav{gap:.6rem}}
-@media (prefers-reduced-motion:no-preference){body,.card,.cs-card,.person-card{transition-property:background-color,color,opacity,translate,transform,box-shadow;transition-duration:.3s}.will-reveal{transition:opacity .6s ease,translate .6s ease}main h1{animation:rise .6s ease both}}[data-theme="dark"] .logo-mark rect{fill:var(--ink)}[data-theme="dark"] .logo-mark path{fill:var(--bg)}
-[data-theme="dark"] .hub-fam-badge,[data-theme="dark"] .btn-primary:hover,[data-theme="dark"] .svc-cta-btn-light:hover{color:var(--bg)}
-[data-theme="dark"] .price-popular-badge{color:var(--bg)}
-.header-actions .theme-btn{width:40px;height:40px;flex:none}
-@media(max-width:520px){.header-actions .header-cta{display:none}}

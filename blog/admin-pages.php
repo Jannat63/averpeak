@@ -2,7 +2,17 @@
 function handle_page_actions(&$msg, $post) {
     if (isset($_GET['preview_page'])) {
         $p = q('SELECT * FROM pages WHERE id=?', [(int)$_GET['preview_page']])->fetch();
-        if ($p) { page_top('Preview', '', SITE . '/', '<meta name="robots" content="noindex">'); echo '<div class="wrap page"><h1>' . h($p['title']) . '</h1><p class="deck">' . h($p['intro']) . '</p><div class="post">' . render($p['body']) . '</div></div>'; page_end(); exit; }
+        if ($p) {
+            page_top('Preview: ' . $p['title'], '', SITE . '/' . $p['slug'], '<meta name="robots" content="noindex">', $p['slug']);
+            if ($p['slug'] === 'services') {
+                require_once __DIR__ . '/services_page.php';
+                render_services_page($p);
+            } else {
+                echo '<div class="wrap page"><p><a class="text-link" href="/admin?view=pages&amp;id=' . (int)$p['id'] . '">← Back to editor</a></p><h1>' . h($p['title']) . '</h1><p class="deck">' . h($p['intro']) . '</p><div class="post">' . render($p['body']) . '</div></div>';
+            }
+            page_end();
+            exit;
+        }
     }
     if (!$post) return;
     if (isset($_POST['delete_msg'])) { q('DELETE FROM messages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'message', (int)$_POST['id']); $msg = 'Message deleted.'; }
@@ -33,6 +43,9 @@ function render_pages_view($token) {
     if (isset($_POST['save_page'])) { foreach (['title', 'slug', 'intro', 'body', 'seo_title', 'meta_description', 'status', 'sort_order'] as $k) $p[$k] = (string)($_POST[$k] ?? ''); $p['in_menu'] = isset($_POST['in_menu']); $p['in_footer'] = isset($_POST['in_footer']); }
     $in = function ($label, $k, $val, $extra = '') { echo "<label>$label<input name=\"$k\" value=\"" . h($val) . "\" $extra></label>"; };
     echo '<form method="post" action="/admin?view=pages">' . $token . '<input type="hidden" name="id" value="' . $id . '"><section>';
+    if ($p['slug'] === 'services') {
+        echo '<p class="alert">Note: <strong>/services</strong> renders the structured Services Hub template (<code>blog/services_page.php</code>). Title, Short introduction, SEO title, and Meta description edited here update its metadata and hero summary.</p>';
+    }
     $in('Title', 'title', $p['title'], 'required'); $in('Web address (after averpeak.com/)', 'slug', $p['slug']); $in('Short introduction', 'intro', $p['intro']);
     echo '<label>Content<textarea id="pagebody" name="body" rows="18">' . h($p['body']) . '</textarea></label></section>';
     if ($p['slug'] === 'contact') { echo '<section><h2>Contact details</h2>'; foreach (['contact_email' => 'Email (shown, and receives messages)', 'contact_phone' => 'Phone', 'contact_location' => 'Location'] as $k => $l) $in($l, $k, $_POST[$k] ?? cfg($k)); echo '</section>'; }
@@ -43,7 +56,7 @@ function render_pages_view($token) {
     echo <<<'JS'
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.6/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
-if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme === 'dark' ? 'oxide-dark' : 'oxide', content_css: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default', selector: '#pagebody', height: 520, menubar: false, branding: false, promotion: false, convert_urls: false, image_caption: true,
+if (window.tinymce) tinymce.init({ selector: '#pagebody', height: 520, menubar: false, branding: false, promotion: false, convert_urls: false, image_caption: true,
   plugins: 'lists link image table code fullscreen autolink', toolbar: 'undo redo | blocks | bold italic | bullist numlist blockquote | link image table | code fullscreen',
   block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3',
   images_upload_handler: async blob => {

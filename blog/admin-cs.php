@@ -340,7 +340,7 @@ function render_cs_list_view($token, $now) {
     foreach ($cats as $c) echo '<option value="' . (int)$c['id'] . '"' . ($fCat === (int)$c['id'] ? ' selected' : '') . '>' . h($c['name']) . '</option>';
     echo '</select><select name="spec" aria-label="Filter by specialist"><option value="">All specialists</option>'
         . '<option value="ahsan"' . ($fSpec === 'ahsan' ? ' selected' : '') . '>Ahsan Jannat</option>'
-        . '<option value="siam"' . ($fSpec === 'siam' ? ' selected' : '') . '>Siam</option></select>'
+        . '<option value="siam"' . ($fSpec === 'siam' ? ' selected' : '') . '>Siam Samin</option></select>'
         . '<select name="sort" aria-label="Sort by"><option value="updated"' . ($sort === 'updated' ? ' selected' : '') . '>Sort: Updated</option>'
         . '<option value="published"' . ($sort === 'published' ? ' selected' : '') . '>Sort: Published</option>'
         . '<option value="order"' . ($sort === 'order' ? ' selected' : '') . '>Sort: Manual Order</option></select>'
@@ -396,7 +396,8 @@ function render_cs_categories_view($token) {
         . '<label>Description<input name="cat_desc" value="' . h($edit['description'] ?? '') . '"></label>'
         . '<label>Order<input type="number" name="cat_order" value="' . (int)($edit['display_order'] ?? 0) . '"></label>'
         . '<label class="check"><input type="checkbox" name="cat_active"' . (!$edit || !empty($edit['is_active']) ? ' checked' : '') . '> Active</label>'
-        . '<button class="btn" name="save_cat">' . ($edit ? 'Update' : 'Add category') . '</button>'
+        . '<div style="display:flex;gap:.5rem;align-items:center"><button class="btn" name="save_cat">' . ($edit ? 'Update' : 'Add category') . '</button>'
+        . ($edit ? '<a href="/admin?view=cs-categories">Cancel</a>' : '') . '</div>'
         . '</form></section>';
 
     echo '<section><h2>All Categories</h2><div class="scroll"><table><thead><tr><th>Order</th><th>Name</th><th>Slug</th><th>Case Studies</th><th>State</th><th>Action</th></tr></thead><tbody>';
@@ -518,7 +519,7 @@ function render_cs_editor_view($token) {
     echo '</select></label>'
         . '<label>Lead Specialist *<select name="lead_specialist">'
         . '<option value="ahsan"' . ($cs['lead_specialist'] === 'ahsan' ? ' selected' : '') . '>Ahsan Jannat (SEO · AEO · GEO · Meta Ads)</option>'
-        . '<option value="siam"' . ($cs['lead_specialist'] === 'siam' ? ' selected' : '') . '>Siam (SEO · AEO · GEO)</option>'
+        . '<option value="siam"' . ($cs['lead_specialist'] === 'siam' ? ' selected' : '') . '>Siam Samin (SEO · AEO · GEO)</option>'
         . '</select></label>'
         . '<label>Status<select name="status">'
         . '<option value="draft"' . ($cs['status'] === 'draft' ? ' selected' : '') . '>Draft</option>'

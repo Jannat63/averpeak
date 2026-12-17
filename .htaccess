@@ -3,6 +3,7 @@ Options -Indexes
 ErrorDocument 404 /404.html
 RewriteEngine On
 RewriteRule (^|/)\.git - [F]
+RewriteRule ^(README\.md|dev-router\.php|start-windows\.bat|start-mac-linux\.sh)$ - [F]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1) [NC]
@@ -18,4 +19,6 @@ RewriteRule ^([a-z0-9-]+)/?$ page.php?slug=$1 [L,QSA]
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header set Strict-Transport-Security "max-age=15552000" env=HTTPS
 </IfModule>

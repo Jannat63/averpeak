@@ -201,7 +201,9 @@ if ($slug === '') {
       if (!next) { location.href = url; return; }
       root.innerHTML = next.innerHTML;
       document.title = doc.title;
+      if (window.averpeakReveal) window.averpeakReveal(root);
       if (push) history.pushState({ url }, '', url);
+      if (url.indexOf('page=') !== -1) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       location.href = url;
     }

@@ -2,7 +2,7 @@
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https']);
 session_start();
 header('X-Robots-Tag: noindex');
 if (strpos($_SERVER['REQUEST_URI'], '/blog/admin.php') === 0) { header('Location: /admin', true, 301); exit; }
@@ -15,7 +15,7 @@ $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) exit('Session expired. Go back and reload.');
 $token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
 $msg = '';
-$lock = __DIR__ . '/data/fails';
+$lock = __DIR__ . '/data/fails-' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . __DIR__), 0, 12);
 $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
 if ($post && isset($_POST['login']) && $ready) {
     $email = strtolower(trim($_POST['email'] ?? '')); $pw = (string)($_POST['password'] ?? '');
@@ -41,8 +41,16 @@ if (empty($_SESSION['in'])) {
     echo '<a href="/">← Back to the website</a></main></body></html>'; exit;
 }
 if ($post && isset($_POST['password_change'])) {
-    if (password_verify($_POST['current'], $hash) && strlen($_POST['new']) >= 10) { set_value('admin_hash', password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
-    else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
+    $curOk = !$hash || password_verify((string)($_POST['current'] ?? ''), $hash);
+    if ($curOk && strlen((string)($_POST['new'] ?? '')) >= 10) {
+        $newHash = password_hash($_POST['new'], PASSWORD_DEFAULT);
+        set_value('admin_hash', $newHash);
+        $hash = $newHash;
+        audit_log('password_change', 'security');
+        $msg = 'Password changed.';
+    } else {
+        $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
+    }
 }
 function store_image($key) {
     $err = '';
@@ -52,11 +60,18 @@ if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'
 handle_cs_admin_actions($msg, $post);
 handle_page_actions($msg, $post);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
+if (isset($_GET['post_saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Post saved.'; unset($_SESSION['flash']); }
 if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
 if ($post && isset($_POST['settings'])) {
     foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'ahsan_facebook', 'ahsan_x', 'ahsan_about', 'ahsan_expertise', 'ahsan_seo_title', 'ahsan_meta', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
-    foreach (['author_photo', 'ahsan_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
-    $msg = 'Settings saved. Images must be JPG, PNG or WebP under 4 MB.';
+    $imgErr = '';
+    foreach (['author_photo', 'ahsan_photo'] as $k) {
+        $oneErr = '';
+        if ($u = store_media_upload($k, $oneErr)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
+        elseif ($oneErr) $imgErr .= $oneErr . ' ';
+    }
+    audit_log('update', 'settings', null, 'Author profiles updated');
+    $msg = trim($imgErr . 'Settings saved.');
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
 if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp|avif)$~', $f) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, basename($f)); } header('Location: /admin?view=media'); exit; }
@@ -65,7 +80,7 @@ $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
 $p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0, 'featured' => 0];
-if (isset($_GET['preview']) && $p) { page_top('Preview', '', SITE . '/blog/'); echo '<p><a href="/admin?id=' . $id . '">Back to editor</a></p><h1>' . h($p['title']) . '</h1>' . ($p['image'] ? '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">' : '') . render($p['body']); page_end(); exit; }
+if (isset($_GET['preview']) && $id && $p) { page_top('Preview', '', SITE . '/blog/'); echo '<div class="wrap page"><p><a class="text-link" href="/admin?view=write&amp;id=' . $id . '">← Back to editor</a></p><h1>' . h($p['title']) . '</h1>' . ($p['image'] ? '<img src="' . h($p['image']) . '" alt="' . h($p['image_alt']) . '">' : '') . render($p['body']) . '</div>'; page_end(); exit; }
 if ($post && isset($_POST['save'])) {
     $before = $p['slug']; $old = (string)$p['old_slugs'];
     foreach ($fields as $f) $p[$f] = trim($_POST[$f] ?? '');
@@ -78,14 +93,26 @@ if ($post && isset($_POST['save'])) {
     if ($before && $before !== $p['slug']) $p['old_slugs'] = trim("$old $before");
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
     $p['published_at'] = str_replace('T', ' ', $p['published_at']) ?: date('Y-m-d H:i');
-    if (!empty($_FILES['upload']['name'])) { if ($u = store_image('upload')) $p['image'] = $u; else $msg = 'Image skipped: JPG, PNG or WebP under 4 MB only. '; }
+    $uploadErr = '';
+    if (!empty($_FILES['upload']['name'])) {
+        if ($u = store_media_upload('upload', $uploadErr)) $p['image'] = $u;
+        else $msg = ($uploadErr ?: 'Image skipped: JPG, PNG, WebP or AVIF under 4 MB only.') . ' ';
+    }
     $cols = array_merge($fields, ['noindex', 'featured', 'updated_at']);
     $p['updated_at'] = date('Y-m-d H:i');
     $vals = array_map(function ($c) use ($p) { return $p[$c]; }, $cols);
     try {
-        if ($id) q('UPDATE posts SET ' . implode('=?,', $cols) . '=? WHERE id=?', array_merge($vals, [$id]));
-        else { q('INSERT INTO posts (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')', $vals); $id = (int)db()->lastInsertId(); }
-        $msg .= 'Saved.';
+        if ($id) {
+            q('UPDATE posts SET ' . implode('=?,', $cols) . '=? WHERE id=?', array_merge($vals, [$id]));
+            audit_log('update', 'post', $id, $p['title']);
+        } else {
+            q('INSERT INTO posts (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')', $vals);
+            $id = (int)db()->lastInsertId();
+            audit_log('create', 'post', $id, $p['title']);
+        }
+        $_SESSION['flash'] = trim($msg . ' Post saved.');
+        header('Location: /admin?view=write&id=' . $id . '&post_saved=1');
+        exit;
     } catch (PDOException $e) { $msg = 'Not saved: that URL slug is already used.'; }
 }
 function field($label, $name, $p, $extra = '') { echo "<label>$label<input name=\"$name\" value=\"" . h($p[$name]) . "\" $extra></label>"; }
@@ -109,22 +136,24 @@ $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'd
 function state($r, $now) { return $r['status'] !== 'published' ? 'Draft' : ($r['published_at'] > $now ? 'Scheduled' : 'Published'); }
 function table($rows, $token, $now) {
     if (!$rows) { echo '<div class="none"><p>No posts here yet.</p><a class="btn" href="/admin?view=write">Write a post</a></div>'; return; }
-    echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
-    foreach ($rows as $r) { $s = state($r, $now);
-        echo '<tr><td><a href="/admin?view=write&amp;id=' . $r['id'] . '"><strong>' . h($r['title']) . '</strong></a></td><td><span class="tag ' . $s . '">' . $s . '</span></td><td>' . h(substr((string)$r['published_at'], 0, 10)) . '</td><td><form method="post" action="/admin?view=posts" onsubmit="return confirm(\'Delete this post? This cannot be undone.\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '">'
-            . ($s === 'Published' ? '<a href="/blog/' . h($r['slug']) . '">View</a>' : '<a href="/admin?preview=1&amp;id=' . $r['id'] . '">Preview</a>') . '<button class="danger" name="delete">Delete</button></form></td></tr>';
+    echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
+    foreach ($rows as $r) { $s = state($r, $now); $au = author($r['author'] ?? 'ahsan');
+        echo '<tr><td><a href="/admin?view=write&amp;id=' . $r['id'] . '"><strong>' . h($r['title']) . '</strong></a></td><td>' . h($au['name']) . '</td><td>' . h($r['category'] ?: '—') . '</td><td><span class="tag ' . $s . '">' . $s . '</span></td><td>' . h(substr((string)$r['published_at'], 0, 10)) . '</td><td><form method="post" action="/admin?view=posts" onsubmit="return confirm(\'Delete this post? This cannot be undone.\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '">'
+            . ($s === 'Published' ? '<a href="/blog/' . h($r['slug']) . '" target="_blank">View</a>' : '<a href="/admin?preview=1&amp;id=' . $r['id'] . '" target="_blank">Preview</a>') . '<button class="danger" name="delete">Delete</button></form></td></tr>';
     }
     echo '</tbody></table></div>';
 }
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/blog/admin.css?v=7"><script src="/assets/js/theme.js?v=1"></script><script src="/assets/js/motion.js?v=2" defer></script></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/blog/admin.css?v=8"><script src="/assets/js/theme.js?v=1"></script><script src="/assets/js/motion.js?v=3" defer></script></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
 foreach ($views as $k => $l) echo (isset($groups[$k]) ? '<span class="group">' . $groups[$k] . '</span>' : '') . '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
-echo '</nav><a href="/case-studies/">View case studies ↗</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1><div class="head-actions">' . ($view === 'write-case-study' ? '' : '<a class="btn" href="/admin?view=write-case-study">New case study</a>') . ($view === 'write' ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</div></header>';
+echo '</nav><a href="/">View site ↗</a><a href="/services">View services ↗</a><a href="/case-studies/">View case studies ↗</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1><div class="head-actions">' . ($view === 'write-case-study' ? '' : '<a class="btn" href="/admin?view=write-case-study">New case study</a>') . ($view === 'write' ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</div></header>';
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
-$list = 'SELECT id,title,slug,status,published_at FROM posts';
+$list = 'SELECT id,title,slug,author,category,status,published_at FROM posts';
 if ($view === 'dashboard') {
     $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
     $csCount = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM case_studies WHERE $w", $a)->fetchColumn(); };
+    $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
+    $pgCount = (int)q("SELECT COUNT(*) FROM pages WHERE status='published'")->fetchColumn();
     echo '<div class="stats">';
     foreach ([
         'CS Published' => $csCount("status='published' AND published_at<=?", [$now]),
@@ -132,13 +161,15 @@ if ($view === 'dashboard') {
         'Blog Published' => $count("status='published' AND published_at<=?", [$now]),
         'Blog Scheduled' => $count("status='published' AND published_at>?", [$now]),
         'Blog Drafts' => $count("status='draft'"),
+        'Pages Live' => $pgCount,
+        'Messages' => $msgCount,
     ] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
     echo '</div><section><h2>Recent Case Studies</h2>';
     $recentCs = q("SELECT s.*, c.name AS category_name FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id ORDER BY s.id DESC LIMIT 5")->fetchAll();
     if (!$recentCs) echo '<div class="none"><p>No case studies yet.</p><a class="btn" href="/admin?view=write-case-study">Create your first case study</a></div>';
     else {
-        echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>';
-        foreach ($recentCs as $rc) { $cst = cs_state($rc, $now); echo '<tr><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '"><strong>' . h($rc['title']) . '</strong></a></td><td>' . h($rc['category_name'] ?: '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td>' . h(substr((string)$rc['updated_at'], 0, 10)) . '</td><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a></td></tr>'; }
+        echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Lead</th><th>Category</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>';
+        foreach ($recentCs as $rc) { $cst = cs_state($rc, $now); $ldSp = author($rc['lead_specialist'] ?? 'ahsan'); echo '<tr><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '"><strong>' . h($rc['title']) . '</strong></a></td><td>' . h($ldSp['name']) . '</td><td>' . h($rc['category_name'] ?: '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td>' . h(substr((string)$rc['updated_at'], 0, 10)) . '</td><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a></td></tr>'; }
         echo '</tbody></table></div>';
     }
     echo '</section><section><h2>Recent Blog Posts</h2>'; table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now); echo '</section>';
@@ -191,10 +222,11 @@ function update() {
   const doc = new DOMParser().parseFromString(ed ? ed.getContent() : f('body').value, 'text/html');
   const words = (doc.body.textContent.trim().match(/\S+/g) || []).length;
   const title = f('seo_title').value || f('title').value, desc = f('meta_description').value, key = f('keyword').value.trim().toLowerCase();
-  st.textContent = title || 'Post title';
-  su.textContent = 'averpeak.com/blog/' + (f('slug').value || 'your-post');
-  sd.textContent = desc || f('excerpt').value || 'Add a meta description.';
-  checks.replaceChildren(...[
+  const stEl = document.getElementById('st'), suEl = document.getElementById('su'), sdEl = document.getElementById('sd'), checksEl = document.getElementById('checks');
+  stEl.textContent = title || 'Post title';
+  suEl.textContent = 'averpeak.com/blog/' + (f('slug').value || 'your-post');
+  sdEl.textContent = desc || f('excerpt').value || 'Add a meta description.';
+  checksEl.replaceChildren(...[
     ['SEO title is 30 to 60 characters', title.length >= 30 && title.length <= 60],
     ['Meta description is 120 to 160 characters', desc.length >= 120 && desc.length <= 160],
     ['Focus keyword is in the title', key && title.toLowerCase().includes(key)],
@@ -233,9 +265,9 @@ JS;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
     $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_expertise' => 'Expertise (comma separated)', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL', 'ahsan_facebook' => 'Facebook URL', 'ahsan_x' => 'X URL', 'ahsan_seo_title' => 'SEO title', 'ahsan_meta' => 'Meta description']);
     echo '<label>Photo<input type="file" name="ahsan_photo" accept="image/*"></label><label>Author page content<textarea name="ahsan_about" rows="8">' . h(cfg('ahsan_about')) . '</textarea></label><p><a href="/blog/author?who=ahsan">View author page</a></p></section>';
-    $group('Siam', ['author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
+    $group('Siam Samin', ['author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
     echo '<label>Photo<input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
-    $group('Links and author SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
+    $group('Siam Samin — Links &amp; SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
     echo '</section><button class="btn" name="settings">Save changes</button></form>';
 } elseif ($view === 'media') {
     echo '<section><div class="media">';

@@ -30,6 +30,9 @@ function seed_averpeak_content(PDO $db): void {
     static $done = false;
     if ($done) return;
     $done = true;
+    $flags = $db->query("SELECT COUNT(*) FROM settings WHERE k IN ('seed_cs_v1','seed_posts_v1','seed_pages_v1')")->fetchColumn();
+    if ((int)$flags >= 3) return; // everything seeded: skip the work on normal requests
+    $pagesSeeded = $db->query("SELECT COUNT(*) FROM settings WHERE k='seed_pages_v1'")->fetchColumn() > 0;
 
     $now = date('Y-m-d H:i');
 
@@ -242,6 +245,7 @@ HTML;
         $selPage->execute([$slug]);
         $row = $selPage->fetch();
         if (!$row) {
+            if ($pagesSeeded) { $order++; continue; } // deleted on purpose: stay deleted
             $insPage->execute([$slug, $p['title'], $p['intro'], $p['body'], $p['seo_title'], $p['meta_description'], 'published', $p['in_menu'], $p['in_footer'], $order, $now]);
         } else {
             $bodyStr = (string)($row['body'] ?? '');
@@ -256,6 +260,7 @@ HTML;
         $order++;
     }
 
+    if (!$pagesSeeded) $db->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute(['seed_pages_v1', '1']);
     seed_averpeak_posts($db);
 
     /* 3. Seed verified Case Studies once (never re-inserts if admin already curated/deleted after seed_cs_v1) */

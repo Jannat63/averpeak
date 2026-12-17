@@ -1009,7 +1009,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
 
 /* Layout polish */
@@ -1026,17 +1026,58 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 /* Minimal motion: short, opacity and movement only */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  .card, .cs-card, .person-card, .blog-invite, .cs-section, .author { transition: opacity .6s ease, translate .6s cubic-bezier(.2,.7,.2,1), transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
-  .will-reveal { opacity: 0; translate: 0 14px; }
+  .card, .cs-card, .cs-featured, .cs-owner-banner, .person-card, .blog-invite, .cs-section, .cs-chart-card, .cs-callout, .cs-cta-banner,
+  .author, .home-contact-card, .home-contact-form-card, .svc-stat-card, .svc-dash-card, .hub-choose, .hub-svc,
+  .hub-together-card, .svc-proof, .hub-trust > div, .step, .hub-mode, .hub-fit-card, .price-card, .hub-custom, .hub-from,
+  .svc-faq-item, .svc-cta-band, .metric-item, .empty-panel {
+    transition: opacity .55s cubic-bezier(.2,.7,.2,1), translate .55s cubic-bezier(.2,.7,.2,1), transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .will-reveal { opacity: 0; translate: 0 16px; }
   .will-reveal.is-in { opacity: 1; translate: 0 0; }
-  .card:hover, .cs-card:hover { transform: translateY(-3px); }
-  .cs-arrow { transition: transform .25s ease; } .cs-card:hover .cs-arrow { transform: translateX(4px); }
-  .card figure { overflow: hidden; } .card figure img { transition: transform .5s ease; } .card:hover figure img { transform: scale(1.03); }
-  .btn, .pill { transition: background-color .2s, color .2s, transform .15s; } .btn:active, .pill:active { transform: scale(.97); }
+  .card:hover, .cs-card:hover, .cs-featured:hover, .hub-choose:hover, .hub-svc:hover, .hub-together-card:hover,
+  .svc-proof:hover, .price-card:hover, .step:hover, .home-contact-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px -22px rgba(32, 37, 34, 0.34);
+    border-color: #cfcbb9;
+  }
+  .cs-arrow { transition: transform .25s ease, background-color .2s, color .2s, border-color .2s; }
+  .cs-card:hover .cs-arrow { transform: translateX(4px); }
+  .card figure, .cs-card figure, .cs-featured figure { overflow: hidden; }
+  .card figure img, .cs-card figure img, .cs-featured figure img { transition: transform .5s ease; }
+  .card:hover figure img, .cs-card:hover figure img, .cs-featured:hover figure img { transform: scale(1.03); }
+  .btn, .pill { transition: background-color .2s, color .2s, border-color .2s, transform .15s; }
+  .btn:active, .pill:active { transform: scale(.97); }
   .nav-drop[open] .nav-drop-panel { animation: drop .18s ease; }
-  .hero-ed h1, main .head h1 { animation: rise .6s ease both; }
+  .mobile-drawer:not([hidden]) { animation: drop .2s ease; }
+
+  /* Staggered above-the-fold hero & page header entrances */
+  .hero-ed-grid > div > *, .svc-hero-grid > div > *, .cs-hero-grid > div > *, main .head > * {
+    animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .hero-ed-grid > div > :nth-child(2), .svc-hero-grid > div > :nth-child(2), .cs-hero-grid > div > :nth-child(2), main .head > :nth-child(2) { animation-delay: .06s; }
+  .hero-ed-grid > div > :nth-child(3), .svc-hero-grid > div > :nth-child(3), .cs-hero-grid > div > :nth-child(3), main .head > :nth-child(3) { animation-delay: .12s; }
+  .hero-ed-grid > div > :nth-child(4), .svc-hero-grid > div > :nth-child(4), .cs-hero-grid > div > :nth-child(4), main .head > :nth-child(4) { animation-delay: .18s; }
+  .hero-panel, .svc-dash-card, .cs-hero-media { animation: rise .65s cubic-bezier(.2,.7,.2,1) .12s both; }
+
+  /* Services dashboard sparklines & bars */
+  .svc-dash-spark polyline {
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: sparkDraw 1.2s cubic-bezier(.2,.7,.2,1) .25s forwards;
+  }
+  .svc-dash-bars i {
+    transform-origin: bottom;
+    animation: barGrow .75s cubic-bezier(.2,.7,.2,1) .25s both;
+  }
+  .svc-dash-bars i:nth-child(2) { animation-delay: .32s; }
+  .svc-dash-bars i:nth-child(3) { animation-delay: .39s; }
+  .svc-dash-bars i:nth-child(4) { animation-delay: .46s; }
+  .svc-dash-bars i:nth-child(5) { animation-delay: .53s; }
+
   @keyframes drop { from { opacity: 0; translate: 0 -6px; } }
-  @keyframes rise { from { translate: 0 12px; } }
+  @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+  @keyframes sparkDraw { to { stroke-dashoffset: 0; } }
+  @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 }
 
 /* Site pages and contact form */

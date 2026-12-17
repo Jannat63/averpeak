@@ -37,3 +37,4 @@ section{background:var(--card);border:1px solid var(--line);border-radius:16px;p
 @media(max-width:1050px){.editor{grid-template-columns:1fr}}
 @media(max-width:760px){.dash,.login{display:block}.login-art{min-height:190px;padding:1.5rem}.login-art h2{font-size:1.6rem}.login-card{margin:auto;width:min(100% - 2.5rem,380px)}aside{position:static;height:auto}aside nav{display:flex;overflow-x:auto}aside nav a{white-space:nowrap}aside .group{display:none}.dash main{padding:1rem}.grid-2col{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){a,button,input,textarea,select,section,body,aside{transition:background-color .25s,border-color .2s,color .2s}section,.stats div,.login-card,.login-art h2{animation:rise .45s ease both}.alert{animation:rise .3s ease both}@keyframes rise{from{opacity:0;translate:0 10px}}}
+body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;height:42px;padding:0;border-radius:50%}

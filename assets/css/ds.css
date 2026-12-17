@@ -67,7 +67,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(246, 244, 238, 0.94);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -203,7 +203,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   align-items: center;
   min-height: 44px;
   padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid rgba(228, 226, 217, 0.55);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   font-weight: 600;
   font-size: 0.96rem;
 }
@@ -1787,11 +1787,11 @@ a.cs-owner-chip:hover {
   border-radius: var(--radius);
 }
 .svc-cta-band h2 { margin: 0 0 0.4rem; font-family: var(--serif); font-weight: 500; font-size: clamp(1.65rem, 3vw, 2.25rem); }
-.svc-cta-band p { margin: 0; color: rgba(246, 244, 238, 0.8); max-width: 52ch; }
+.svc-cta-band p { margin: 0; color: color-mix(in srgb, var(--bg) 80%, transparent); max-width: 52ch; }
 .svc-cta-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .svc-cta-btn-light { background: var(--bg); color: var(--ink); }
 .svc-cta-btn-light:hover { background: var(--green); color: #fff; }
-.svc-cta-btn-ghost { background: transparent; color: var(--bg); border-color: rgba(246, 244, 238, 0.4); }
+.svc-cta-btn-ghost { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 40%, transparent); }
 .svc-cta-btn-ghost:hover { border-color: var(--bg); }
 
 @media (max-width: 1024px) {
@@ -1819,4 +1819,8 @@ a.cs-owner-chip:hover {
 .theme-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:1.1rem;cursor:pointer}
 body>.theme-btn{position:fixed;right:1rem;bottom:1rem;z-index:50}
 @media(max-width:480px){.top nav{gap:.6rem}}
-@media (prefers-reduced-motion:no-preference){body,.card,.cs-card,.person-card{transition-property:background-color,color,opacity,translate,transform,box-shadow;transition-duration:.3s}.will-reveal{transition:opacity .6s ease,translate .6s ease}main h1{animation:rise .6s ease both}}
+@media (prefers-reduced-motion:no-preference){body,.card,.cs-card,.person-card{transition-property:background-color,color,opacity,translate,transform,box-shadow;transition-duration:.3s}.will-reveal{transition:opacity .6s ease,translate .6s ease}main h1{animation:rise .6s ease both}}[data-theme="dark"] .logo-mark rect{fill:var(--ink)}[data-theme="dark"] .logo-mark path{fill:var(--bg)}
+[data-theme="dark"] .hub-fam-badge,[data-theme="dark"] .btn-primary:hover,[data-theme="dark"] .svc-cta-btn-light:hover{color:var(--bg)}
+[data-theme="dark"] .price-popular-badge{color:var(--bg)}
+.header-actions .theme-btn{width:40px;height:40px;flex:none}
+@media(max-width:520px){.header-actions .header-cta{display:none}}

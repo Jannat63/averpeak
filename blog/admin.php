@@ -49,11 +49,11 @@ function store_image($key) {
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
 handle_cs_admin_actions($msg, $post);
-if (isset($_GET['saved']) && !$msg) $msg = 'Case study saved.';
+if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
 if ($post && isset($_POST['settings'])) {
     foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
     foreach (['author_photo', 'ahsan_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
-    $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
+    $msg = 'Settings saved. Images must be JPG, PNG or WebP under 4 MB.';
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
 if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp|avif)$~', $f) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, basename($f)); } header('Location: /admin?view=media'); exit; }
@@ -75,7 +75,7 @@ if ($post && isset($_POST['save'])) {
     if ($before && $before !== $p['slug']) $p['old_slugs'] = trim("$old $before");
     $p['status'] = $p['status'] === 'published' ? 'published' : 'draft';
     $p['published_at'] = str_replace('T', ' ', $p['published_at']) ?: date('Y-m-d H:i');
-    if (!empty($_FILES['upload']['name'])) { if ($u = store_image('upload')) $p['image'] = $u; else $msg = 'Image skipped: JPG, PNG or WebP under 2 MB only. '; }
+    if (!empty($_FILES['upload']['name'])) { if ($u = store_image('upload')) $p['image'] = $u; else $msg = 'Image skipped: JPG, PNG or WebP under 4 MB only. '; }
     $cols = array_merge($fields, ['noindex', 'featured', 'updated_at']);
     $p['updated_at'] = date('Y-m-d H:i');
     $vals = array_map(function ($c) use ($p) { return $p[$c]; }, $cols);
@@ -97,6 +97,7 @@ $views = [
     'write' => 'Write Post',
     'appearance' => 'Authors',
     'media' => 'Media',
+    'activity' => 'Activity',
     'security' => 'Security',
 ];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
@@ -141,6 +142,10 @@ if ($view === 'dashboard') {
     render_cs_editor_view($token);
 } elseif ($view === 'cs-categories') {
     render_cs_categories_view($token);
+} elseif ($view === 'activity') {
+    echo '<section><div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Detail</th></tr></thead><tbody>';
+    foreach (q('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 100') as $r) echo '<tr><td>' . h($r['created_at']) . '</td><td>' . h($r['actor']) . '</td><td>' . h(str_replace('_', ' ', $r['action'])) . '</td><td>' . h(str_replace('_', ' ', $r['entity_type'])) . '</td><td>' . h($r['detail']) . '</td></tr>';
+    echo '</tbody></table></div></section>';
 } elseif ($view === 'posts') {
     $find = trim((string)($_GET['q'] ?? ''));
     echo '<section><form class="find" action="/admin"><input type="hidden" name="view" value="posts"><input type="search" name="q" value="' . h($find) . '" placeholder="Search by title" aria-label="Search by title"><button>Search</button></form>';
@@ -158,7 +163,7 @@ if ($view === 'dashboard') {
     field('Focus keyword (your own note)', 'keyword', $p);
     field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
     echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Author<select name="author"><option value="siam">Siam</option><option value="ahsan"' . ($p['author'] === 'ahsan' ? ' selected' : '') . '>Ahsan Jannat</option></select></label><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Show first on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
-    echo '<label>Upload (under 2 MB)<input type="file" name="upload" accept="image/*"></label>';
+    echo '<label>Upload (under 4 MB)<input type="file" name="upload" accept="image/*"></label>';
     field('Or image path or URL', 'image', $p);
     field('Alt text', 'image_alt', $p);
     echo '</section><section><h2>Organise</h2>';
@@ -205,7 +210,7 @@ if (window.tinymce) tinymce.init({
   images_upload_handler: async blob => {
     const data = new FormData(); data.append('csrf', f('csrf').value); data.append('inline', blob.blob(), blob.filename());
     const url = (await (await fetch('/admin', { method: 'POST', body: data })).json()).url;
-    if (!url) throw 'Use a JPG, PNG or WebP under 2 MB.';
+    if (!url) throw 'Use a JPG, PNG or WebP under 4 MB.';
     return url;
   },
   setup: ed => { ed.ui.registry.addButton('statsrow', { text: 'Stats box', onAction: () => ed.insertContent('<div class="stats-row"><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div></div><p></p>') }); ed.ui.registry.addButton('stepslist', { text: 'Step cards', onAction: () => ed.insertContent('<ol class="steps"><li>First step</li><li>Second step</li></ol><p></p>') }); ed.on('input change undo redo', changed); ed.on('init', update); }
@@ -216,9 +221,9 @@ JS;
 } elseif ($view === 'appearance') {
     echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
-    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line', 'ahsan_bio' => 'Short bio', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL']);
+    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL']);
     echo '<label>Photo<input type="file" name="ahsan_photo" accept="image/*"></label></section>';
-    $group('Siam', ['author_name' => 'Name', 'author_job' => 'Job title', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
+    $group('Siam', ['author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
     echo '<label>Photo<input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
     $group('Links and author SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
     echo '</section><button class="btn" name="settings">Save changes</button></form>';
@@ -226,9 +231,7 @@ JS;
     echo '<section><div class="media">';
     $files = glob(__DIR__ . '/uploads/*.{jpg,png,webp,avif}', GLOB_BRACE) ?: [];
     foreach ($files as $file) { $n = basename($file); $u = '/blog/uploads/' . $n;
-        $usedPosts = (int)q('SELECT COUNT(*) FROM posts WHERE image=? OR body LIKE ?', [$u, "%$u%"])->fetchColumn();
-        $usedCs = (int)q('SELECT COUNT(*) FROM case_studies WHERE hero_image=? OR card_image=? OR og_image=? OR content_blocks_json LIKE ?', [$u, $u, $u, "%$u%"])->fetchColumn();
-        $refs = $usedPosts + $usedCs;
+        $refs = image_refs($n);
         echo '<figure><img src="' . h($u) . '" alt="" loading="lazy"><input readonly aria-label="Image path" value="' . h($u) . '" onclick="this.select()"><p class="media-note">' . ($refs ? "Used in $refs item(s)" : 'Not referenced') . '</p><form method="post" action="/admin?view=media" onsubmit="return confirm(\'' . ($refs ? "Warning: this image is referenced in $refs item(s). Delete anyway?" : 'Delete this image?') . '\')">' . $token . '<button class="danger" name="remove" value="' . h($n) . '">Delete</button></form></figure>';
     }
     echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post or case study.</p></div>') . '</section>';

@@ -301,6 +301,7 @@ function handle_cs_admin_actions(&$msg, $post) {
             $id = (int)db()->lastInsertId();
             audit_log('create', 'case_study', $id, "$title ($status)");
         }
+        $_SESSION['flash'] = trim($msg . ' Case study saved.');
         header('Location: /admin?view=write-case-study&id=' . $id . '&saved=1');
         exit;
     }
@@ -422,6 +423,14 @@ function render_cs_editor_view($token) {
         'status' => 'draft', 'published_at' => date('Y-m-d\TH:i'),
     ];
     $cs = $cs ? array_merge($defaults, $cs) : $defaults;
+    // A save that reaches this point was rejected (success redirects), so show what was typed.
+    if (isset($_POST['save_cs'])) {
+        foreach (array_keys($defaults) as $k) if (isset($_POST[$k]) && is_string($_POST[$k])) $cs[$k] = $_POST[$k];
+        foreach (['noindex', 'is_featured', 'is_homepage_featured'] as $k) $cs[$k] = isset($_POST[$k]) ? 1 : 0;
+        $cs['related_case_study_ids'] = implode(',', (array)($_POST['related_cs'] ?? []));
+        $cs['related_post_ids'] = implode(',', (array)($_POST['related_posts'] ?? []));
+        $id = (int)$cs['id'];
+    }
     $cats = cs_categories(false);
     $otherCs = q('SELECT id, title FROM case_studies WHERE id<>? ORDER BY id DESC', [$id])->fetchAll();
     $allPosts = q('SELECT id, title FROM posts ORDER BY id DESC')->fetchAll();

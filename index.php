@@ -7,7 +7,7 @@ $siam = author('siam');
 $allCs = live_case_studies();
 $featuredHome = array_values(array_filter($allCs, function ($c) { return !empty($c['is_homepage_featured']); }));
 $otherCs = array_values(array_filter($allCs, function ($c) { return empty($c['is_homepage_featured']); }));
-$selectedCs = array_slice(array_merge($featuredHome, $otherCs), 0, 7);
+$selectedCs = array_slice($featuredHome ?: $otherCs, 0, 7);
 
 $personSchema = function ($a, $initials = '') {
     return array_filter([

@@ -213,7 +213,7 @@ function author($key) {
         $a[$k] = $v !== '' ? $v : ($defaults[$k] ?? '');
     }
     $a['key'] = $who;
-    $a['expertise_line'] = $defaults['expertise_line'];
+    $a['expertise_line'] = $a['job'];
     $a['page'] = '/blog/author' . ($who === 'ahsan' ? '?who=ahsan' : '');
     return $a;
 }
@@ -493,7 +493,10 @@ function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
 }
 
 function store_media_upload($key, &$err = '') {
-    if (empty($_FILES[$key]['tmp_name'])) return '';
+    if (empty($_FILES[$key]['tmp_name'])) {
+        if (!empty($_FILES[$key]['name'])) $err = 'Image skipped: it is larger than the server allows.';
+        return '';
+    }
     $f = $_FILES[$key]['tmp_name'];
     $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/avif' => 'avif'];
     $size = @filesize($f);
@@ -506,6 +509,17 @@ function store_media_upload($key, &$err = '') {
     if (move_uploaded_file($f, __DIR__ . '/uploads/' . $name)) return '/blog/uploads/' . $name;
     $err = 'Could not save uploaded image.';
     return '';
+}
+
+function image_refs($file) {
+    $like = "%$file%"; $n = 0;
+    $columns = ['posts' => ['image', 'body'], 'settings' => ['v'],
+        'case_studies' => ['hero_image', 'card_image', 'og_image', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json']];
+    foreach ($columns as $table => $cols) {
+        $where = implode(' OR ', array_map(function ($c) { return "$c LIKE ?"; }, $cols));
+        $n += (int)q("SELECT COUNT(*) FROM $table WHERE $where", array_fill(0, count($cols), $like))->fetchColumn();
+    }
+    return $n;
 }
 
 function audit_log($action, $entity_type, $entity_id = null, $detail = '') {

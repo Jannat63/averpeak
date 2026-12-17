@@ -31,3 +31,11 @@ Services: Technical SEO, Answer Engine Optimization (AEO), Generative Engine Opt
 - [International Active GEO & AEO Engagements](https://averpeak.com/case-studies/international-geo-aeo-active-engagements): Live September 2026 programs for City Clinics (London) and GlobalSkillAssess
 - [Automotive Repair Shop: Local SEO & Google Business Profile](https://averpeak.com/case-studies/automotive-repair-local-seo-gbp): 520+ GBP views, 170+ direction requests, 250+ call clicks
 - [Dental Clinic: Local SEO for Patient Discovery](https://averpeak.com/case-studies/dental-clinic-local-seo): 350+ GBP views, 200+ website clicks, 280+ call clicks
+
+## Blog Articles (Ahsan Jannat)
+
+- [The Modern Search Visibility Stack: How SEO, AEO, and GEO Work Together](https://averpeak.com/blog/search-visibility-stack-seo-aeo-geo): Sequencing Technical SEO, AEO, and GEO across 90 days
+- [Diagnosing 'Not Indexed' Pages in Google Search Console Without Panic](https://averpeak.com/blog/search-console-not-indexed-diagnosis-guide): Practical triage for Crawled/Discovered not indexed statuses
+- [Earning Citations in Google AI Overviews: Structure, Fan-Out, and E-E-A-T](https://averpeak.com/blog/earning-citations-google-ai-overviews): Query fan-out coverage and answer-first formatting
+- [Meta Pixel + Conversions API: Fixing Ad Attribution Before You Scale Spend](https://averpeak.com/blog/meta-pixel-conversions-api-attribution-guide): Redundant tracking, eventID deduplication, and Event Match Quality
+- [Security-Aware SEO: How SSL, Malware Hygiene, and Headers Protect Rankings](https://averpeak.com/blog/website-security-ranking-protection-seo): Protecting organic equity against SSL errors, hacks, and spam injections

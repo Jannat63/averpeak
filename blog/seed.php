@@ -256,6 +256,8 @@ HTML;
         $order++;
     }
 
+    seed_averpeak_posts($db);
+
     /* 3. Seed verified Case Studies once (never re-inserts if admin already curated/deleted after seed_cs_v1) */
     $flagSt = $db->prepare('SELECT v FROM settings WHERE k=?');
     $flagSt->execute(['seed_cs_v1']);
@@ -788,5 +790,300 @@ HTML;
         $db->prepare('UPDATE settings SET v=? WHERE k=?')->execute(['1', 'seed_cs_v1']);
     } else {
         $db->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute(['seed_cs_v1', '1']);
+    }
+}
+
+function seed_averpeak_posts(PDO $db): void {
+    $flagSt = $db->prepare('SELECT v FROM settings WHERE k=?');
+    $flagSt->execute(['seed_posts_v1']);
+    if ($flagSt->fetchColumn() === '1') {
+        return;
+    }
+
+    $now = date('Y-m-d H:i');
+    $posts = [
+        [
+            'title' => 'The Modern Search Visibility Stack: How SEO, AEO, and GEO Work Together',
+            'slug' => 'search-visibility-stack-seo-aeo-geo',
+            'excerpt' => 'Google rankings alone no longer capture the full buyer journey. Here is how traditional SEO, Answer Engine Optimization (AEO), and Generative Engine Optimization (GEO) fit together in one practical roadmap.',
+            'seo_title' => 'The Modern Search Visibility Stack: SEO, AEO & GEO | Averpeak',
+            'meta_description' => 'Learn how SEO, Answer Engine Optimization (AEO), and Generative Engine Optimization (GEO) complement each other — and how to sequence them for real business growth.',
+            'keyword' => 'SEO AEO GEO strategy',
+            'category' => 'GEO',
+            'tags' => 'SEO, AEO, GEO, AI Search',
+            'image' => '/assets/img/blog/seo-vs-aeo-vs-geo.webp',
+            'image_alt' => 'Diagram comparing SEO, Answer Engine Optimization (AEO), and Generative Engine Optimization (GEO)',
+            'author' => 'ahsan',
+            'featured' => 1,
+            'published_at' => '2026-11-28 10:00',
+            'body' => <<<'HTML'
+<p>Buyer discovery is no longer a single linear path through ten blue links. Prospects compare vendors across classic Google search results, Google AI Overviews, ChatGPT, Gemini, and Perplexity before ever clicking onto a website. Treating search as only keyword rankings leaves visibility on the table across every stage where customers evaluate options.</p>
+<p>In my consulting practice—documented in full on <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">Ahsan Jannat's portfolio</a> and in my deeper guide on <a href="https://ahsan-jannat.netlify.app/blog/seo-vs-aeo-vs-geo" target="_blank" rel="noopener">SEO vs AEO vs GEO</a>—I organize modern organic visibility into three compounding layers rather than three competing silos.</p>
+
+<h2>1. SEO: The Technical &amp; Commercial Foundation</h2>
+<p>Search Engine Optimization remains the prerequisite for everything else. If crawlers cannot reliably discover, render, and index your commercial pages, neither answer boxes nor generative models have clean material to cite.</p>
+<ul>
+  <li><strong>Technical health:</strong> Clean XML sitemaps, canonical discipline, fast mobile Core Web Vitals, and zero crawl traps.</li>
+  <li><strong>Search intent mapping:</strong> Matching each product, category, and service page to a distinct commercial query without internal keyword cannibalization.</li>
+  <li><strong>Authority &amp; local trust:</strong> High-relevance backlinks, consistent business citations, and verified Google Business Profile signals.</li>
+</ul>
+<p>As shown in our <a href="/case-studies/ecommerce-technical-seo">e-commerce technical SEO case study</a>, resolving crawl errors and page-speed bottlenecks first unlocks immediate ranking momentum that content alone cannot fix.</p>
+
+<h2>2. AEO: Structuring Direct Answers for Extraction</h2>
+<p>Answer Engine Optimization focuses on winning zero-click and high-intent extraction placements: featured snippets, People Also Ask (PAA) boxes, and voice assistant responses. Google's AI features and snippet extractors favor pages that place a crisp, self-contained answer directly beneath a clear question heading.</p>
+<ul>
+  <li>Lead key sections with a 40–60 word direct definition or step summary instead of burying the answer after long background prose.</li>
+  <li>Format comparisons in clean HTML tables and ordered lists so answer engines can parse attributes accurately.</li>
+  <li>Match subheadings to real follow-up questions buyers ask before booking or purchasing—an approach that won <a href="/case-studies/aeo-featured-snippets">8 featured snippets in 45 days</a>.</li>
+</ul>
+
+<h2>3. GEO: Entity Clarity &amp; Citation Readiness for AI Tools</h2>
+<p>Generative Engine Optimization ensures AI assistants—such as ChatGPT, Gemini, and Perplexity—understand who your brand is, what problems you solve, and why your claims are credible enough to quote. According to Google's own guidance on AI search features, fundamental SEO still governs inclusion, while external LLMs also weigh consistent entity signals across authoritative web sources.</p>
+<ul>
+  <li><strong>Consistent entity footprint:</strong> Align your brand name, core services, geography, and leadership across your site, LinkedIn, GitHub, and industry profiles.</li>
+  <li><strong>Original proof over generic summaries:</strong> Publish verified metrics, primary-source documentation, and transparent methodology (like our <a href="/case-studies/international-geo-aeo-active-engagements">active international GEO engagements</a>).</li>
+  <li><strong>Machine-readable clarity:</strong> Implement accurate <code>Person</code>, <code>Organization</code>, and <code>Service</code> JSON-LD alongside clean crawler access.</li>
+</ul>
+
+<h2>How to Sequence All Three in 90 Days</h2>
+<table>
+  <thead><tr><th scope="col">Phase</th><th scope="col">Primary Layer</th><th scope="col">Core Deliverable</th></tr></thead>
+  <tbody>
+    <tr><td>Days 1–30</td><td>Technical SEO</td><td>Fix crawl/indexation errors, canonicals, and Core Web Vitals</td></tr>
+    <tr><td>Days 31–60</td><td>AEO</td><td>Restructure high-intent pages with answer-first sections and PAA coverage</td></tr>
+    <tr><td>Days 61–90</td><td>GEO</td><td>Strengthen entity schema, original proof assets, and third-party brand mentions</td></tr>
+  </tbody>
+</table>
+
+<h2>Further Reading</h2>
+<p>Want the extended framework, business-type priority matrix, and measurement metrics? Read the full companion piece on <a href="https://ahsan-jannat.netlify.app/blog/seo-vs-aeo-vs-geo" target="_blank" rel="noopener">Ahsan Jannat's SEO vs AEO vs GEO guide</a>, or explore more work on <a href="/blog/author?who=ahsan">Ahsan Jannat's Averpeak profile</a>.</p>
+HTML
+        ],
+        [
+            'title' => "Diagnosing 'Not Indexed' Pages in Google Search Console Without Panic",
+            'slug' => 'search-console-not-indexed-diagnosis-guide',
+            'excerpt' => "Seeing 'Crawled - currently not indexed' or 'Discovered - currently not indexed' in Search Console does not always mean your site is broken. Here is a calm, documentation-backed triage workflow.",
+            'seo_title' => "Google Search Console 'Not Indexed' Diagnosis Guide | Averpeak",
+            'meta_description' => "Understand what 'Crawled - currently not indexed' and 'Discovered - currently not indexed' actually mean in Google Search Console and when to take action.",
+            'keyword' => 'Google Search Console not indexed',
+            'category' => 'Technical SEO',
+            'tags' => 'Technical SEO, Search Console, Indexing, Crawl Budget',
+            'image' => '/assets/img/blog/google-search-console-page-indexing-report-explained.webp',
+            'image_alt' => 'Google Search Console Page Indexing report status categories and triage workflow',
+            'author' => 'ahsan',
+            'featured' => 0,
+            'published_at' => '2026-11-24 10:00',
+            'body' => <<<'HTML'
+<p>One of the most common audit requests I receive starts with panic over a rising gray bar in Google Search Console's Page Indexing report. Site owners often assume every URL marked <em>Not indexed</em> is a technical penalty. In reality, Google's own Search Console documentation states that Google never guarantees 100% indexation—the real goal is ensuring the <strong>canonical version of every commercially important page</strong> is indexed.</p>
+<p>This diagnostic playbook adapts the field checks I use during <a href="https://ahsan-jannat.netlify.app/technical-seo-service-in-bangladesh" target="_blank" rel="noopener">technical SEO audits</a> and expands on the complete reference published on <a href="https://ahsan-jannat.netlify.app/blog/google-search-console-page-indexing-report-explained" target="_blank" rel="noopener">my portfolio's Search Console Indexing Guide</a>.</p>
+
+<h2>Step 1: Separate Expected Exclusions from Real Leaks</h2>
+<p>Before changing templates or submitting recrawl requests, filter your report to separate intentional exclusions from pages that should actually drive traffic:</p>
+<ul>
+  <li><strong>Expected "Not Indexed" URLs:</strong> Parameterized URLs, redirected legacy slugs, intentional <code>noindex</code> admin/login pages, and alternate canonical versions.</li>
+  <li><strong>Actual Visibility Leaks:</strong> Core service pages, high-margin product URLs, or pillar guides missing from search results.</li>
+</ul>
+
+<h2>Step 2: Decoding the Two Most Misunderstood Statuses</h2>
+<h3>"Crawled - currently not indexed"</h3>
+<p>Googlebot downloaded the page, parsed its rendered output, and decided not to store it in the active index right now. This usually points to <strong>content redundancy, thin differentiation, or weak internal linking</strong> rather than a server failure.</p>
+<ul>
+  <li>Compare the URL against competing pages on your own site: are two pages targeting the exact same search intent?</li>
+  <li>Add unique value—original data, clear specifications, real examples—and point descriptive internal links to the page from relevant hubs.</li>
+</ul>
+
+<h3>"Discovered - currently not indexed"</h3>
+<p>Google found the URL (typically via your XML sitemap or an internal link) but postponed crawling it, often to avoid overloading your server or because crawl priority is low.</p>
+<ul>
+  <li>Check server response times (TTFB) and eliminate redirect chains or soft-404 clutter wasting crawl budget.</li>
+  <li>Ensure the page is linked directly from navigation or topic hubs rather than orphaned inside a sitemap alone.</li>
+</ul>
+
+<h2>Step 3: A 15-Minute Search Console Triage Routine</h2>
+<ol>
+  <li>Run <code>site:yourdomain.com/important-slug</code> or inspect your highest-value revenue URLs directly in the <strong>URL Inspection</strong> tool.</li>
+  <li>Verify your XML sitemap contains <em>only</em> clean <code>200 OK</code> canonical URLs (no redirects, no <code>noindex</code> pages).</li>
+  <li>Never block a page in <code>robots.txt</code> if you are relying on a <code>noindex</code> meta tag—Googlebot must crawl the page to read <code>noindex</code>.</li>
+  <li>Avoid spamming "Request Indexing" on minor edits; strengthen internal links and allow Google to re-evaluate naturally.</li>
+</ol>
+
+<h2>Related Resources</h2>
+<p>You can read the full documentation-backed status table in <a href="https://ahsan-jannat.netlify.app/blog/google-search-console-page-indexing-report-explained" target="_blank" rel="noopener">Ahsan Jannat's Page Indexing Report Breakdown</a>, view <a href="/case-studies/furniture-ecommerce-in-house-seo">real Search Console growth results</a>, or check <a href="/blog/author?who=ahsan">Ahsan's Averpeak profile</a>.</p>
+HTML
+        ],
+        [
+            'title' => 'Earning Citations in Google AI Overviews: Structure, Fan-Out, and E-E-A-T',
+            'slug' => 'earning-citations-google-ai-overviews',
+            'excerpt' => 'How Google builds AI Overviews using query fan-out — and how to structure answers, follow-up coverage, and author authority so your pages earn supporting citations.',
+            'seo_title' => 'Earning Citations in Google AI Overviews | Averpeak',
+            'meta_description' => 'Practical framework for winning supporting links in Google AI Overviews through query fan-out coverage, answer-first structure, and verifiable E-E-A-T signals.',
+            'keyword' => 'rank in Google AI Overviews',
+            'category' => 'AEO',
+            'tags' => 'AEO, AI Overviews, E-E-A-T, Featured Snippets',
+            'image' => '/assets/img/blog/how-to-rank-in-ai-overviews.webp',
+            'image_alt' => 'Structure and E-E-A-T framework for earning citations in Google AI Overviews',
+            'author' => 'ahsan',
+            'featured' => 0,
+            'published_at' => '2026-11-18 10:00',
+            'body' => <<<'HTML'
+<p>Google AI Overviews synthesize a multi-part answer above traditional organic listings and attach supporting source cards for readers who want depth. While informational clicks have become more selective, visitors who click through from an AI Overview citation arrive pre-qualified and convert at higher intent.</p>
+<p>Building on our <a href="https://ahsan-jannat.netlify.app/aeo-service-in-bangladesh" target="_blank" rel="noopener">Answer Engine Optimization framework</a> and the full tactical guide on <a href="https://ahsan-jannat.netlify.app/blog/how-to-rank-in-ai-overviews" target="_blank" rel="noopener">Ahsan Jannat's portfolio blog</a>, here is what actually moves the needle for AI Overview inclusion.</p>
+
+<h2>What Google's Guidance Actually Confirms</h2>
+<p>There is no secret meta tag or special file that forces Google AI Overviews to cite a page. Google's search documentation confirms that standard search eligibility applies: your page must be indexed, eligible to display a snippet, and written cleanly for people. Crucially, Google uses <strong>query fan-out</strong>—breaking one broad question into several sub-queries behind the scenes—which explains why pages outside the #1 organic spot still earn citations when they nail a specific sub-question.</p>
+
+<h2>Design Pages Around Follow-Up Questions</h2>
+<p>A thin page that answers only the headline query gives an AI synthesizer very little to work with. High-performing AEO pages anticipate and answer the surrounding decision questions under explicit subheadings:</p>
+<ul>
+  <li><strong>Definition &amp; Scope:</strong> What is it, and who does it apply to?</li>
+  <li><strong>Mechanism &amp; Process:</strong> What are the concrete steps in order?</li>
+  <li><strong>Constraints &amp; Trade-offs:</strong> What does it cost, how long does it take, and when does it fail?</li>
+  <li><strong>Comparison:</strong> How does this option differ from the main alternative?</li>
+</ul>
+
+<h2>Answer-First Formatting Without Fluff</h2>
+<p>Place a plain-language summary directly beneath each question heading before expanding into nuances. In our <a href="/case-studies/aeo-featured-snippets">45-day AEO sprint</a>, rewriting 20 existing articles with direct-answer openings and structured Q&amp;A blocks captured 8 featured snippets and 30+ People Also Ask placements without building a single new backlink.</p>
+
+<h2>Reinforce E-E-A-T at the Page Level</h2>
+<ul>
+  <li><strong>First-hand evidence:</strong> Reference real implementation constraints, screenshots, or primary documentation instead of generic claims.</li>
+  <li><strong>Named authorship:</strong> Connect every guide to a real specialist profile with verifiable credentials—such as <a href="/blog/author?who=ahsan">Ahsan Jannat's author page</a> and <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">personal portfolio</a>.</li>
+  <li><strong>Clean schema:</strong> Use valid <code>Article</code>, <code>Person</code>, and <code>Organization</code> structured data that accurately mirrors visible page facts.</li>
+</ul>
+
+<h2>Read the Full Step-by-Step Guide</h2>
+<p>For the complete eligibility checklist and Search Console monitoring notes, read <a href="https://ahsan-jannat.netlify.app/blog/how-to-rank-in-ai-overviews" target="_blank" rel="noopener">How to Rank in Google's AI Overviews &amp; SGE</a> on my portfolio blog.</p>
+HTML
+        ],
+        [
+            'title' => 'Meta Pixel + Conversions API: Fixing Ad Attribution Before You Scale Spend',
+            'slug' => 'meta-pixel-conversions-api-attribution-guide',
+            'excerpt' => 'Browser-only tracking misses conversions across iOS privacy controls and ad blockers. Learn how Meta Pixel, Conversions API, deduplication IDs, and Event Match Quality work together.',
+            'seo_title' => 'Meta Pixel + Conversions API Attribution Guide | Averpeak',
+            'meta_description' => 'How to pair Meta Pixel with Conversions API using matching eventID/event_id deduplication and Event Match Quality checks before scaling ad budgets.',
+            'keyword' => 'Meta Pixel and Conversions API setup',
+            'category' => 'Meta Ads',
+            'tags' => 'Meta Ads, Conversions API, Meta Pixel, Attribution, ROAS',
+            'image' => '/assets/img/blog/meta-pixel-and-conversions-api-setup-2026.webp',
+            'image_alt' => 'Meta Pixel browser tracking and Conversions API server-side deduplication architecture',
+            'author' => 'ahsan',
+            'featured' => 0,
+            'published_at' => '2026-11-12 10:00',
+            'body' => <<<'HTML'
+<p>Most underperforming Meta Ads accounts do not have a creative problem first—they have a <strong>signal problem</strong>. When iOS privacy restrictions, Safari ITP, and browser ad blockers strip out browser-side Pixel fires, Meta's delivery algorithm optimizes on partial conversion data. You end up paying more per purchase because the system cannot reliably see who actually bought.</p>
+<p>This implementation checklist summarizes the tracking foundation behind our <a href="/case-studies/meta-ads-roas">4.2x ROAS fashion e-commerce restructure</a> and pairs with the complete developer-doc breakdown on <a href="https://ahsan-jannat.netlify.app/blog/meta-pixel-and-conversions-api-setup-2026" target="_blank" rel="noopener">Ahsan Jannat's Meta Pixel &amp; Conversions API guide</a>.</p>
+
+<h2>Browser Pixel vs. Server-Side Conversions API</h2>
+<table>
+  <thead><tr><th scope="col">Channel</th><th scope="col">Where Events Fire</th><th scope="col">Strength</th></tr></thead>
+  <tbody>
+    <tr><td>Meta Pixel</td><td>Visitor's web browser</td><td>Captures immediate on-page interactions and standard web events</td></tr>
+    <tr><td>Conversions API (CAPI)</td><td>Your server endpoint</td><td>Resistant to browser blockers; supports deeper lower-funnel and CRM/offline events</td></tr>
+  </tbody>
+</table>
+<p>Meta recommends a <strong>redundant setup</strong>: send the same conversion events (<code>ViewContent</code>, <code>AddToCart</code>, <code>InitiateCheckout</code>, <code>Purchase</code>, <code>Lead</code>) from both the browser Pixel and your server CAPI endpoint to the same Pixel ID.</p>
+
+<h2>Deduplication: Preventing Double-Counted Revenue</h2>
+<p>Sending both browser and server events without deduplication inflates conversion numbers and distorts ROAS reporting. Meta deduplicates overlapping events cleanly only when two conditions match:</p>
+<ol>
+  <li>The <strong>event name</strong> is identical on both browser and server (e.g., both send <code>Purchase</code>).</li>
+  <li>The browser Pixel's <code>eventID</code> matches the Conversions API's <code>event_id</code> for that exact transaction, arriving within the deduplication window.</li>
+</ol>
+
+<h2>Event Match Quality (EMQ) Before You Launch</h2>
+<p>Inside Meta Events Manager, inspect your <strong>Event Match Quality</strong> score (0–10) for server events. Legitimately hashing and passing customer parameters such as email, phone, <code>fbp</code>, <code>fbc</code>, and external ID helps Meta match server conversions back to real user journeys without sacrificing privacy compliance.</p>
+
+<h2>Pre-Spend Verification Checklist</h2>
+<ul>
+  <li>Test a real checkout or lead submission in Events Manager <strong>Test Events</strong> and confirm both Browser and Server events register with a "Deduplicated" status.</li>
+  <li>Verify currency and value fields match your actual order subtotal (excluding failed/cancelled checkouts).</li>
+  <li>Only scale Cold and Retargeting campaigns once purchase/lead attribution stabilizes—explored further in our <a href="https://ahsan-jannat.netlify.app/meta-ads-service-in-bangladesh" target="_blank" rel="noopener">Meta Ads management framework</a> and on <a href="/blog/author?who=ahsan">Ahsan Jannat's Averpeak profile</a>.</li>
+</ul>
+HTML
+        ],
+        [
+            'title' => 'Security-Aware SEO: How SSL, Malware Hygiene, and Headers Protect Rankings',
+            'slug' => 'website-security-ranking-protection-seo',
+            'excerpt' => 'One compromised plugin or misconfigured SSL redirect can erase months of organic growth. Here is how technical security hygiene directly safeguards crawl trust and rankings.',
+            'seo_title' => 'Security-Aware SEO: Protecting Search Rankings | Averpeak',
+            'meta_description' => 'Understand why HTTPS, malware prevention, security headers, and CMS hardening are critical SEO factors — and follow a practical protection checklist.',
+            'keyword' => 'website security SEO factor',
+            'category' => 'Security',
+            'tags' => 'Security-Aware SEO, HTTPS, WordPress Security, Technical SEO',
+            'image' => '/assets/img/blog/website-security-seo-factor.webp',
+            'image_alt' => 'Security-Aware SEO shield connecting HTTPS, malware protection, and search rankings',
+            'author' => 'ahsan',
+            'featured' => 0,
+            'published_at' => '2026-11-05 10:00',
+            'body' => <<<'HTML'
+<p>Many marketing teams treat website security as an IT-only concern until organic traffic drops off a cliff overnight. Working at the intersection of Computer Science, server infrastructure, and search (<a href="/blog/author?who=ahsan">view my background</a>), I treat security as a core pillar of technical SEO: you cannot compound rankings on an asset that crawlers or browsers mark unsafe.</p>
+<p>This guide distills the defensive practices behind our <a href="https://ahsan-jannat.netlify.app/security-aware-seo-service-in-bangladesh" target="_blank" rel="noopener">Security-Aware SEO service</a> and links to the extended deep-dive on <a href="https://ahsan-jannat.netlify.app/blog/website-security-seo-factor" target="_blank" rel="noopener">Ahsan Jannat's portfolio blog</a>.</p>
+
+<h2>1. HTTPS Discipline Beyond Just Installing SSL</h2>
+<p>HTTPS is a baseline ranking signal, but partial setups still leak trust and crawl equity:</p>
+<ul>
+  <li>Enforce single-hop <code>301</code> redirects from all <code>http://</code> and alternate hostname variants to your canonical <code>https://</code> origin.</li>
+  <li>Eliminate mixed-content assets (images, scripts, or fonts loaded over HTTP on HTTPS pages).</li>
+  <li>Configure an <code>HSTS</code> (HTTP Strict Transport Security) header once HTTPS is verified across subdomains.</li>
+</ul>
+
+<h2>2. How a Hack Destroys Search Equity</h2>
+<p>When attackers inject pharma/gambling doorway pages or malicious redirects into a CMS such as WordPress, the damage cascades rapidly:</p>
+<ol>
+  <li><strong>Crawler detection:</strong> Googlebot spots spam URLs or cloaked payloads, triggering Search Console <em>Security Issues</em> alerts.</li>
+  <li><strong>Safe Browsing blocks:</strong> Chrome displays full-screen danger warnings that collapse click-through rates.</li>
+  <li><strong>Index pollution &amp; slow recovery:</strong> Even after cleanup and a reconsideration request, regaining crawl trust and lost rankings often takes months.</li>
+</ol>
+
+<h2>3. Practical Security-Aware SEO Checklist</h2>
+<ul>
+  <li>Keep CMS core, themes, and third-party plugins minimal and patched; remove abandoned plugins immediately.</li>
+  <li>Enforce 2FA and strong unique passwords on all admin and hosting accounts; restrict login endpoints.</li>
+  <li>Verify file permissions (<code>755</code> directories, <code>644</code> files) and confirm sensitive files (<code>.env</code>, <code>wp-config.php</code>, SQLite/DB files) return 403/404 publicly.</li>
+  <li>Add HTTP defensive headers: <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: SAMEORIGIN</code>, and <code>Referrer-Policy</code>.</li>
+  <li>Monitor Google Search Console's <strong>Security Issues</strong> and <strong>Indexing</strong> reports weekly to catch unexpected Japanese/pharma keyword spam early.</li>
+</ul>
+
+<h2>Continue Reading</h2>
+<p>Read the full 30-day security action plan in <a href="https://ahsan-jannat.netlify.app/blog/website-security-seo-factor" target="_blank" rel="noopener">Why Website Security Is an SEO Factor</a> on <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">Ahsan Jannat's portfolio</a>.</p>
+HTML
+        ],
+    ];
+
+    $chk = $db->prepare('SELECT id FROM posts WHERE slug=?');
+    $ins = $db->prepare('INSERT INTO posts (title, slug, excerpt, body, seo_title, meta_description, keyword, category, tags, old_slugs, canonical, image, image_alt, author, noindex, featured, status, published_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+
+    foreach ($posts as $p) {
+        $chk->execute([$p['slug']]);
+        if ($chk->fetch()) continue;
+        $ins->execute([
+            $p['title'],
+            $p['slug'],
+            $p['excerpt'],
+            $p['body'],
+            $p['seo_title'],
+            $p['meta_description'],
+            $p['keyword'],
+            $p['category'],
+            $p['tags'],
+            '',
+            '',
+            $p['image'],
+            $p['image_alt'],
+            $p['author'],
+            0,
+            $p['featured'],
+            'published',
+            $p['published_at'],
+            $now,
+        ]);
+    }
+
+    $chkFlag = $db->prepare('SELECT k FROM settings WHERE k=?');
+    $chkFlag->execute(['seed_posts_v1']);
+    if ($chkFlag->fetch()) {
+        $db->prepare('UPDATE settings SET v=? WHERE k=?')->execute(['1', 'seed_posts_v1']);
+    } else {
+        $db->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute(['seed_posts_v1', '1']);
     }
 }

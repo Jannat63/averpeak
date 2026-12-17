@@ -150,30 +150,104 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=6">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=7">
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="wrap top">
-    <a class="logo" href="/">Averpeak</a>
-    <nav aria-label="Main">
-      <a href="/case-studies/"<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>Case Studies</a>
-      <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
-      <details class="menu">
-        <summary aria-label="Menu">≡</summary>
-        <div>
+  <?php
+  $ahsanNav = author('ahsan');
+  $siamNav = author('siam');
+  $extraNav = array_filter(nav_pages('in_menu'), function ($n) {
+      return !in_array($n['slug'], ['about', 'services', 'contact', 'faq'], true);
+  });
+  $ctaHref = $active === 'home' ? '#contact' : '/contact';
+  ?>
+  <header class="site-header">
+    <div class="wrap top">
+      <a class="logo" href="/">
+        <svg class="logo-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+          <rect width="28" height="28" rx="6" fill="#202522"/>
+          <path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#f6f4ee"/>
+          <circle cx="14" cy="18.5" r="2" fill="#286f64"/>
+        </svg>
+        <span>Averpeak</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main">
+        <a href="/"<?= $active === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
+
+        <details class="nav-drop">
+          <summary<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>
+            <span>Case Studies</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-drop-panel">
+            <a href="/case-studies/"><strong>All Case Studies</strong><small>Browse full verified archive</small></a>
+            <a href="/case-studies/?specialist=ahsan"><strong>By <?= h($ahsanNav['name']) ?></strong><small>Technical SEO, AEO, GEO &amp; Meta Ads</small></a>
+            <a href="/case-studies/?specialist=siam"><strong>By <?= h($siamNav['name']) ?></strong><small>Organic &amp; Local Map Pack growth</small></a>
+            <div class="nav-drop-divider"></div>
+            <a href="/case-studies/?category=technical-seo"><span>Technical SEO</span></a>
+            <a href="/case-studies/?category=aeo"><span>AEO &amp; Snippets</span></a>
+            <a href="/case-studies/?category=local-seo"><span>Local SEO &amp; GBP</span></a>
+            <a href="/case-studies/?category=meta-ads"><span>Meta Ads &amp; ROAS</span></a>
+          </div>
+        </details>
+
+        <a href="/services"<?= $active === 'services' ? ' aria-current="page"' : '' ?>>Services</a>
+        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
+
+        <details class="nav-drop">
+          <summary<?= $active === 'author' ? ' aria-current="page"' : '' ?>>
+            <span>Specialists</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-drop-panel">
+            <a href="<?= h($ahsanNav['page']) ?>"><strong><?= h($ahsanNav['name']) ?></strong><small><?= h($ahsanNav['expertise_line']) ?></small></a>
+            <a href="<?= h($siamNav['page']) ?>"><strong><?= h($siamNav['name']) ?></strong><small><?= h($siamNav['expertise_line']) ?></small></a>
+          </div>
+        </details>
+
+        <a href="/about"<?= $active === 'about' ? ' aria-current="page"' : '' ?>>About</a>
+        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
+        <?php foreach ($extraNav as $n): ?>
+          <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
+        <?php endforeach; ?>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary header-cta" href="<?= h($ctaHref) ?>">Start a Project ↗</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation menu">
+          <svg class="icon-open" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-nav" hidden>
+      <div class="wrap mobile-drawer-inner">
+        <div class="mobile-group">
+          <p class="eyebrow">Navigation</p>
           <a href="/">Home</a>
-          <a href="/case-studies/">Case Studies</a>
+          <a href="/case-studies/">All Case Studies</a>
+          <a href="/services">Services</a>
           <a href="/blog/">Blog</a>
-          <a href="/blog/author?who=ahsan">Ahsan Jannat</a>
-          <a href="/blog/author">Siam</a>
-          <?php foreach (nav_pages('in_menu') as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
-          <a href="<?= privacy_url() ?>">Privacy</a>
+          <a href="/about">About</a>
+          <a href="/faq">FAQ</a>
+          <a href="/contact">Contact</a>
+          <?php foreach ($extraNav as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
         </div>
-      </details>
-    </nav>
+        <div class="mobile-group">
+          <p class="eyebrow">Specialists &amp; Case Studies</p>
+          <a href="/case-studies/?specialist=ahsan">Case Studies by <?= h($ahsanNav['name']) ?></a>
+          <a href="/case-studies/?specialist=siam">Case Studies by <?= h($siamNav['name']) ?></a>
+          <a href="<?= h($ahsanNav['page']) ?>"><?= h($ahsanNav['name']) ?> — Profile</a>
+          <a href="<?= h($siamNav['page']) ?>"><?= h($siamNav['name']) ?> — Profile</a>
+        </div>
+        <a class="btn btn-primary" style="width:100%" href="<?= h($ctaHref) ?>">Start a Project ↗</a>
+      </div>
+    </div>
   </header>
   <main id="main">
 <?php }
@@ -244,9 +318,80 @@ function page_end($show_privacy = false) {
         . '</p></div>';
 
     echo '</div></footer>'
-        . '<script src="/assets/js/motion.js?v=1"></script>'
+        . '<script src="/assets/js/motion.js?v=2"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
+}
+
+function contact_process(string $redirectTo): array {
+    if (!cfg('form_secret')) {
+        q('REPLACE INTO settings VALUES (?,?)', ['form_secret', bin2hex(random_bytes(16))]);
+    }
+    $sign = function ($t) {
+        return hash_hmac('sha256', (string)$t, cfg('form_secret'));
+    };
+    $note = '';
+    $sent = isset($_GET['sent']);
+    $in = ['name' => '', 'email' => '', 'subject' => '', 'message' => '', 'website' => ''];
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
+        foreach ($in as $k => $v) {
+            $in[$k] = is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
+        }
+        $t = (int)($_POST['t'] ?? 0);
+        $ip = hash('sha256', cfg('form_secret') . ($_SERVER['REMOTE_ADDR'] ?? ''));
+        if ($in['website'] !== '') {
+            header('Location: ' . $redirectTo);
+            exit;
+        }
+        if (!hash_equals($sign($t), (string)($_POST['sig'] ?? '')) || time() - $t < 3 || time() - $t > 86400) {
+            $note = 'Please wait a few seconds and send again.';
+        } elseif (!$in['name'] || !filter_var($in['email'], FILTER_VALIDATE_EMAIL) || !$in['message']) {
+            $note = 'Add your name, a valid email and a message.';
+        } elseif (strlen($in['name']) > 120 || strlen($in['subject']) > 180 || strlen($in['message']) > 5000) {
+            $note = 'That text is too long.';
+        } elseif ((int)q('SELECT COUNT(*) FROM messages WHERE ip=? AND created_at>?', [$ip, date('Y-m-d H:i:s', time() - 3600)])->fetchColumn() >= 3) {
+            $note = 'Too many messages. Try again in an hour.';
+        } else {
+            q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$in['name'], $in['email'], $in['subject'], $in['message'], $ip, date('Y-m-d H:i:s')]);
+            if ($to = cfg('contact_email')) {
+                @mail($to, 'New website message', "From: {$in['name']} <{$in['email']}>\nSubject: {$in['subject']}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$in['email']}\r\nContent-Type: text/plain; charset=UTF-8");
+            }
+            header('Location: ' . $redirectTo);
+            exit;
+        }
+    }
+    return ['sent' => $sent, 'note' => $note, 'in' => $in, 'sign' => $sign];
+}
+
+function contact_form_html(array $state, string $action): string {
+    if ($state['sent']) {
+        return '<p class="notice" role="status">Thank you. Your message has been received and we will respond shortly.</p>';
+    }
+    $t = time();
+    $in = $state['in'];
+    $out = '';
+    if ($state['note']) {
+        $out .= '<p class="notice" role="alert">' . h($state['note']) . '</p>';
+    }
+    $out .= '<form class="contact-form" method="post" action="' . h($action) . '">'
+        . '<input type="hidden" name="contact_submit" value="1">'
+        . '<input type="hidden" name="t" value="' . $t . '">'
+        . '<input type="hidden" name="sig" value="' . h(($state['sign'])($t)) . '">'
+        . '<label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>';
+    $fields = [
+        'name' => ['Name', 'text', 'required', 'Your name'],
+        'email' => ['Email', 'email', 'required', 'you@company.com'],
+        'subject' => ['Subject / Website URL', 'text', '', 'e.g. Technical SEO audit for example.com'],
+    ];
+    foreach ($fields as $k => $f) {
+        $out .= '<label>' . h($f[0]) . '<input type="' . $f[1] . '" name="' . $k . '" value="' . h($in[$k]) . '" placeholder="' . h($f[3]) . '" ' . $f[2] . '></label>';
+    }
+    $out .= '<label>Message<textarea name="message" rows="5" maxlength="5000" placeholder="Tell us about your website, goals, or timeline..." required>' . h($in['message']) . '</textarea></label>'
+        . '<button class="btn btn-primary" type="submit">Send Message ↗</button>'
+        . '<p class="contact-privacy"><small>See our <a href="' . privacy_url() . '">privacy information</a>.</small></p>'
+        . '</form>';
+    return $out;
 }
 
 function author($key) {

@@ -8,7 +8,7 @@ $same = array_values(array_filter([$a['url'], $a['linkedin'], cfg($pre . 'facebo
 $photo = $a['photo'];
 $ld = ['@context' => 'https://schema.org', '@type' => 'ProfilePage', 'url' => $url, 'mainEntity' => array_filter(['@type' => 'Person', 'name' => $name, 'url' => $url, 'jobTitle' => $a['job'], 'description' => $a['bio'], 'image' => $photo ? absolute($photo) : '', 'sameAs' => $same])];
 page_top(cfg($pre . 'seo_title') ?: "$name | Author at Averpeak", cfg($pre . 'meta') ?: $a['bio'], $url,
-    '<meta property="og:type" content="profile">' . ($photo ? '<meta property="og:image" content="' . h(absolute($photo)) . '">' : '') . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>');
+    '<meta property="og:type" content="profile">' . ($photo ? '<meta property="og:image" content="' . h(absolute($photo)) . '">' : '') . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>', 'author');
 echo '<article class="wrap post"><div class="author">' . ($photo ? img($photo, $name) : '') . '<div><h1>' . h($name) . '</h1><p>' . h($a['job']) . '</p><p>' . h($a['bio']) . '</p>';
 foreach (['Website' => $a['url'], 'LinkedIn' => $a['linkedin'], 'Facebook' => cfg($pre . 'facebook'), 'X' => cfg($pre . 'x')] as $label => $link)
     if (preg_match('~^https?://~', $link)) echo '<a href="' . h($link) . '" rel="me">' . $label . '</a> ';

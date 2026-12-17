@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/blog/lib.php';
 
+$contactState = contact_process('/?sent=1#contact');
+
 $ahsan = author('ahsan');
 $siam = author('siam');
 
@@ -157,6 +159,33 @@ page_top(
   <h2 id="blog-invite-heading">Insights beyond case studies.</h2>
   <p>Actionable articles on SEO, AEO, GEO, Meta Ads and digital growth.</p>
   <a class="btn btn-primary" href="/blog/">Read the Blog ↗</a>
+</section>
+
+<section class="home-contact-band" id="contact" aria-labelledby="home-contact-heading">
+  <div class="wrap home-contact-grid">
+    <div class="home-contact-intro">
+      <p class="eyebrow">Get in Touch</p>
+      <h2 id="home-contact-heading">Start a project or request an audit.</h2>
+      <p class="lead">Share your website URL, current search or paid-social goals, and timeline. We review your setup directly and reply with honest, practical next steps.</p>
+      <div class="home-contact-cards">
+        <div class="home-contact-card">
+          <strong><?= h($ahsan['name']) ?></strong>
+          <span><?= h($ahsan['expertise_line']) ?></span>
+          <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a>
+          <small>Dhaka, Bangladesh &middot; +880 1643-644550</small>
+        </div>
+        <div class="home-contact-card">
+          <strong><?= h($siam['name']) ?></strong>
+          <span><?= h($siam['expertise_line']) ?></span>
+          <a href="mailto:siam@siamsamin.com">siam@siamsamin.com</a>
+          <small>Satkhira, Bangladesh &middot; +880 1751-946662</small>
+        </div>
+      </div>
+    </div>
+    <div class="home-contact-form-card">
+      <?= contact_form_html($contactState, '/#contact') ?>
+    </div>
+  </div>
 </section>
 
 <?php page_end(true); ?>

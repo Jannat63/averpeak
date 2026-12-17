@@ -1,13 +1,20 @@
 <?php
 require __DIR__ . '/blog/lib.php';
 
+$contactState = contact_process('/?sent=1#contact');
+
 $ahsan = author('ahsan');
 $siam = author('siam');
 
 $allCs = live_case_studies();
-$featuredHome = array_values(array_filter($allCs, function ($c) { return !empty($c['is_homepage_featured']); }));
-$otherCs = array_values(array_filter($allCs, function ($c) { return empty($c['is_homepage_featured']); }));
-$selectedCs = array_slice($featuredHome ?: $otherCs, 0, 7);
+$ahsanCs = array_values(array_filter($allCs, function ($c) { return ($c['lead_specialist'] ?? 'ahsan') !== 'siam'; }));
+$siamCs = array_values(array_filter($allCs, function ($c) { return ($c['lead_specialist'] ?? 'ahsan') === 'siam'; }));
+$pickHome = function (array $list, int $limit = 4): array {
+    $feat = array_values(array_filter($list, function ($c) { return !empty($c['is_homepage_featured']); }));
+    return array_slice($feat ?: $list, 0, $limit);
+};
+$ahsanHome = $pickHome($ahsanCs, 4);
+$siamHome = $pickHome($siamCs, 3);
 
 $personSchema = function ($a, $initials = '') {
     return array_filter([
@@ -88,7 +95,7 @@ page_top(
   <div class="wrap specialists-wrap">
     <h2 id="specialists-heading" class="eyebrow" style="margin-top:.35rem">The Specialists</h2>
     <div class="specialists-grid">
-      <?php foreach ([[$ahsan, 'AJ'], [$siam, 'S']] as [$sp, $init]): ?>
+      <?php foreach ([[$ahsan, 'AJ', 'ahsan', count($ahsanCs)], [$siam, 'SS', 'siam', count($siamCs)]] as [$sp, $init, $spKey, $spCount]): ?>
         <article class="person-card">
           <?php if ($sp['photo']): ?>
             <img class="person-avatar" src="<?= h($sp['photo']) ?>" alt="<?= h($sp['name']) ?>" loading="lazy">
@@ -99,10 +106,10 @@ page_top(
             <h3><?= h($sp['name']) ?></h3>
             <p class="expertise"><?= h($sp['expertise_line']) ?></p>
             <div class="person-links">
+              <a href="/case-studies/?specialist=<?= h($spKey) ?>">Case Studies (<?= $spCount ?>)</a>
+              <a href="<?= h($sp['page']) ?>">Profile</a>
               <?php if ($sp['url']): ?>
                 <a href="<?= h($sp['url']) ?>" target="_blank" rel="noopener">Portfolio ↗</a>
-              <?php else: ?>
-                <a href="<?= h($sp['page']) ?>">Profile</a>
               <?php endif; ?>
               <?php if ($sp['linkedin']): ?>
                 <a href="<?= h($sp['linkedin']) ?>" target="_blank" rel="noopener">LinkedIn ↗</a>
@@ -122,15 +129,22 @@ page_top(
       <a class="text-link" href="/case-studies/">View all case studies ↗</a>
     </div>
 
-    <?php if ($selectedCs): ?>
-      <div class="cs-asym">
-        <?php foreach ($selectedCs as $i => $cs): ?>
-          <?php
-          $variant = $i === 0 ? 'lead' : ($i >= 3 ? 'compact' : 'default');
-          echo render_cs_card($cs, $variant, $i + 1);
-          ?>
-        <?php endforeach; ?>
-      </div>
+    <?php if ($ahsanHome || $siamHome): ?>
+      <?php foreach ([
+        ['key' => 'ahsan', 'items' => $ahsanHome, 'total' => count($ahsanCs)],
+        ['key' => 'siam', 'items' => $siamHome, 'total' => count($siamCs)],
+      ] as $group): ?>
+        <?php if ($group['items']): ?>
+          <div class="cs-specialist-group">
+            <?= render_cs_owner_banner($group['key'], $group['total']) ?>
+            <div class="grid">
+              <?php foreach ($group['items'] as $i => $cs): ?>
+                <?= render_cs_card($cs, 'hub', $i + 1) ?>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+      <?php endforeach; ?>
     <?php else: ?>
       <div class="empty-panel">
         <h3>Selected case studies are on the way.</h3>
@@ -145,6 +159,33 @@ page_top(
   <h2 id="blog-invite-heading">Insights beyond case studies.</h2>
   <p>Actionable articles on SEO, AEO, GEO, Meta Ads and digital growth.</p>
   <a class="btn btn-primary" href="/blog/">Read the Blog ↗</a>
+</section>
+
+<section class="home-contact-band" id="contact" aria-labelledby="home-contact-heading">
+  <div class="wrap home-contact-grid">
+    <div class="home-contact-intro">
+      <p class="eyebrow">Get in Touch</p>
+      <h2 id="home-contact-heading">Start a project or request an audit.</h2>
+      <p class="lead">Share your website URL, current search or paid-social goals, and timeline. We review your setup directly and reply with honest, practical next steps.</p>
+      <div class="home-contact-cards">
+        <div class="home-contact-card">
+          <strong><?= h($ahsan['name']) ?></strong>
+          <span><?= h($ahsan['expertise_line']) ?></span>
+          <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a>
+          <small>Dhaka, Bangladesh &middot; +880 1643-644550</small>
+        </div>
+        <div class="home-contact-card">
+          <strong><?= h($siam['name']) ?></strong>
+          <span><?= h($siam['expertise_line']) ?></span>
+          <a href="mailto:siam@siamsamin.com">siam@siamsamin.com</a>
+          <small>Satkhira, Bangladesh &middot; +880 1751-946662</small>
+        </div>
+      </div>
+    </div>
+    <div class="home-contact-form-card">
+      <?= contact_form_html($contactState, '/#contact') ?>
+    </div>
+  </div>
 </section>
 
 <?php page_end(true); ?>

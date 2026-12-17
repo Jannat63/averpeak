@@ -7,6 +7,9 @@ $slug = trim((string)($_GET['slug'] ?? ''));
 
 if ($slug === '') {
     $catSlug = trim((string)($_GET['category'] ?? ''));
+    $specParam = strtolower(trim((string)($_GET['specialist'] ?? '')));
+    $activeSpec = in_array($specParam, ['ahsan', 'siam'], true) ? $specParam : '';
+
     $cats = cs_categories(true);
     $activeCat = null;
     foreach ($cats as $c) {
@@ -15,15 +18,24 @@ if ($slug === '') {
             break;
         }
     }
-    $filtered = $catSlug !== '';
-    $items = array_values(array_filter($all, function ($cs) use ($catSlug, $activeCat) {
+    $filtered = ($catSlug !== '') || ($activeSpec !== '');
+    $items = array_values(array_filter($all, function ($cs) use ($catSlug, $activeCat, $activeSpec) {
+        if ($activeSpec !== '') {
+            $leadKey = ($cs['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+            if ($leadKey !== $activeSpec) return false;
+        }
         if ($catSlug === '') return true;
         if ($activeCat) return (int)$cs['category_id'] === (int)$activeCat['id'];
         return false;
     }));
 
+    $ahsanAll = array_values(array_filter($items, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') !== 'siam'; }));
+    $siamAll = array_values(array_filter($items, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') === 'siam'; }));
+    $totalAhsan = count(array_filter($all, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') !== 'siam'; }));
+    $totalSiam = count(array_filter($all, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') === 'siam'; }));
+
     $page = max(1, (int)($_GET['page'] ?? 1));
-    $perPage = 9;
+    $perPage = 12;
     $featured = null;
     $gridItems = $items;
     if (!$filtered && $page === 1 && $items) {
@@ -41,11 +53,15 @@ if ($slug === '') {
     }
     $shown = array_slice($gridItems, ($page - 1) * $perPage, $perPage);
 
-    $title = ($activeCat ? $activeCat['name'] . ' Case Studies' : 'Case Studies: SEO, AEO, GEO & Meta Ads')
+    $specAuthor = $activeSpec !== '' ? author($activeSpec) : null;
+    $title = ($specAuthor ? $specAuthor['name'] . ' — ' : '')
+        . ($activeCat ? $activeCat['name'] . ' Case Studies' : 'Case Studies: SEO, AEO, GEO & Meta Ads')
         . ($page > 1 ? " (page $page)" : '') . ' | Averpeak';
     $desc = $activeCat && $activeCat['description']
         ? $activeCat['description']
-        : 'Selected client projects and measurable growth work across SEO, Technical SEO, AEO, GEO, and Meta Ads by Ahsan Jannat and Siam.';
+        : ($specAuthor
+            ? 'Verified case studies led by ' . $specAuthor['name'] . ' (' . $specAuthor['expertise_line'] . ') at Averpeak.'
+            : 'Selected client projects and measurable growth work across SEO, Technical SEO, AEO, GEO, and Meta Ads by Ahsan Jannat and Siam Samin.');
     $canonical = SITE . '/case-studies/' . ($page > 1 && !$filtered ? "?page=$page" : '');
 
     $ldList = [];
@@ -67,27 +83,47 @@ if ($slug === '') {
         . '<meta property="og:image" content="' . h(SITE . '/assets/img/og-image.png') . '">'
         . '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 
+    $buildFilterUrl = function ($spec, $cat) {
+        $q = array_filter(['specialist' => $spec, 'category' => $cat]);
+        return '/case-studies/' . ($q ? '?' . http_build_query($q) : '');
+    };
+
     page_top($title, $desc, $canonical, $head, 'case-studies');
     echo '<div class="wrap" id="cs-hub-root">';
     echo '<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Case Studies</span></nav>';
-    echo '<h1>Case Studies</h1>';
-    echo '<p class="deck" style="color:var(--muted);margin:0 0 1.75rem">Measurable search and growth work across SEO, Technical SEO, AEO, GEO, and Meta Ads.</p>';
+    echo '<h1>' . ($specAuthor ? 'Case Studies by ' . h($specAuthor['name']) : 'Case Studies') . '</h1>';
+    echo '<p class="deck" style="color:var(--muted);margin:0 0 1.5rem">Measurable search and growth work clearly organized by specialist owner — Ahsan Jannat and Siam Samin.</p>';
 
+    /* Specialist Switcher */
+    echo '<div class="cs-specialist-tabs" role="navigation" aria-label="Filter by specialist">';
+    echo '<a class="pill" data-cs-filter href="' . h($buildFilterUrl('', $catSlug)) . '"' . ($activeSpec === '' ? ' aria-current="page"' : '') . '>All Specialists (' . count($all) . ')</a>';
+    echo '<a class="pill" data-cs-filter href="' . h($buildFilterUrl('ahsan', $catSlug)) . '"' . ($activeSpec === 'ahsan' ? ' aria-current="page"' : '') . '>Ahsan Jannat (' . $totalAhsan . ')</a>';
+    echo '<a class="pill" data-cs-filter href="' . h($buildFilterUrl('siam', $catSlug)) . '"' . ($activeSpec === 'siam' ? ' aria-current="page"' : '') . '>Siam Samin (' . $totalSiam . ')</a>';
+    echo '</div>';
+
+    /* Category Filters */
     echo '<div class="filters" role="navigation" aria-label="Case study categories">';
-    echo '<a class="pill" data-cs-filter href="/case-studies/"' . (!$filtered ? ' aria-current="page"' : '') . '>All</a>';
+    echo '<a class="pill" data-cs-filter href="' . h($buildFilterUrl($activeSpec, '')) . '"' . ($catSlug === '' ? ' aria-current="page"' : '') . '>All Topics</a>';
     foreach ($cats as $c) {
         $isCur = $activeCat && (int)$activeCat['id'] === (int)$c['id'];
-        echo '<a class="pill" data-cs-filter href="/case-studies/?category=' . h(urlencode($c['slug'])) . '"' . ($isCur ? ' aria-current="page"' : '') . '>' . h($c['name']) . '</a>';
+        echo '<a class="pill" data-cs-filter href="' . h($buildFilterUrl($activeSpec, $c['slug'])) . '"' . ($isCur ? ' aria-current="page"' : '') . '>' . h($c['name']) . '</a>';
     }
     echo '</div>';
 
     echo '<div id="cs-hub-results">';
+    if ($activeSpec !== '') {
+        echo render_cs_owner_banner($activeSpec, count($items));
+    }
+
     if ($featured) {
         $fMetrics = array_slice(cs_metrics($featured), 0, 2);
         $fImg = $featured['hero_image'] ?: $featured['card_image'];
         $fAlt = $featured['hero_image'] ? $featured['hero_image_alt'] : $featured['card_image_alt'];
         echo '<article class="cs-featured"><div>';
+        echo '<div class="cs-featured-badges">';
         if (!empty($featured['category_name'])) echo '<span class="pill">' . h($featured['category_name']) . '</span>';
+        echo render_cs_owner_chip($featured, true);
+        echo '</div>';
         echo '<h2><a href="/case-studies/' . h($featured['slug']) . '">' . h($featured['title']) . '</a></h2>';
         if (!empty($featured['summary'])) echo '<p>' . h($featured['summary']) . '</p>';
         if ($fMetrics) {
@@ -102,25 +138,51 @@ if ($slug === '') {
         echo '</article>';
     }
 
-    if ($shown) {
-        echo '<div class="grid">';
-        foreach ($shown as $cs) echo render_cs_card($cs, 'hub');
-        echo '</div>';
-    } elseif (!$featured) {
-        echo '<div class="empty-panel"><h2>' . ($filtered ? 'No case studies in this category yet' : 'Case studies are being documented') . '</h2>'
-            . '<p>' . ($filtered ? 'Try resetting the filter to explore all published projects.' : 'Verified project stories and outcomes will appear here once published.') . '</p>'
-            . ($filtered ? '<a class="btn btn-secondary" data-cs-filter href="/case-studies/">All Projects</a>' : '<a class="btn btn-secondary" href="/blog/">Explore the Blog</a>')
-            . '</div>';
-    }
+    if ($activeSpec === '' && $page === 1) {
+        /* Separate clearly labeled sections for each specialist owner */
+        $groups = [
+            ['key' => 'ahsan', 'items' => array_values(array_filter($gridItems, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') !== 'siam'; }))],
+            ['key' => 'siam', 'items' => array_values(array_filter($gridItems, function ($cs) { return ($cs['lead_specialist'] ?? 'ahsan') === 'siam'; }))],
+        ];
+        $hasAnyGroup = false;
+        foreach ($groups as $grp) {
+            if (!$grp['items']) continue;
+            $hasAnyGroup = true;
+            $totalOwnerCount = $grp['key'] === 'ahsan' ? count($ahsanAll) : count($siamAll);
+            echo '<section class="cs-specialist-group" aria-labelledby="cs-owner-' . h($grp['key']) . '">';
+            echo '<div class="section-head-row" style="margin-bottom:1rem"><h2 id="cs-owner-' . h($grp['key']) . '" class="eyebrow" style="margin:0">Case Studies by ' . h(author($grp['key'])['name']) . '</h2></div>';
+            echo render_cs_owner_banner($grp['key'], $totalOwnerCount);
+            echo '<div class="grid">';
+            foreach ($grp['items'] as $cs) echo render_cs_card($cs, 'hub');
+            echo '</div></section>';
+        }
+        if (!$hasAnyGroup && !$featured) {
+            echo '<div class="empty-panel"><h2>No case studies in this filter yet</h2>'
+                . '<p>Try resetting the filter to explore all published projects by Ahsan Jannat and Siam Samin.</p>'
+                . '<a class="btn btn-secondary" data-cs-filter href="/case-studies/">All Projects</a>'
+                . '</div>';
+        }
+    } else {
+        if ($shown) {
+            echo '<div class="grid">';
+            foreach ($shown as $cs) echo render_cs_card($cs, 'hub');
+            echo '</div>';
+        } elseif (!$featured) {
+            echo '<div class="empty-panel"><h2>' . ($filtered ? 'No case studies in this filter yet' : 'Case studies are being documented') . '</h2>'
+                . '<p>' . ($filtered ? 'Try resetting the filter to explore all published projects.' : 'Verified project stories and outcomes will appear here once published.') . '</p>'
+                . ($filtered ? '<a class="btn btn-secondary" data-cs-filter href="/case-studies/">All Projects</a>' : '<a class="btn btn-secondary" href="/blog/">Explore the Blog</a>')
+                . '</div>';
+        }
 
-    $link = function ($n) use ($catSlug) {
-        return '/case-studies/?' . h(http_build_query(array_filter(['category' => $catSlug, 'page' => $n])));
-    };
-    if ($page > 1 || $page * $perPage < count($gridItems)) {
-        echo '<div class="pager">'
-            . ($page > 1 ? '<a class="pill" data-cs-filter href="' . $link($page - 1) . '">Previous</a>' : '')
-            . ($page * $perPage < count($gridItems) ? '<a class="pill" data-cs-filter href="' . $link($page + 1) . '">Next</a>' : '')
-            . '</div>';
+        $link = function ($n) use ($catSlug, $activeSpec) {
+            return '/case-studies/?' . h(http_build_query(array_filter(['specialist' => $activeSpec, 'category' => $catSlug, 'page' => $n])));
+        };
+        if ($page > 1 || $page * $perPage < count($gridItems)) {
+            echo '<div class="pager">'
+                . ($page > 1 ? '<a class="pill" data-cs-filter href="' . $link($page - 1) . '">Previous</a>' : '')
+                . ($page * $perPage < count($gridItems) ? '<a class="pill" data-cs-filter href="' . $link($page + 1) . '">Next</a>' : '')
+                . '</div>';
+        }
     }
     echo '</div></div>';
 

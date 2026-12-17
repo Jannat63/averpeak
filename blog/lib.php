@@ -150,7 +150,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=5">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=6">
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
@@ -181,36 +181,77 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
 function page_end($show_privacy = false) {
     $ahsan = author('ahsan');
     $siam = author('siam');
-    echo '</main><footer class="foot"><div class="wrap"><div class="row">'
-        . '<strong>Averpeak</strong>'
-        . '<span>A shared portfolio by Ahsan Jannat and Siam.</span>'
-        . '<a href="/case-studies/">Case Studies</a>'
-        . '<a href="/blog/">Blog</a>'
-        . '<a href="/blog/feed.xml">RSS</a>'
-        . implode('', array_map(function ($n) { return '<a href="/' . h($n['slug']) . '">' . h($n['title']) . '</a>'; }, array_filter(nav_pages('in_footer'), function ($n) { return $n['slug'] !== 'privacy-policy'; })))
-        . '<a href="' . privacy_url() . '">Privacy</a>'
-        . '<div class="foot-people">';
-    if ($ahsan['linkedin']) echo '<a href="' . h($ahsan['linkedin']) . '" target="_blank" rel="noopener">Ahsan Jannat ↗</a>';
-    else echo '<a href="' . h($ahsan['page']) . '">Ahsan Jannat</a>';
-    if ($siam['linkedin']) echo '<a href="' . h($siam['linkedin']) . '" target="_blank" rel="noopener">Siam ↗</a>';
-    else echo '<a href="' . h($siam['page']) . '">Siam</a>';
+    $footerPages = array_filter(nav_pages('in_footer'), function ($n) {
+        return !in_array($n['slug'], ['about', 'services', 'faq', 'contact', 'privacy-policy', 'terms', 'editorial-policy'], true);
+    });
+    echo '</main><footer class="foot"><div class="wrap">';
+    echo '<div class="foot-grid">';
+
+    echo '<div class="foot-brand">'
+        . '<a class="logo" href="/">Averpeak</a>'
+        . '<p>Evidence-led SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), and Meta Ads portfolio by Ahsan Jannat and Siam Samin.</p>'
+        . '<a class="btn btn-secondary" href="/contact">Start a Project ↗</a>'
+        . '</div>';
+
+    echo '<div class="foot-col"><h3>Explore</h3><ul>'
+        . '<li><a href="/">Home</a></li>'
+        . '<li><a href="/case-studies/">Case Studies</a></li>'
+        . '<li><a href="/blog/">Blog</a></li>'
+        . '<li><a href="/about">About</a></li>'
+        . '<li><a href="/services">Services</a></li>'
+        . '<li><a href="/faq">FAQ</a></li>'
+        . '<li><a href="/contact">Contact</a></li>';
+    foreach ($footerPages as $n) {
+        echo '<li><a href="/' . h($n['slug']) . '">' . h($n['title']) . '</a></li>';
+    }
+    echo '</ul></div>';
+
+    echo '<div class="foot-col"><h3>Specialists</h3><div class="foot-specialists">';
+    foreach ([[$ahsan, 'ahsan'], [$siam, 'siam']] as [$sp, $key]) {
+        echo '<div class="foot-person">'
+            . '<strong><a href="' . h($sp['page']) . '">' . h($sp['name']) . '</a></strong>'
+            . '<span>' . h($sp['expertise_line']) . '</span>'
+            . '<div class="foot-person-links">'
+            . '<a href="/case-studies/?specialist=' . h($key) . '">Case Studies</a>'
+            . ($sp['url'] ? '<a href="' . h($sp['url']) . '" target="_blank" rel="noopener">Portfolio ↗</a>' : '')
+            . ($sp['linkedin'] ? '<a href="' . h($sp['linkedin']) . '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '')
+            . '</div></div>';
+    }
     echo '</div></div>';
+
+    echo '<div class="foot-col"><h3>Standards &amp; Feeds</h3><ul>'
+        . '<li><a href="/editorial-policy">Editorial Policy</a></li>'
+        . '<li><a href="' . privacy_url() . '">Privacy Policy</a></li>'
+        . '<li><a href="/terms">Terms &amp; Disclaimer</a></li>'
+        . '<li><a href="/blog/feed.xml">RSS Feed</a></li>'
+        . '<li><a href="/sitemap.xml">XML Sitemap</a></li>'
+        . '<li><a href="/llms.txt">llms.txt</a></li>'
+        . '</ul></div>';
+
+    echo '</div>';
+
     if ($show_privacy) {
         echo '<details class="policy" id="privacy"><summary>Privacy information</summary>'
             . '<p>This website does not use third-party advertising trackers. Search and filters run locally against site content, and the private admin sign-in uses one essential session cookie. Hosting servers may maintain standard access logs.</p>'
             . '</details>';
     }
-    echo '<p class="credit">Designed and developed by Ahsan Jannat'
-        . '<a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a>'
-        . '<a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a>'
-        . '</p></div></footer>'
+
+    echo '<div class="foot-bottom">'
+        . '<p class="foot-copy">&copy; ' . date('Y') . ' Averpeak &middot; Dhaka &amp; Satkhira, Bangladesh</p>'
+        . '<p class="credit">Designed and developed by <a class="credit-name" href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">Ahsan Jannat</a>'
+        . '<a class="credit-icon" href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a>'
+        . '<a class="credit-icon" href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a>'
+        . '</p></div>';
+
+    echo '</div></footer>'
         . '<script src="/assets/js/motion.js?v=1"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }
 
 function author($key) {
-    $who = $key === 'ahsan' ? 'ahsan' : 'siam';
+    $norm = strtolower(trim((string)$key));
+    $who = ($norm === 'ahsan' || $norm === 'ahsan jannat') ? 'ahsan' : 'siam';
     $pre = $who === 'ahsan' ? 'ahsan_' : 'author_';
     $defaults = $who === 'ahsan'
         ? ['name' => 'Ahsan Jannat', 'job' => 'SEO · AEO · GEO · Meta Ads', 'expertise_line' => 'SEO · AEO · GEO · Meta Ads', 'url' => 'https://ahsan-jannat.netlify.app/', 'linkedin' => 'https://www.linkedin.com/in/ahsan-jannat/']

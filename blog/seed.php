@@ -1050,12 +1050,18 @@ HTML
         ],
     ];
 
-    $chk = $db->prepare('SELECT id FROM posts WHERE slug=?');
+    $chk = $db->prepare('SELECT id, author FROM posts WHERE slug=?');
+    $updAuthor = $db->prepare("UPDATE posts SET author='ahsan' WHERE id=?");
     $ins = $db->prepare('INSERT INTO posts (title, slug, excerpt, body, seo_title, meta_description, keyword, category, tags, old_slugs, canonical, image, image_alt, author, noindex, featured, status, published_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 
     foreach ($posts as $p) {
         $chk->execute([$p['slug']]);
-        if ($chk->fetch()) continue;
+        if ($existing = $chk->fetch()) {
+            if (($existing['author'] ?? '') !== 'ahsan') {
+                $updAuthor->execute([$existing['id']]);
+            }
+            continue;
+        }
         $ins->execute([
             $p['title'],
             $p['slug'],

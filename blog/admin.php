@@ -30,7 +30,7 @@ if ($post && isset($_POST['login']) && $ready) {
 }
 if (empty($_SESSION['in'])) {
     $setup = $ready && !$hash;
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css"></head><body class="login"><main class="login-card"><a class="brand" href="/">averpeak</a><h1>' . ($setup ? 'Create your admin account' : 'Welcome back') . '</h1><p>' . ($setup ? 'This is done once.' : 'Sign in to manage your blog.') . '</p>';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/blog/admin.css?v=6"><script src="/assets/js/theme.js?v=1"></script><script src="/assets/js/motion.js?v=2" defer></script></head><body class="login"><div class="login-art"><strong>Averpeak</strong><h2>Strategies, experiments and <em>real growth.</em></h2><span>Content studio</span></div><main class="login-card"><h1>' . ($setup ? 'Create your account' : 'Welcome back') . '</h1><p>' . ($setup ? 'This is done once.' : 'Sign in to manage your website.') . '</p>';
     if ($msg) echo '<p class="alert" role="alert">' . h($msg) . '</p>';
     if (!$ready) echo '<p class="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
     else {
@@ -38,7 +38,7 @@ if (empty($_SESSION['in'])) {
         if ($setup && !$local) echo '<label>Setup key<input type="password" name="setup_key" required></label>';
         echo '<button class="btn" name="login">' . ($setup ? 'Create account' : 'Sign in') . '</button></form>';
     }
-    echo '<a href="/blog/">Back to the blog</a></main></body></html>'; exit;
+    echo '<a href="/">← Back to the website</a></main></body></html>'; exit;
 }
 if ($post && isset($_POST['password_change'])) {
     if (password_verify($_POST['current'], $hash) && strlen($_POST['new']) >= 10) { set_value('admin_hash', password_hash($_POST['new'], PASSWORD_DEFAULT)); $msg = 'Password changed.'; }
@@ -116,8 +116,9 @@ function table($rows, $token, $now) {
     }
     echo '</tbody></table></div>';
 }
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css?v=5"><script src="/assets/js/motion.js?v=1" defer></script></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
-foreach ($views as $k => $l) echo '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/blog/admin.css?v=6"><script src="/assets/js/theme.js?v=1"></script><script src="/assets/js/motion.js?v=2" defer></script></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
+$groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
+foreach ($views as $k => $l) echo (isset($groups[$k]) ? '<span class="group">' . $groups[$k] . '</span>' : '') . '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
 echo '</nav><a href="/case-studies/">View case studies ↗</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1><div class="head-actions">' . ($view === 'write-case-study' ? '' : '<a class="btn" href="/admin?view=write-case-study">New case study</a>') . ($view === 'write' ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</div></header>';
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
 $list = 'SELECT id,title,slug,status,published_at FROM posts';
@@ -208,14 +209,14 @@ const changed = () => { dirty = true; update(); };
 form.addEventListener('input', changed); form.addEventListener('submit', () => dirty = false);
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); form.querySelector('[name=save]').click(); } });
-if (window.tinymce) tinymce.init({
+if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme === 'dark' ? 'oxide-dark' : 'oxide',
   selector: '#body', height: 680, menubar: 'file edit view insert format tools table help', branding: false, promotion: false,
   plugins: 'advlist anchor autolink autosave charmap code codesample emoticons fullscreen help image insertdatetime link lists media nonbreaking preview quickbars searchreplace table visualblocks wordcount',
   toolbar: 'undo redo restoredraft | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr | link anchor image media table | statsrow stepslist | codesample emoticons charmap | removeformat | searchreplace visualblocks code preview fullscreen help',
   toolbar_mode: 'wrap',  block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Preformatted=pre',
   relative_urls: false, remove_script_host: true, convert_urls: false, image_caption: true, image_advtab: true, autosave_interval: '20s', autosave_retention: '1440m',
   autosave_prefix: 'post-' + f('id').value + '-',
-  content_style: '.stats-row{display:flex;gap:2rem;background:#f1f0e9;padding:1rem}.steps li{background:#f1f0e9;margin:.4rem 0;padding:.5rem}body{font:17px/1.75 system-ui,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}img{max-width:100%;height:auto}',
+  content_style: (document.documentElement.dataset.theme === 'dark' ? 'body{background:#1a1e1b;color:#eaede7}a{color:#6cc0ae}' : '') + '.stats-row{display:flex;gap:2rem;background:#f1f0e9;padding:1rem}.steps li{background:#f1f0e9;margin:.4rem 0;padding:.5rem}body{font:17px/1.75 system-ui,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}img{max-width:100%;height:auto}',
   images_upload_handler: async blob => {
     const data = new FormData(); data.append('csrf', f('csrf').value); data.append('inline', blob.blob(), blob.filename());
     const url = (await (await fetch('/admin', { method: 'POST', body: data })).json()).url;

@@ -138,7 +138,6 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <title><?= h($title) ?></title>
   <meta name="description" content="<?= h($desc) ?>">
   <meta name="theme-color" content="#f6f4ee">
-  <meta name="color-scheme" content="light">
   <link rel="canonical" href="<?= h($canonical) ?>">
   <meta property="og:site_name" content="Averpeak">
   <meta property="og:title" content="<?= h($title) ?>">
@@ -148,7 +147,8 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=4">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=5">
+  <script src="/assets/js/theme.js?v=1"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
@@ -202,7 +202,7 @@ function page_end($show_privacy = false) {
         . '<a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a>'
         . '<a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a>'
         . '</p></div></footer>'
-        . '<script src="/assets/js/motion.js?v=1"></script>'
+        . '<script src="/assets/js/motion.js?v=2"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }

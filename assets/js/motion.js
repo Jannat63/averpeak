@@ -8,7 +8,7 @@
         setTimeout(function () { el.classList.remove('will-reveal', 'is-in'); el.style.transitionDelay = ''; }, 800);
       });
     }, { rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll('.card,.cs-card,.person-card,.blog-invite,.cs-section,.author').forEach(function (el) {
+    document.querySelectorAll('.card,.cs-card,.person-card,.blog-invite,.cs-section,.author,.page .post>*,.contact>*,.layout .post>h2,.layout .post>figure').forEach(function (el) {
       if (el.getBoundingClientRect().top < innerHeight) return; // never hide what is already on screen
       el.style.transitionDelay = (Array.prototype.indexOf.call(el.parentNode.children, el) % 3) * 60 + 'ms';
       el.classList.add('will-reveal'); io.observe(el);

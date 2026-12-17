@@ -43,7 +43,7 @@ function render_pages_view($token) {
     echo <<<'JS'
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.6/tinymce.min.js" referrerpolicy="origin"></script>
 <script>
-if (window.tinymce) tinymce.init({ selector: '#pagebody', height: 520, menubar: false, branding: false, promotion: false, convert_urls: false, image_caption: true,
+if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme === 'dark' ? 'oxide-dark' : 'oxide', content_css: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default', selector: '#pagebody', height: 520, menubar: false, branding: false, promotion: false, convert_urls: false, image_caption: true,
   plugins: 'lists link image table code fullscreen autolink', toolbar: 'undo redo | blocks | bold italic | bullist numlist blockquote | link image table | code fullscreen',
   block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3',
   images_upload_handler: async blob => {

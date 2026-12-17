@@ -51,14 +51,14 @@ function store_image($key) {
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
 if ($post && isset($_POST['settings'])) {
-    foreach (['banner_title', 'banner_text', 'author_name', 'author_job', 'author_bio', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
-    foreach (['banner_image', 'author_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
+    foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
+    foreach (['author_photo', 'ahsan_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
 if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp)$~', $f) && is_file($f)) unlink($f); header('Location: /admin?view=media'); exit; }
 if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: /admin?view=posts'); exit; }
-$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'status', 'published_at'];
+$fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
 $p = $p ?: array_fill_keys($fields, '') + ['noindex' => 0, 'featured' => 0];
@@ -88,7 +88,7 @@ if ($post && isset($_POST['save'])) {
 function field($label, $name, $p, $extra = '') { echo "<label>$label<input name=\"$name\" value=\"" . h($p[$name]) . "\" $extra></label>"; }
 function area($label, $name, $p, $extra = '') { echo "<label>$label<textarea name=\"$name\" $extra>" . h($p[$name]) . '</textarea></label>'; }
 $now = date('Y-m-d H:i');
-$views = ['dashboard' => 'Dashboard', 'posts' => 'Posts', 'write' => 'Write', 'appearance' => 'Banner and author', 'media' => 'Media', 'security' => 'Security'];
+$views = ['dashboard' => 'Dashboard', 'posts' => 'Posts', 'write' => 'Write', 'appearance' => 'Authors', 'media' => 'Media', 'security' => 'Security'];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
 function state($r, $now) { return $r['status'] !== 'published' ? 'Draft' : ($r['published_at'] > $now ? 'Scheduled' : 'Published'); }
 function table($rows, $token, $now) {
@@ -126,7 +126,7 @@ if ($view === 'dashboard') {
     echo '<details><summary>Advanced</summary>';
     field('Focus keyword (your own note)', 'keyword', $p);
     field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
-    echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Feature on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
+    echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Author<select name="author"><option value="siam">Siam</option><option value="ahsan"' . ($p['author'] === 'ahsan' ? ' selected' : '') . '>Ahsan Jannat</option></select></label><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Show first on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
     echo '<label>Upload (under 2 MB)<input type="file" name="upload" accept="image/*"></label>';
     field('Or image path or URL', 'image', $p);
     field('Alt text', 'image_alt', $p);
@@ -166,18 +166,18 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 if (window.tinymce) tinymce.init({
   selector: '#body', height: 680, menubar: 'file edit view insert format tools table help', branding: false, promotion: false,
   plugins: 'advlist anchor autolink autosave charmap code codesample emoticons fullscreen help image insertdatetime link lists media nonbreaking preview quickbars searchreplace table visualblocks wordcount',
-  toolbar: 'undo redo restoredraft | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr | link anchor image media table | codesample emoticons charmap | removeformat | searchreplace visualblocks code preview fullscreen help',
-  toolbar_mode: 'wrap', block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Preformatted=pre',
+  toolbar: 'undo redo restoredraft | blocks | bold italic underline strikethrough | forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | blockquote hr | link anchor image media table | statsrow stepslist | codesample emoticons charmap | removeformat | searchreplace visualblocks code preview fullscreen help',
+  toolbar_mode: 'wrap',  block_formats: 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4; Preformatted=pre',
   relative_urls: false, remove_script_host: true, convert_urls: false, image_caption: true, image_advtab: true, autosave_interval: '20s', autosave_retention: '1440m',
   autosave_prefix: 'post-' + f('id').value + '-',
-  content_style: 'body{font:17px/1.75 system-ui,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}img{max-width:100%;height:auto}',
+  content_style: '.stats-row{display:flex;gap:2rem;background:#f1f0e9;padding:1rem}.steps li{background:#f1f0e9;margin:.4rem 0;padding:.5rem}body{font:17px/1.75 system-ui,sans-serif;max-width:720px;margin:1rem auto;padding:0 1rem}img{max-width:100%;height:auto}',
   images_upload_handler: async blob => {
     const data = new FormData(); data.append('csrf', f('csrf').value); data.append('inline', blob.blob(), blob.filename());
     const url = (await (await fetch('/admin', { method: 'POST', body: data })).json()).url;
     if (!url) throw 'Use a JPG, PNG or WebP under 2 MB.';
     return url;
   },
-  setup: ed => { ed.on('input change undo redo', changed); ed.on('init', update); }
+  setup: ed => { ed.ui.registry.addButton('statsrow', { text: 'Stats box', onAction: () => ed.insertContent('<div class="stats-row"><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div></div><p></p>') }); ed.ui.registry.addButton('stepslist', { text: 'Step cards', onAction: () => ed.insertContent('<ol class="steps"><li>First step</li><li>Second step</li></ol><p></p>') }); ed.on('input change undo redo', changed); ed.on('init', update); }
 });
 update();
 </script>
@@ -185,9 +185,9 @@ JS;
 } elseif ($view === 'appearance') {
     echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
-    $group('Blog banner', ['banner_title' => 'Banner title', 'banner_text' => 'Banner text']);
-    echo '<label>Banner image (1600×600)<input type="file" name="banner_image" accept="image/*"></label></section>';
-    $group('Author profile', ['author_name' => 'Name', 'author_job' => 'Job title', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
+    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line', 'ahsan_bio' => 'Short bio', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL']);
+    echo '<label>Photo<input type="file" name="ahsan_photo" accept="image/*"></label></section>';
+    $group('Siam', ['author_name' => 'Name', 'author_job' => 'Job title', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
     echo '<label>Photo<input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
     $group('Links and author SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
     echo '</section><button class="btn" name="settings">Save changes</button></form>';

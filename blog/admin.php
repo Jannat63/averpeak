@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/lib.php';
+require __DIR__ . '/admin-cs.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('X-Robots-Tag: noindex');
@@ -43,21 +44,20 @@ if ($post && isset($_POST['password_change'])) {
     else $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
 }
 function store_image($key) {
-    $f = $_FILES[$key]['tmp_name'] ?? '';
-    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    if (!$f || filesize($f) > 2000000 || !isset($types[$type = mime_content_type($f)])) return '';
-    $name = (make_slug(pathinfo($_FILES[$key]['name'], PATHINFO_FILENAME)) ?: 'image') . '-' . bin2hex(random_bytes(3)) . '.' . $types[$type];
-    return move_uploaded_file($f, __DIR__ . '/uploads/' . $name) ? '/blog/uploads/' . $name : '';
+    $err = '';
+    return store_media_upload($key, $err);
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
+handle_cs_admin_actions($msg, $post);
+if (isset($_GET['saved']) && !$msg) $msg = 'Case study saved.';
 if ($post && isset($_POST['settings'])) {
     foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
     foreach (['author_photo', 'ahsan_photo'] as $k) if ($u = store_image($k)) q('REPLACE INTO settings VALUES (?,?)', [$k, $u]);
     $msg = 'Settings saved. Images must be JPG, PNG or WebP under 2 MB.';
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
-if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp)$~', $f) && is_file($f)) unlink($f); header('Location: /admin?view=media'); exit; }
-if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); header('Location: /admin?view=posts'); exit; }
+if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp|avif)$~', $f) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, basename($f)); } header('Location: /admin?view=media'); exit; }
+if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
@@ -88,7 +88,17 @@ if ($post && isset($_POST['save'])) {
 function field($label, $name, $p, $extra = '') { echo "<label>$label<input name=\"$name\" value=\"" . h($p[$name]) . "\" $extra></label>"; }
 function area($label, $name, $p, $extra = '') { echo "<label>$label<textarea name=\"$name\" $extra>" . h($p[$name]) . '</textarea></label>'; }
 $now = date('Y-m-d H:i');
-$views = ['dashboard' => 'Dashboard', 'posts' => 'Posts', 'write' => 'Write', 'appearance' => 'Authors', 'media' => 'Media', 'security' => 'Security'];
+$views = [
+    'dashboard' => 'Dashboard',
+    'case-studies' => 'Case Studies',
+    'write-case-study' => 'New Case Study',
+    'cs-categories' => 'CS Categories',
+    'posts' => 'Blog Posts',
+    'write' => 'Write Post',
+    'appearance' => 'Authors',
+    'media' => 'Media',
+    'security' => 'Security',
+];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
 function state($r, $now) { return $r['status'] !== 'published' ? 'Draft' : ($r['published_at'] > $now ? 'Scheduled' : 'Published'); }
 function table($rows, $token, $now) {
@@ -102,14 +112,35 @@ function table($rows, $token, $now) {
 }
 echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/blog/admin.css?v=4"></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
 foreach ($views as $k => $l) echo '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
-echo '</nav><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : $views[$view]) . '</h1>' . ($view === 'write' && !$id ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</header>';
+echo '</nav><a href="/case-studies/">View case studies ↗</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1><div class="head-actions">' . ($view === 'write-case-study' ? '' : '<a class="btn" href="/admin?view=write-case-study">New case study</a>') . ($view === 'write' ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</div></header>';
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
 $list = 'SELECT id,title,slug,status,published_at FROM posts';
 if ($view === 'dashboard') {
     $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
+    $csCount = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM case_studies WHERE $w", $a)->fetchColumn(); };
     echo '<div class="stats">';
-    foreach (['Published' => $count("status='published' AND published_at<=?", [$now]), 'Scheduled' => $count("status='published' AND published_at>?", [$now]), 'Drafts' => $count("status='draft'")] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
-    echo '</div><section><h2>Recent posts</h2>'; table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now); echo '</section>';
+    foreach ([
+        'CS Published' => $csCount("status='published' AND published_at<=?", [$now]),
+        'CS Drafts' => $csCount("status='draft'"),
+        'Blog Published' => $count("status='published' AND published_at<=?", [$now]),
+        'Blog Scheduled' => $count("status='published' AND published_at>?", [$now]),
+        'Blog Drafts' => $count("status='draft'"),
+    ] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
+    echo '</div><section><h2>Recent Case Studies</h2>';
+    $recentCs = q("SELECT s.*, c.name AS category_name FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id ORDER BY s.id DESC LIMIT 5")->fetchAll();
+    if (!$recentCs) echo '<div class="none"><p>No case studies yet.</p><a class="btn" href="/admin?view=write-case-study">Create your first case study</a></div>';
+    else {
+        echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>';
+        foreach ($recentCs as $rc) { $cst = cs_state($rc, $now); echo '<tr><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '"><strong>' . h($rc['title']) . '</strong></a></td><td>' . h($rc['category_name'] ?: '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td>' . h(substr((string)$rc['updated_at'], 0, 10)) . '</td><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a></td></tr>'; }
+        echo '</tbody></table></div>';
+    }
+    echo '</section><section><h2>Recent Blog Posts</h2>'; table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now); echo '</section>';
+} elseif ($view === 'case-studies') {
+    render_cs_list_view($token, $now);
+} elseif ($view === 'write-case-study') {
+    render_cs_editor_view($token);
+} elseif ($view === 'cs-categories') {
+    render_cs_categories_view($token);
 } elseif ($view === 'posts') {
     $find = trim((string)($_GET['q'] ?? ''));
     echo '<section><form class="find" action="/admin"><input type="hidden" name="view" value="posts"><input type="search" name="q" value="' . h($find) . '" placeholder="Search by title" aria-label="Search by title"><button>Search</button></form>';
@@ -193,11 +224,14 @@ JS;
     echo '</section><button class="btn" name="settings">Save changes</button></form>';
 } elseif ($view === 'media') {
     echo '<section><div class="media">';
-    $files = glob(__DIR__ . '/uploads/*.{jpg,png,webp}', GLOB_BRACE) ?: [];
+    $files = glob(__DIR__ . '/uploads/*.{jpg,png,webp,avif}', GLOB_BRACE) ?: [];
     foreach ($files as $file) { $n = basename($file); $u = '/blog/uploads/' . $n;
-        echo '<figure><img src="' . h($u) . '" alt="" loading="lazy"><input readonly aria-label="Image path" value="' . h($u) . '" onclick="this.select()"><form method="post" action="/admin?view=media" onsubmit="return confirm(\'Delete this image? Posts using it will lose it.\')">' . $token . '<button class="danger" name="remove" value="' . h($n) . '">Delete</button></form></figure>';
+        $usedPosts = (int)q('SELECT COUNT(*) FROM posts WHERE image=? OR body LIKE ?', [$u, "%$u%"])->fetchColumn();
+        $usedCs = (int)q('SELECT COUNT(*) FROM case_studies WHERE hero_image=? OR card_image=? OR og_image=? OR content_blocks_json LIKE ?', [$u, $u, $u, "%$u%"])->fetchColumn();
+        $refs = $usedPosts + $usedCs;
+        echo '<figure><img src="' . h($u) . '" alt="" loading="lazy"><input readonly aria-label="Image path" value="' . h($u) . '" onclick="this.select()"><p class="media-note">' . ($refs ? "Used in $refs item(s)" : 'Not referenced') . '</p><form method="post" action="/admin?view=media" onsubmit="return confirm(\'' . ($refs ? "Warning: this image is referenced in $refs item(s). Delete anyway?" : 'Delete this image?') . '\')">' . $token . '<button class="danger" name="remove" value="' . h($n) . '">Delete</button></form></figure>';
     }
-    echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post.</p></div>') . '</section>';
+    echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post or case study.</p></div>') . '</section>';
 } else {
     echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
 }

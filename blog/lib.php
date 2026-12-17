@@ -3,6 +3,7 @@ const SITE = 'https://averpeak.com';
 date_default_timezone_set('Asia/Dhaka');
 
 function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/config.php') ? require __DIR__ . '/data/config.php' : []; return $c; }
+
 function db() {
     static $db;
     if ($db) return $db;
@@ -13,36 +14,76 @@ function db() {
         catch (PDOException $e) { http_response_code(503); exit('Database connection failed. Check blog/data/config.php.'); }
         $db->exec('CREATE TABLE IF NOT EXISTS posts (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255), slug VARCHAR(191) UNIQUE, excerpt TEXT, body MEDIUMTEXT, seo_title VARCHAR(255), meta_description TEXT, keyword VARCHAR(255), category VARCHAR(191), tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author VARCHAR(191), noindex TINYINT, featured TINYINT DEFAULT 0, status VARCHAR(20), published_at VARCHAR(16), updated_at VARCHAR(16)) DEFAULT CHARSET=utf8mb4');
         $db->exec('CREATE TABLE IF NOT EXISTS settings (k VARCHAR(64) PRIMARY KEY, v MEDIUMTEXT) DEFAULT CHARSET=utf8mb4');
-        return $db;
-    }
+        $db->exec('CREATE TABLE IF NOT EXISTS case_study_categories (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, slug VARCHAR(120) UNIQUE NOT NULL, description TEXT, display_order INT DEFAULT 0, is_active TINYINT DEFAULT 1) DEFAULT CHARSET=utf8mb4');
+        $db->exec('CREATE TABLE IF NOT EXISTS case_studies (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255) NOT NULL, slug VARCHAR(191) UNIQUE NOT NULL, summary TEXT, category_id INT NULL, lead_specialist VARCHAR(32) NOT NULL DEFAULT "ahsan", collaborators VARCHAR(255), industry VARCHAR(120), duration VARCHAR(120), project_date VARCHAR(120), services VARCHAR(255), hero_image TEXT, hero_image_alt VARCHAR(255), card_image TEXT, card_image_alt VARCHAR(255), metrics_json MEDIUMTEXT, challenge MEDIUMTEXT, objectives MEDIUMTEXT, strategy MEDIUMTEXT, implementation MEDIUMTEXT, results MEDIUMTEXT, takeaways MEDIUMTEXT, content_blocks_json MEDIUMTEXT, related_case_study_ids VARCHAR(255), related_post_ids VARCHAR(255), seo_title VARCHAR(255), meta_description TEXT, og_image TEXT, canonical_url TEXT, noindex TINYINT DEFAULT 0, is_featured TINYINT DEFAULT 0, is_homepage_featured TINYINT DEFAULT 0, display_order INT DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT "draft", old_slugs TEXT, published_at VARCHAR(16), updated_at VARCHAR(16), created_by VARCHAR(120), updated_by VARCHAR(120)) DEFAULT CHARSET=utf8mb4');
+        $db->exec('CREATE TABLE IF NOT EXISTS admin_audit_log (id INT AUTO_INCREMENT PRIMARY KEY, action VARCHAR(64) NOT NULL, entity_type VARCHAR(64) NOT NULL, entity_id INT NULL, detail TEXT, actor VARCHAR(120), created_at VARCHAR(19) NOT NULL) DEFAULT CHARSET=utf8mb4');
+    } else {
         $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, $opts);
         $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, category TEXT, tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
         $db->exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)");
         if (!in_array('featured', array_column($db->query('PRAGMA table_info(posts)')->fetchAll(), 'name'))) $db->exec('ALTER TABLE posts ADD COLUMN featured INTEGER DEFAULT 0');
+        $db->exec("CREATE TABLE IF NOT EXISTS case_study_categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, description TEXT, display_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1)");
+        $db->exec("CREATE TABLE IF NOT EXISTS case_studies (id INTEGER PRIMARY KEY, title TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, summary TEXT, category_id INTEGER, lead_specialist TEXT NOT NULL DEFAULT 'ahsan', collaborators TEXT, industry TEXT, duration TEXT, project_date TEXT, services TEXT, hero_image TEXT, hero_image_alt TEXT, card_image TEXT, card_image_alt TEXT, metrics_json TEXT, challenge TEXT, objectives TEXT, strategy TEXT, implementation TEXT, results TEXT, takeaways TEXT, content_blocks_json TEXT, related_case_study_ids TEXT, related_post_ids TEXT, seo_title TEXT, meta_description TEXT, og_image TEXT, canonical_url TEXT, noindex INTEGER DEFAULT 0, is_featured INTEGER DEFAULT 0, is_homepage_featured INTEGER DEFAULT 0, display_order INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'draft', old_slugs TEXT, published_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)");
+        $db->exec("CREATE TABLE IF NOT EXISTS admin_audit_log (id INTEGER PRIMARY KEY, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id INTEGER, detail TEXT, actor TEXT, created_at TEXT NOT NULL)");
+    }
+    seed_case_study_categories($db);
     return $db;
 }
+
+function seed_case_study_categories(PDO $db) {
+    if ((int)$db->query('SELECT COUNT(*) FROM case_study_categories')->fetchColumn() > 0) return;
+    $defaults = [
+        ['SEO', 'seo', 'Organic search strategy and full-funnel growth.', 1],
+        ['Technical SEO', 'technical-seo', 'Crawlability, indexing, site architecture and Core Web Vitals.', 2],
+        ['AEO', 'aeo', 'Answer Engine Optimization for featured snippets and AI answers.', 3],
+        ['GEO', 'geo', 'Generative Engine Optimization for AI search visibility and citations.', 4],
+        ['Meta Ads', 'meta-ads', 'Paid social acquisition, creative testing and conversion scaling.', 5],
+        ['Local SEO', 'local-seo', 'Local pack rankings, Google Business Profile and multi-location growth.', 6],
+        ['Content SEO', 'content-seo', 'Topical authority, editorial strategy and search-led content.', 7],
+    ];
+    $st = $db->prepare('INSERT INTO case_study_categories (name, slug, description, display_order, is_active) VALUES (?,?,?,?,1)');
+    foreach ($defaults as $row) $st->execute($row);
+}
+
 function q($sql, $args = []) { $s = db()->prepare($sql); $s->execute($args); return $s; }
 function h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function live() { return q("SELECT * FROM posts WHERE status='published' AND published_at<=? ORDER BY published_at DESC", [date('Y-m-d H:i')])->fetchAll(); }
 
 function cfg($k) {
-    $d = ['banner_title' => 'SEO & digital marketing insights', 'banner_text' => 'Practical guides to help your business get found.', 'author_name' => 'Siam Samin', 'author_job' => 'SEO Expert & Digital Marketing Consultant', 'author_url' => 'https://siamsamin.com/'];
+    $d = [
+        'banner_title' => 'SEO & digital marketing insights',
+        'banner_text' => 'Practical guides to help your business get found.',
+        'author_name' => 'Siam',
+        'author_job' => 'SEO · AEO · GEO',
+        'author_url' => 'https://siamsamin.com/',
+        'author_expertise' => 'SEO, AEO, GEO',
+    ];
     $v = q('SELECT v FROM settings WHERE k=?', [$k])->fetchColumn();
-    return $v === false ? ($d[$k] ?? '') : $v;
+    return $v === false || $v === '' ? ($d[$k] ?? '') : $v;
 }
-function absolute($u) { return strpos($u, '/') === 0 ? SITE . $u : $u; }
+
+function absolute($u) { return strpos((string)$u, '/') === 0 ? SITE . $u : (string)$u; }
+function safe_url($u) {
+    $u = trim((string)$u);
+    if ($u === '') return '';
+    if (preg_match('~^(https?://|/|#|mailto:)~i', $u)) return $u;
+    return '';
+}
 function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', trim(strip_tags((string)$text)), -1, PREG_SPLIT_NO_EMPTY)) / 200)); }
+
 function img($src, $alt, $extra = 'loading="lazy"') {
-    $size = preg_match('~^/blog/uploads/[\w.-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? getimagesize(__DIR__ . '/..' . $src) : false;
+    $src = safe_url($src);
+    if ($src === '') return '';
+    $size = preg_match('~^/blog/uploads/[\w.-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? @getimagesize(__DIR__ . '/..' . $src) : false;
     return '<img src="' . h($src) . '" alt="' . h($alt) . '" ' . ($size ? $size[3] . ' ' : '') . $extra . '>';
 }
+
 function make_slug($text) {
-    $words = preg_split('~[^a-z0-9]+~', strtolower(str_replace(["'", "’"], '', $text)), -1, PREG_SPLIT_NO_EMPTY);
+    $words = preg_split('~[^a-z0-9]+~', strtolower(str_replace(["'", "’"], '', (string)$text)), -1, PREG_SPLIT_NO_EMPTY);
     $words = array_diff($words, ['a', 'an', 'the', 'of', 'to', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'your', 'with']);
     return rtrim(substr(implode('-', $words), 0, 60), '-');
 }
 
-// Simple writing format: ## heading, ### subheading, "- " list, **bold**, [text](url), ![alt](url)
 function clean($html) {
     $allow = array_flip(explode(' ', 'p br h2 h3 h4 h5 h6 strong b em i u s sub sup a ul ol li blockquote pre code hr img figure figcaption table thead tbody tfoot tr th td caption colgroup col span div iframe video source'));
     $attrs = array_flip(explode(' ', 'href src alt title width height class style target rel colspan rowspan id controls allowfullscreen'));
@@ -51,18 +92,21 @@ function clean($html) {
     foreach (iterator_to_array($d->getElementsByTagName('*')) as $el) {
         $tag = $el->nodeName;
         if ($tag === 'html' || $tag === 'body' || $el->getAttribute('id') === 'root' || !$el->parentNode) continue;
-        if (in_array($tag, ['script', 'style', 'object', 'embed', 'form'])) { $el->parentNode->removeChild($el); continue; }
+        if (in_array($tag, ['script', 'style', 'object', 'embed', 'form'], true)) { $el->parentNode->removeChild($el); continue; }
         if (!isset($allow[$tag])) { while ($el->firstChild) $el->parentNode->insertBefore($el->firstChild, $el); $el->parentNode->removeChild($el); continue; }
         foreach (iterator_to_array($el->attributes) as $a) {
-            if (!isset($attrs[$a->name]) || (in_array($a->name, ['href', 'src']) && !preg_match('~^(https?://|/|#|mailto:|tel:)~i', trim($a->value)))) $el->removeAttribute($a->name);
+            if (!isset($attrs[$a->name]) || (in_array($a->name, ['href', 'src'], true) && !preg_match('~^(https?://|/|#|mailto:|tel:)~i', trim($a->value)))) $el->removeAttribute($a->name);
         }
-        if ($tag === 'iframe' && !preg_match('~^https://(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/)~', $el->getAttribute('src'))) $el->parentNode->removeChild($el);
+        if ($tag === 'iframe' && !preg_match('~^https://(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/|loom\.com/embed/)~', $el->getAttribute('src'))) $el->parentNode->removeChild($el);
         elseif ($tag === 'img') $el->setAttribute('loading', 'lazy');
         elseif ($tag === 'a' && $el->getAttribute('target') === '_blank') $el->setAttribute('rel', 'noopener');
     }
-    $out = ''; foreach ($d->getElementsByTagName('div')->item(0)->childNodes as $n) $out .= $d->saveHTML($n);
+    $out = '';
+    $root = $d->getElementsByTagName('div')->item(0);
+    if ($root) foreach ($root->childNodes as $n) $out .= $d->saveHTML($n);
     return $out;
 }
+
 function render($text) {
     if (preg_match('~^\s*<~', (string)$text)) return clean($text);
     $inline = function ($s) {
@@ -74,6 +118,7 @@ function render($text) {
     };
     $out = '';
     foreach (preg_split('~\n\s*\n~', trim(str_replace("\r", '', (string)$text))) as $b) {
+        if ($b === '') continue;
         if (preg_match('~^(##|###) (.+)$~', $b, $m)) { $n = strlen($m[1]); $out .= "<h$n>" . $inline($m[2]) . "</h$n>"; }
         elseif (strpos($b, '- ') === 0) { $out .= '<ul>'; foreach (explode("\n", $b) as $l) $out .= '<li>' . $inline(preg_replace('~^- ~', '', $l)) . '</li>'; $out .= '</ul>'; }
         else $out .= '<p>' . nl2br($inline($b)) . '</p>';
@@ -81,18 +126,400 @@ function render($text) {
     return $out;
 }
 
-function page_top($title, $desc, $canonical, $head = '') { ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= h($title) ?></title><meta name="description" content="<?= h($desc) ?>"><link rel="canonical" href="<?= h($canonical) ?>">
-<meta property="og:title" content="<?= h($title) ?>"><meta property="og:description" content="<?= h($desc) ?>"><meta property="og:url" content="<?= h($canonical) ?>">
-<link rel="icon" href="/assets/img/favicon.svg"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400&display=swap"><link rel="stylesheet" href="/assets/css/ds.css?v=1"><link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml"></head>
-<body><header class="wrap top"><a class="logo" href="/">Averpeak</a><nav aria-label="Main"><a href="/blog/">Blog</a><details class="menu"><summary aria-label="Menu">≡</summary><div><a href="/">Home</a><a href="/blog/author?who=ahsan">Ahsan Jannat</a><a href="/blog/author">Siam</a><a href="/#privacy">Privacy</a></div></details></nav></header><main>
+function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><?= h($title) ?></title>
+  <meta name="description" content="<?= h($desc) ?>">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="<?= h($canonical) ?>">
+  <meta property="og:site_name" content="Averpeak">
+  <meta property="og:title" content="<?= h($title) ?>">
+  <meta property="og:description" content="<?= h($desc) ?>">
+  <meta property="og:url" content="<?= h($canonical) ?>">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=2">
+  <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
+  <?= $head ?>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap top">
+    <a class="logo" href="/">Averpeak</a>
+    <nav aria-label="Main">
+      <a href="/case-studies/"<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>Case Studies</a>
+      <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
+      <details class="menu">
+        <summary aria-label="Menu">≡</summary>
+        <div>
+          <a href="/">Home</a>
+          <a href="/case-studies/">Case Studies</a>
+          <a href="/blog/">Blog</a>
+          <a href="/blog/author?who=ahsan">Ahsan Jannat</a>
+          <a href="/blog/author">Siam</a>
+          <a href="/#privacy">Privacy</a>
+        </div>
+      </details>
+    </nav>
+  </header>
+  <main id="main">
 <?php }
-function page_end() { echo '</main><footer class="foot"><div class="wrap"><div class="row"><strong>Averpeak</strong><span>A shared portfolio by Ahsan Jannat and Siam.</span><a href="/blog/">Blog</a><a href="/blog/feed.xml">RSS</a><a href="/#privacy">Privacy</a></div><p class="credit">Designed and developed by Ahsan Jannat<a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a><a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a></p></div></footer></body></html>'; }
+
+function page_end($show_privacy = false) {
+    $ahsan = author('ahsan');
+    $siam = author('siam');
+    echo '</main><footer class="foot"><div class="wrap"><div class="row">'
+        . '<strong>Averpeak</strong>'
+        . '<span>A shared portfolio by Ahsan Jannat and Siam.</span>'
+        . '<a href="/case-studies/">Case Studies</a>'
+        . '<a href="/blog/">Blog</a>'
+        . '<a href="/blog/feed.xml">RSS</a>'
+        . '<a href="/#privacy">Privacy</a>'
+        . '<div class="foot-people">';
+    if ($ahsan['linkedin']) echo '<a href="' . h($ahsan['linkedin']) . '" target="_blank" rel="noopener">Ahsan Jannat ↗</a>';
+    else echo '<a href="' . h($ahsan['page']) . '">Ahsan Jannat</a>';
+    if ($siam['linkedin']) echo '<a href="' . h($siam['linkedin']) . '" target="_blank" rel="noopener">Siam ↗</a>';
+    else echo '<a href="' . h($siam['page']) . '">Siam</a>';
+    echo '</div></div>';
+    if ($show_privacy) {
+        echo '<details class="policy" id="privacy"><summary>Privacy information</summary>'
+            . '<p>This website does not use third-party advertising trackers. Search and filters run locally against site content, and the private admin sign-in uses one essential session cookie. Hosting servers may maintain standard access logs.</p>'
+            . '</details>';
+    }
+    echo '<p class="credit">Designed and developed by Ahsan Jannat'
+        . '<a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.3 2.3 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg></a>'
+        . '<a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></a>'
+        . '</p></div></footer>'
+        . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
+        . '</body></html>';
+}
+
 function author($key) {
-    $who = $key === 'ahsan' ? 'ahsan' : 'siam'; $pre = $who === 'ahsan' ? 'ahsan_' : 'author_';
-    $d = $who === 'ahsan' ? ['name' => 'Ahsan Jannat', 'job' => 'SEO · AEO · GEO · Meta Ads', 'url' => 'https://ahsan-jannat.netlify.app/', 'linkedin' => 'https://www.linkedin.com/in/ahsan-jannat/'] : [];
-    $a = []; foreach (['name', 'job', 'bio', 'url', 'linkedin', 'photo'] as $k) $a[$k] = cfg($pre . $k) ?: ($d[$k] ?? '');
+    $who = $key === 'ahsan' ? 'ahsan' : 'siam';
+    $pre = $who === 'ahsan' ? 'ahsan_' : 'author_';
+    $defaults = $who === 'ahsan'
+        ? ['name' => 'Ahsan Jannat', 'job' => 'SEO · AEO · GEO · Meta Ads', 'expertise_line' => 'SEO · AEO · GEO · Meta Ads', 'url' => 'https://ahsan-jannat.netlify.app/', 'linkedin' => 'https://www.linkedin.com/in/ahsan-jannat/']
+        : ['name' => 'Siam', 'job' => 'SEO · AEO · GEO', 'expertise_line' => 'SEO · AEO · GEO', 'url' => 'https://siamsamin.com/', 'linkedin' => ''];
+    $a = [];
+    foreach (['name', 'job', 'bio', 'url', 'linkedin', 'photo'] as $k) {
+        $v = cfg($pre . $k);
+        $a[$k] = $v !== '' ? $v : ($defaults[$k] ?? '');
+    }
+    $a['key'] = $who;
+    $a['expertise_line'] = $defaults['expertise_line'];
     $a['page'] = '/blog/author' . ($who === 'ahsan' ? '?who=ahsan' : '');
     return $a;
+}
+
+/* ---------- Case Study Helpers ---------- */
+
+function cs_categories($only_published = false) {
+    if ($only_published) {
+        return q("SELECT DISTINCT c.* FROM case_study_categories c INNER JOIN case_studies s ON s.category_id=c.id WHERE c.is_active=1 AND s.status='published' AND s.published_at<=? ORDER BY c.display_order ASC, c.name ASC", [date('Y-m-d H:i')])->fetchAll();
+    }
+    return q("SELECT * FROM case_study_categories WHERE is_active=1 ORDER BY display_order ASC, name ASC")->fetchAll();
+}
+
+function cs_category_map() {
+    $map = [];
+    foreach (q("SELECT * FROM case_study_categories ORDER BY display_order ASC, name ASC")->fetchAll() as $c) $map[(int)$c['id']] = $c;
+    return $map;
+}
+
+function live_case_studies() {
+    return q("SELECT s.*, c.name AS category_name, c.slug AS category_slug FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id WHERE s.status='published' AND s.published_at<=? ORDER BY s.is_featured DESC, s.display_order ASC, s.published_at DESC", [date('Y-m-d H:i')])->fetchAll();
+}
+
+function cs_metrics($cs) {
+    $raw = json_decode((string)($cs['metrics_json'] ?? ''), true);
+    if (!is_array($raw)) return [];
+    $out = [];
+    foreach ($raw as $m) {
+        if (!is_array($m)) continue;
+        $label = trim((string)($m['label'] ?? ''));
+        $value = trim((string)($m['value'] ?? ''));
+        if ($label === '' || $value === '') continue;
+        $out[] = [
+            'label' => $label,
+            'value' => $value,
+            'context' => trim((string)($m['context'] ?? '')),
+            'period' => trim((string)($m['period'] ?? '')),
+            'source' => trim((string)($m['source'] ?? '')),
+            'show_on_card' => !empty($m['show_on_card']),
+        ];
+    }
+    return $out;
+}
+
+function cs_blocks($cs) {
+    $raw = json_decode((string)($cs['content_blocks_json'] ?? ''), true);
+    if (!is_array($raw)) return [];
+    $allowed = ['rich_text', 'image', 'gallery', 'metrics', 'chart', 'quote', 'comparison', 'table', 'video_embed', 'list'];
+    $out = [];
+    foreach ($raw as $i => $b) {
+        if (!is_array($b)) continue;
+        $type = (string)($b['type'] ?? '');
+        if (!in_array($type, $allowed, true)) continue;
+        $payload = is_array($b['payload'] ?? null) ? $b['payload'] : [];
+        $out[] = [
+            'id' => preg_replace('~[^a-zA-Z0-9_-]~', '', (string)($b['id'] ?? ('blk_' . $i))),
+            'type' => $type,
+            'payload' => $payload,
+        ];
+    }
+    return $out;
+}
+
+function approved_embed_url($url) {
+    $url = trim((string)$url);
+    if (preg_match('~^https://(www\.)?youtube\.com/watch\?v=([a-zA-Z0-9_-]{6,})~', $url, $m)) {
+        return 'https://www.youtube-nocookie.com/embed/' . $m[2];
+    }
+    if (preg_match('~^https://youtu\.be/([a-zA-Z0-9_-]{6,})~', $url, $m)) {
+        return 'https://www.youtube-nocookie.com/embed/' . $m[1];
+    }
+    if (preg_match('~^https://vimeo\.com/(\d+)~', $url, $m)) {
+        return 'https://player.vimeo.com/video/' . $m[1];
+    }
+    if (preg_match('~^https://(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/video/|loom\.com/embed/)[a-zA-Z0-9_/?=&%-]+$~', $url)) {
+        return $url;
+    }
+    return '';
+}
+
+function render_cs_blocks(array $blocks) {
+    $html = '';
+    foreach ($blocks as $b) {
+        $p = $b['payload'];
+        switch ($b['type']) {
+            case 'rich_text':
+                $content = (string)($p['content'] ?? $p['html'] ?? '');
+                if (trim(strip_tags($content)) !== '') {
+                    $html .= '<div class="cs-block-richtext">' . render($content) . '</div>';
+                }
+                break;
+
+            case 'image':
+                $src = safe_url($p['src'] ?? '');
+                if ($src !== '') {
+                    $alt = (string)($p['alt'] ?? '');
+                    $cap = trim((string)($p['caption'] ?? ''));
+                    $credit = trim((string)($p['credit'] ?? ''));
+                    $html .= '<figure class="cs-block-figure">' . img($src, $alt);
+                    if ($cap !== '' || $credit !== '') {
+                        $html .= '<figcaption>' . h($cap) . ($cap && $credit ? ' — ' : '') . ($credit ? h($credit) : '') . '</figcaption>';
+                    }
+                    $html .= '</figure>';
+                }
+                break;
+
+            case 'gallery':
+                $items = is_array($p['items'] ?? null) ? $p['items'] : [];
+                $figs = '';
+                foreach ($items as $it) {
+                    if (!is_array($it)) continue;
+                    $src = safe_url($it['src'] ?? '');
+                    if ($src === '') continue;
+                    $cap = trim((string)($it['caption'] ?? ''));
+                    $figs .= '<figure>' . img($src, (string)($it['alt'] ?? '')) . ($cap !== '' ? '<figcaption>' . h($cap) . '</figcaption>' : '') . '</figure>';
+                }
+                if ($figs !== '') $html .= '<div class="cs-block-gallery">' . $figs . '</div>';
+                break;
+
+            case 'metrics':
+                $items = is_array($p['items'] ?? null) ? $p['items'] : [];
+                $cells = '';
+                foreach ($items as $m) {
+                    if (!is_array($m)) continue;
+                    $lbl = trim((string)($m['label'] ?? ''));
+                    $val = trim((string)($m['value'] ?? ''));
+                    if ($lbl === '' || $val === '') continue;
+                    $ctx = trim((string)($m['context'] ?? ''));
+                    $per = trim((string)($m['period'] ?? ''));
+                    $srcNote = trim((string)($m['source'] ?? ''));
+                    $cells .= '<div class="metric-item"><strong>' . h($val) . '</strong><span>' . h($lbl) . '</span>'
+                        . ($ctx || $per ? '<small>' . h(trim("$ctx" . ($ctx && $per ? ' · ' : '') . "$per")) . '</small>' : '')
+                        . ($srcNote ? '<small>' . h($srcNote) . '</small>' : '') . '</div>';
+                }
+                if ($cells !== '') $html .= '<div class="cs-results-panel"><div class="cs-metrics">' . $cells . '</div></div>';
+                break;
+
+            case 'chart':
+                $title = trim((string)($p['title'] ?? ''));
+                $series = is_array($p['series'] ?? null) ? $p['series'] : [];
+                $source = trim((string)($p['source'] ?? ''));
+                $summary = trim((string)($p['summary'] ?? ''));
+                $max = 0.0;
+                $rows = [];
+                foreach ($series as $row) {
+                    if (!is_array($row)) continue;
+                    $lbl = trim((string)($row['label'] ?? ''));
+                    $valNum = is_numeric($row['numeric'] ?? null) ? (float)$row['numeric'] : (float)preg_replace('~[^0-9.-]~', '', (string)($row['value'] ?? '0'));
+                    $display = trim((string)($row['value'] ?? (string)$valNum));
+                    if ($lbl === '' || $display === '') continue;
+                    if ($valNum > $max) $max = $valNum;
+                    $rows[] = [$lbl, $valNum, $display];
+                }
+                if ($rows) {
+                    $html .= '<figure class="cs-chart-card" aria-label="' . h($title ?: 'Data chart') . '">';
+                    if ($title !== '') $html .= '<strong>' . h($title) . '</strong>';
+                    $html .= '<div class="cs-chart-bars">';
+                    foreach ($rows as [$lbl, $num, $disp]) {
+                        $pct = $max > 0 ? max(4, min(100, (int)round(($num / $max) * 100))) : 50;
+                        $html .= '<div class="cs-chart-row"><span>' . h($lbl) . '</span><div class="cs-chart-track"><div class="cs-chart-fill" style="width:' . $pct . '%"></div></div><strong>' . h($disp) . '</strong></div>';
+                    }
+                    $html .= '</div>';
+                    if ($summary !== '' || $source !== '') {
+                        $html .= '<figcaption style="margin-top:.85rem;font-size:.85rem;color:var(--muted)">' . h($summary) . ($summary && $source ? ' · ' : '') . ($source ? 'Source: ' . h($source) : '') . '</figcaption>';
+                    }
+                    $html .= '</figure>';
+                }
+                break;
+
+            case 'quote':
+                $txt = trim((string)($p['text'] ?? ''));
+                if ($txt !== '') {
+                    $attr = trim((string)($p['attribution'] ?? ''));
+                    $html .= '<div class="cs-callout"><blockquote>' . h($txt) . '</blockquote>' . ($attr !== '' ? '<cite>— ' . h($attr) . '</cite>' : '') . '</div>';
+                }
+                break;
+
+            case 'comparison':
+                $bl = trim((string)($p['before_label'] ?? 'Before'));
+                $bv = trim((string)($p['before_value'] ?? ''));
+                $al = trim((string)($p['after_label'] ?? 'After'));
+                $av = trim((string)($p['after_value'] ?? ''));
+                $exp = trim((string)($p['explanation'] ?? ''));
+                if ($bv !== '' || $av !== '') {
+                    $html .= '<div><div class="cs-comparison">'
+                        . '<div class="cs-comp-col"><span class="eyebrow">' . h($bl) . '</span><strong>' . h($bv) . '</strong></div>'
+                        . '<div class="cs-comp-col is-after"><span class="eyebrow">' . h($al) . '</span><strong>' . h($av) . '</strong></div>'
+                        . '</div>' . ($exp !== '' ? '<p style="margin-top:.6rem;color:var(--muted);font-size:.92rem">' . h($exp) . '</p>' : '') . '</div>';
+                }
+                break;
+
+            case 'table':
+                $headers = is_array($p['headers'] ?? null) ? $p['headers'] : [];
+                $rows = is_array($p['rows'] ?? null) ? $p['rows'] : [];
+                $cap = trim((string)($p['caption'] ?? ''));
+                if ($headers || $rows) {
+                    $html .= '<div class="cs-table-wrap"><table>';
+                    if ($cap !== '') $html .= '<caption>' . h($cap) . '</caption>';
+                    if ($headers) {
+                        $html .= '<thead><tr>';
+                        foreach ($headers as $th) $html .= '<th scope="col">' . h((string)$th) . '</th>';
+                        $html .= '</tr></thead>';
+                    }
+                    if ($rows) {
+                        $html .= '<tbody>';
+                        foreach ($rows as $row) {
+                            if (!is_array($row)) continue;
+                            $html .= '<tr>';
+                            foreach ($row as $td) $html .= '<td>' . h((string)$td) . '</td>';
+                            $html .= '</tr>';
+                        }
+                        $html .= '</tbody>';
+                    }
+                    $html .= '</table></div>';
+                }
+                break;
+
+            case 'video_embed':
+                $embed = approved_embed_url($p['url'] ?? '');
+                if ($embed !== '') {
+                    $cap = trim((string)($p['caption'] ?? ''));
+                    $html .= '<figure class="cs-block-figure cs-video"><iframe src="' . h($embed) . '" title="' . h($cap ?: 'Embedded case study video') . '" loading="lazy" allowfullscreen></iframe>'
+                        . ($cap !== '' ? '<figcaption>' . h($cap) . '</figcaption>' : '') . '</figure>';
+                }
+                break;
+
+            case 'list':
+                $items = is_array($p['items'] ?? null) ? $p['items'] : [];
+                $ordered = !empty($p['ordered']);
+                $cleanItems = array_values(array_filter(array_map(function ($v) { return trim((string)$v); }, $items), function ($v) { return $v !== ''; }));
+                if ($cleanItems) {
+                    $tag = $ordered ? 'ol' : 'ul';
+                    $html .= "<$tag>";
+                    foreach ($cleanItems as $li) $html .= '<li>' . h($li) . '</li>';
+                    $html .= "</$tag>";
+                }
+                break;
+        }
+    }
+    return $html;
+}
+
+function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
+    $metrics = cs_metrics($cs);
+    $cardMetric = null;
+    foreach ($metrics as $m) {
+        if ($m['show_on_card']) { $cardMetric = $m; break; }
+    }
+    if (!$cardMetric && $metrics) $cardMetric = $metrics[0];
+    $imgSrc = $cs['card_image'] ?: $cs['hero_image'];
+    $imgAlt = $cs['card_image'] ? $cs['card_image_alt'] : $cs['hero_image_alt'];
+    $catName = $cs['category_name'] ?? '';
+    $cls = 'cs-card';
+    if ($variant === 'lead') $cls .= ' cs-card--lead';
+    elseif ($variant === 'compact') $cls .= ' cs-card--compact';
+
+    $out = '<article class="' . $cls . '">';
+    $out .= '<div class="cs-card-top">';
+    $out .= ($indexNum !== null ? '<span>' . sprintf('%02d', $indexNum) . '</span>' : '<span>' . h($catName ?: 'Case Study') . '</span>');
+    if ($catName && $indexNum !== null) $out .= '<span class="pill">' . h($catName) . '</span>';
+    $out .= '</div>';
+    $out .= '<h3><a href="/case-studies/' . h($cs['slug']) . '">' . h($cs['title']) . '</a></h3>';
+    if (!empty($cs['summary'])) $out .= '<p class="cs-card-summary">' . h($cs['summary']) . '</p>';
+    if ($imgSrc && ($variant === 'lead' || $variant === 'hub')) {
+        $out .= '<figure>' . img($imgSrc, (string)$imgAlt) . '</figure>';
+    }
+    $out .= '<div class="cs-card-metric"><div>';
+    if ($cardMetric) {
+        $out .= '<strong>' . h($cardMetric['value']) . '</strong><span>' . h($cardMetric['label'] . ($cardMetric['context'] ? ' · ' . $cardMetric['context'] : '')) . '</span>';
+    } else {
+        $lead = author($cs['lead_specialist'] ?? 'ahsan');
+        $out .= '<span>Lead: ' . h($lead['name']) . '</span>';
+    }
+    $out .= '</div><span class="cs-arrow" aria-hidden="true">→</span></div>';
+    $out .= '</article>';
+    return $out;
+}
+
+function store_media_upload($key, &$err = '') {
+    if (empty($_FILES[$key]['tmp_name'])) return '';
+    $f = $_FILES[$key]['tmp_name'];
+    $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/avif' => 'avif'];
+    $size = @filesize($f);
+    $mime = @mime_content_type($f);
+    if (!$size || $size > 4000000 || !isset($types[$mime])) {
+        $err = 'Image skipped: use JPG, PNG, WebP or AVIF under 4 MB.';
+        return '';
+    }
+    $name = (make_slug(pathinfo($_FILES[$key]['name'], PATHINFO_FILENAME)) ?: 'image') . '-' . bin2hex(random_bytes(3)) . '.' . $types[$mime];
+    if (move_uploaded_file($f, __DIR__ . '/uploads/' . $name)) return '/blog/uploads/' . $name;
+    $err = 'Could not save uploaded image.';
+    return '';
+}
+
+function audit_log($action, $entity_type, $entity_id = null, $detail = '') {
+    $actor = cfg('admin_email') ?: 'admin';
+    try {
+        q('INSERT INTO admin_audit_log (action, entity_type, entity_id, detail, actor, created_at) VALUES (?,?,?,?,?,?)', [
+            substr((string)$action, 0, 64),
+            substr((string)$entity_type, 0, 64),
+            $entity_id ? (int)$entity_id : null,
+            (string)$detail,
+            substr((string)$actor, 0, 120),
+            date('Y-m-d H:i:s'),
+        ]);
+    } catch (Throwable $e) {
+        // Non-fatal so admin flows never fail if log write encounters an issue.
+    }
 }

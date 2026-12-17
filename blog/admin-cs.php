@@ -166,6 +166,7 @@ function handle_cs_admin_actions(&$msg, $post) {
             $pub = $cur && $cur['published_at'] ? $cur['published_at'] : date('Y-m-d H:i');
             q('UPDATE case_studies SET status=?, published_at=?, updated_at=? WHERE id=?', [$target, $pub, date('Y-m-d H:i'), $id]);
             audit_log('status_' . $target, 'case_study', $id, $cur['title'] ?? '');
+            discovery_sync_static();
             $msg = 'Case study status updated to ' . ucfirst($target) . '.';
         }
     }
@@ -199,6 +200,7 @@ function handle_cs_admin_actions(&$msg, $post) {
             $row = q('SELECT title, slug FROM case_studies WHERE id=?', [$id])->fetch();
             q('DELETE FROM case_studies WHERE id=?', [$id]);
             audit_log('delete', 'case_study', $id, ($row['title'] ?? '') . ' (' . ($row['slug'] ?? '') . ')');
+            discovery_sync_static();
             header('Location: /admin?view=case-studies');
             exit;
         }
@@ -302,6 +304,7 @@ function handle_cs_admin_actions(&$msg, $post) {
             audit_log('create', 'case_study', $id, "$title ($status)");
         }
         $_SESSION['flash'] = trim($msg . ' Case study saved.');
+        discovery_sync_static();
         header('Location: /admin?view=write-case-study&id=' . $id . '&saved=1');
         exit;
     }

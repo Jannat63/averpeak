@@ -16,7 +16,7 @@ function handle_page_actions(&$msg, $post) {
     }
     if (!$post) return;
     if (isset($_POST['delete_msg'])) { q('DELETE FROM messages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'message', (int)$_POST['id']); $msg = 'Message deleted.'; }
-    if (isset($_POST['delete_page'])) { q('DELETE FROM pages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'page', (int)$_POST['id']); header('Location: /admin?view=pages'); exit; }
+    if (isset($_POST['delete_page'])) { q('DELETE FROM pages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'page', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=pages'); exit; }
     if (!isset($_POST['save_page'])) return;
     $v = []; foreach (['title', 'slug', 'intro', 'body', 'seo_title', 'meta_description', 'status'] as $k) $v[$k] = trim((string)($_POST[$k] ?? ''));
     $id = (int)($_POST['id'] ?? 0);
@@ -30,6 +30,7 @@ function handle_page_actions(&$msg, $post) {
     if ($id) q('UPDATE pages SET ' . implode('=?,', array_keys($v)) . '=? WHERE id=?', array_merge(array_values($v), [$id]));
     else { q('INSERT INTO pages (' . implode(',', array_keys($v)) . ') VALUES (' . implode(',', array_fill(0, count($v), '?')) . ')', array_values($v)); $id = (int)db()->lastInsertId(); }
     audit_log('save', 'page', $id, $v['title']);
+    discovery_sync_static();
     header('Location: /admin?view=pages&id=' . $id . '&done=1'); exit;
 }
 function render_pages_view($token) {

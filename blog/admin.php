@@ -71,11 +71,12 @@ if ($post && isset($_POST['settings'])) {
         elseif ($oneErr) $imgErr .= $oneErr . ' ';
     }
     audit_log('update', 'settings', null, 'Author profiles updated');
+    discovery_sync_static();
     $msg = trim($imgErr . 'Settings saved.');
 }
 if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
 if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp|avif)$~', $f) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, basename($f)); } header('Location: /admin?view=media'); exit; }
-if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); header('Location: /admin?view=posts'); exit; }
+if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;
@@ -111,6 +112,7 @@ if ($post && isset($_POST['save'])) {
             audit_log('create', 'post', $id, $p['title']);
         }
         $_SESSION['flash'] = trim($msg . ' Post saved.');
+        discovery_sync_static();
         header('Location: /admin?view=write&id=' . $id . '&post_saved=1');
         exit;
     } catch (PDOException $e) { $msg = 'Not saved: that URL slug is already used.'; }

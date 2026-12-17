@@ -5,6 +5,7 @@ $u = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 $notFound = function () { http_response_code(404); readfile(__DIR__ . '/404.html'); return true; };
 if (preg_match('~^/blog/data|/\.|\\\\~i', $u)) return $notFound();
 if ($u === '/sitemap.xml') { require __DIR__ . '/sitemap.php'; return true; }
+if ($u === '/llms.txt') { require __DIR__ . '/llms.php'; return true; }
 if ($u === '/case-studies') { header('Location: /case-studies/', true, 301); return true; }
 if (preg_match('~^/case-studies/([a-z0-9-]+)/$~', $u, $m)) { header('Location: /case-studies/' . $m[1], true, 301); return true; }
 if ($u === '/case-studies/') { require __DIR__ . '/case-studies/index.php'; return true; }

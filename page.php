@@ -9,6 +9,12 @@ $type = ['about' => 'AboutPage', 'contact' => 'ContactPage'][$slug] ?? 'WebPage'
 $desc = $p['meta_description'] ?: ($p['intro'] ?: substr(trim(strip_tags((string)$p['body'])), 0, 155));
 $ld = ['@context' => 'https://schema.org', '@type' => $type, 'name' => $p['title'], 'url' => $url, 'description' => $desc];
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP) . '</script>', $slug);
+if ($slug === 'services') {
+    require __DIR__ . '/blog/services_page.php';
+    render_services_page($p);
+    page_end();
+    exit;
+}
 echo '<div class="wrap page"><header class="head"><h1>' . h($p['title']) . '</h1>' . ($p['intro'] ? '<p class="deck">' . h($p['intro']) . '</p>' : '') . '</header><div class="post">' . render($p['body']) . '</div>';
 if ($slug === 'about') {
     echo '<div class="specialists-grid">';

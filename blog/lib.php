@@ -151,7 +151,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=12">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=13">
   <script src="/assets/js/theme.js?v=1"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -197,21 +197,36 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
           </div>
         </details>
 
-        <a href="/services"<?= $active === 'services' ? ' aria-current="page"' : '' ?>>Services</a>
-        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
-
         <details class="nav-drop">
-          <summary<?= $active === 'author' ? ' aria-current="page"' : '' ?>>
-            <span>Specialists</span>
+          <summary<?= $active === 'services' ? ' aria-current="page"' : '' ?>>
+            <span>Services</span>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
           </summary>
           <div class="nav-drop-panel">
+            <a href="/services"><strong>All Services &amp; Packages</strong><small>Full-stack SEO, AEO, GEO &amp; Paid Ads</small></a>
+            <div class="nav-drop-divider"></div>
+            <a href="/services#seo-ai"><span>SEO, AEO &amp; GEO</span></a>
+            <a href="/services#paid-social"><span>Meta Ads &amp; Attribution</span></a>
+            <a href="/services#tech-sec"><span>Technical &amp; Security SEO</span></a>
+            <a href="/services#pricing"><span>Consulting Packages</span></a>
+          </div>
+        </details>
+
+        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
+
+        <details class="nav-drop">
+          <summary<?= ($active === 'about' || $active === 'author') ? ' aria-current="page"' : '' ?>>
+            <span>About</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-drop-panel">
+            <a href="/about"><strong>About Averpeak</strong><small>Agency methodology &amp; proof</small></a>
+            <div class="nav-drop-divider"></div>
             <a href="<?= h($ahsanNav['page']) ?>"><strong><?= h($ahsanNav['name']) ?></strong><small><?= h($ahsanNav['expertise_line']) ?></small></a>
             <a href="<?= h($siamNav['page']) ?>"><strong><?= h($siamNav['name']) ?></strong><small><?= h($siamNav['expertise_line']) ?></small></a>
           </div>
         </details>
 
-        <a href="/about"<?= $active === 'about' ? ' aria-current="page"' : '' ?>>About</a>
         <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
         <?php foreach ($extraNav as $n): ?>
           <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
@@ -265,7 +280,7 @@ function page_end($show_privacy = false) {
 
     echo '<div class="foot-brand">'
         . '<a class="logo" href="/">Averpeak</a>'
-        . '<p>Evidence-led SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), and Meta Ads portfolio by Ahsan Jannat and Siam Samin.</p>'
+        . '<p>Digital growth consultancy specializing in SEO, AEO, GEO, Technical SEO, and Paid Ads — led by Ahsan Jannat and Siam Samin.</p>'
         . '<a class="btn btn-secondary" href="/contact">Start a Project ↗</a>'
         . '</div>';
 
@@ -320,7 +335,7 @@ function page_end($show_privacy = false) {
         . '</p></div>';
 
     echo '</div></footer>'
-        . '<script src="/assets/js/motion.js?v=3"></script>'
+        . '<script src="/assets/js/motion.js?v=4"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }

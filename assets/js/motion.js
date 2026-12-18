@@ -4,6 +4,8 @@
     '.card', '.cs-card', '.cs-featured', '.cs-owner-banner', '.person-card',
     '.blog-invite', '.cs-section', '.cs-chart-card', '.cs-callout', '.cs-cta-banner',
     '.author', '.home-contact-card', '.home-contact-form-card',
+    '.hero-kpi-card', '.hero-kpi-sub', '.cap-item', '.expertise-card',
+    '.cs-showcase-card', '.process-step', '.process-cta-card', '.home-insight-card',
     '.svc-stat-card', '.svc-dash-card', '.hub-choose', '.hub-svc',
     '.hub-together-card', '.svc-proof', '.hub-trust > div', '.step',
     '.hub-mode', '.hub-fit-card', '.price-card', '.hub-custom', '.hub-from',
@@ -44,6 +46,27 @@
 
   window.averpeakReveal = initReveal;
   initReveal(document);
+
+  var csTabs = document.querySelectorAll('[data-cs-filter]');
+  var csGrid = document.getElementById('home-cs-grid');
+  if (csTabs.length && csGrid) {
+    var csCards = Array.prototype.slice.call(csGrid.querySelectorAll('.cs-showcase-card'));
+    csTabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mode = btn.getAttribute('data-cs-filter') || 'all';
+        csTabs.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+        csCards.forEach(function (card) {
+          var show = mode === 'all'
+            ? card.getAttribute('data-default') === '1'
+            : card.getAttribute('data-specialist') === mode;
+          card.hidden = !show;
+          if (show) {
+            card.classList.remove('will-reveal', 'is-in');
+          }
+        });
+      });
+    });
+  }
 
   var drops = Array.prototype.slice.call(document.querySelectorAll('.nav-drop'));
   var toggleBtn = document.querySelector('.nav-toggle');

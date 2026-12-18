@@ -93,7 +93,7 @@ function schema_org_node(): array {
         '@id' => SITE . '/#org',
         'name' => 'Averpeak',
         'url' => SITE . '/',
-        'description' => 'Shared SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO, and Meta Ads portfolio by Ahsan Jannat and Siam Samin.',
+        'description' => 'Digital growth consultancy specializing in SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Technical SEO, Local SEO, and Paid Ads — led by Ahsan Jannat and Siam Samin.',
         'logo' => [
             '@type' => 'ImageObject',
             'url' => SITE . '/assets/img/apple-touch-icon.png',

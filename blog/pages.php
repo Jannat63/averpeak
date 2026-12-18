@@ -27,3 +27,54 @@ function nav_pages($flag) {
     return q("SELECT slug, title FROM pages WHERE status='published' AND $flag=1 ORDER BY sort_order, id")->fetchAll();
 }
 function privacy_url() { return q("SELECT 1 FROM pages WHERE slug='privacy-policy' AND status='published'")->fetch() ? '/privacy-policy' : '/#privacy'; }
+
+// ---- Contact page: expandable text sections (edited in Admin > Pages > Contact) ----
+function contact_acc_defaults() {
+    return [
+        ['q' => 'What should I include in my message?', 'a' => "Your website address, the main goal (more leads, local visibility, AI search visibility or Meta Ads results), the country or city you want to reach, and your timeline. Budget is helpful but optional."],
+        ['q' => 'Which services can I ask about?', 'a' => "SEO (technical, content and local), Answer Engine Optimization (AEO), Generative Engine Optimization (GEO) and Meta Ads. See the [Services page](/services) for details."],
+        ['q' => 'Do you work with clients outside Bangladesh?', 'a' => "Our team is based in Bangladesh and our case studies include work for international brands. Tell us your market and time zone in your message."],
+        ['q' => 'How is my information used?', 'a' => "Only to reply to your enquiry. Read the [privacy information](/privacy-policy) for details."],
+    ];
+}
+function contact_acc_items() {
+    $raw = cfg('contact_accordion');
+    $items = $raw !== '' ? json_decode($raw, true) : null;
+    return is_array($items) ? $items : contact_acc_defaults();
+}
+function contact_acc_html() {
+    $items = array_filter(contact_acc_items(), function ($i) { return trim((string)($i['q'] ?? '')) !== '' && trim((string)($i['a'] ?? '')) !== ''; });
+    if (!$items) return '';
+    $out = '<section class="contact-acc" aria-labelledby="acc-h"><h2 id="acc-h">' . h(cfg('contact_acc_heading') ?: 'Before you get in touch') . '</h2>';
+    foreach (array_values($items) as $i => $it) $out .= '<details class="acc-item"' . ($i === 0 && cfg('contact_acc_open') === '1' ? ' open' : '') . '><summary>' . h($it['q']) . '</summary><div class="acc-body">' . render($it['a']) . '</div></details>';
+    return $out . '</section>';
+}
+function str_cut($s, $n) { return function_exists('mb_substr') ? mb_substr($s, 0, $n) : substr($s, 0, $n); }
+function contact_acc_save() {
+    $q = (array)($_POST['acc_q'] ?? []); $a = (array)($_POST['acc_a'] ?? []); $items = [];
+    foreach ($q as $i => $title) {
+        $title = is_string($title) ? trim($title) : ''; $body = is_string($a[$i] ?? null) ? trim($a[$i]) : '';
+        if ($title === '' && $body === '') continue;
+        $items[] = ['q' => str_cut($title, 200), 'a' => str_cut($body, 4000)];
+        if (count($items) >= 20) break;
+    }
+    q('REPLACE INTO settings VALUES (?,?)', ['contact_accordion', json_encode($items, JSON_UNESCAPED_UNICODE)]);
+    q('REPLACE INTO settings VALUES (?,?)', ['contact_acc_heading', str_cut(trim((string)($_POST['acc_heading'] ?? '')), 120)]);
+    q('REPLACE INTO settings VALUES (?,?)', ['contact_acc_open', isset($_POST['acc_open']) ? '1' : '0']);
+}
+
+// ---- One-time data fixes, safe to run on every request ----
+function run_migrations(PDO $db) {
+    static $ran = false; if ($ran) return; $ran = true;
+    if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
+    $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
+    $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],
+        'case_studies' => ['summary', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json', 'meta_description']];
+    foreach ($cols as $table => $list) foreach ($list as $c) {
+        try { $s = $db->prepare("UPDATE $table SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?"); $s->execute([$old, $new, "%$old%"]); } catch (Throwable $e) { /* column not present */ }
+    }
+    // the Contact page should hold the form, not a contact list
+    $s = $db->prepare("UPDATE pages SET body=? WHERE slug='contact' AND body LIKE ?");
+    $s->execute(['<p>Use the form below to share your website address, current challenges and target timeline.</p>', '%reach either specialist directly%']);
+    $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_siam_email_v1', '1']);
+}

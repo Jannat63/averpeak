@@ -36,6 +36,7 @@ function db() {
     seed_case_study_categories($db);
     seed_pages($db);
     seed_averpeak_content($db);
+    run_migrations($db);
     return $db;
 }
 
@@ -173,7 +174,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=21">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=22">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -250,6 +251,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
         </details>
 
         <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
+        <a href="/contact"<?= $active === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a>
         <?php foreach ($extraNav as $n): ?>
           <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
         <?php endforeach; ?>
@@ -462,7 +464,7 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
 
     $cards = [
         [$ahsan, 'ajbmix63@gmail.com', '+880 1643-644550 · Dhaka, BD'],
-        [$siam, 'siam@siamsamin.com', '+880 1751-946662 · Satkhira, BD'],
+        [$siam, 'siam@averpeak.com', '+880 1751-946662 · Satkhira, BD'],
     ];
     $cardsHtml = '';
     foreach ($cards as [$sp, $email, $phone]) {

@@ -36,6 +36,7 @@ function handle_page_actions(&$msg, $post) {
     if ($v['status'] === 'published' && strpos($v['body'], '[Add') !== false) { $msg = 'Not published: replace every [Add ...] placeholder first.'; return; }
     $v += ['in_menu' => isset($_POST['in_menu']) ? 1 : 0, 'in_footer' => isset($_POST['in_footer']) ? 1 : 0, 'sort_order' => (int)($_POST['sort_order'] ?? 0), 'updated_at' => date('Y-m-d H:i')];
     if ($v['slug'] === 'contact') {
+        contact_acc_save();
         foreach (['contact_email', 'contact_phone', 'contact_location'] as $k) {
             $val = is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
             if ($k === 'contact_email' && $val !== '' && !filter_var($val, FILTER_VALIDATE_EMAIL)) {
@@ -69,6 +70,30 @@ function render_pages_view($token) {
     $in('Title', 'title', $p['title'], 'required'); $in('Web address (after averpeak.com/)', 'slug', $p['slug']); $in('Short introduction', 'intro', $p['intro']);
     echo '<label>Content<textarea id="pagebody" name="body" rows="18">' . h($p['body']) . '</textarea></label></section>';
     if ($p['slug'] === 'contact') { echo '<section><h2>Contact details</h2>'; foreach (['contact_email' => 'Email (shown, and receives messages)', 'contact_phone' => 'Phone', 'contact_location' => 'Location'] as $k => $l) $in($l, $k, $_POST[$k] ?? cfg($k)); echo '</section>'; }
+
+    if ($p['slug'] === 'contact') {
+        $items = isset($_POST['save_page']) ? array_map(function ($q, $a) { return ['q' => (string)$q, 'a' => (string)$a]; }, (array)($_POST['acc_q'] ?? []), (array)($_POST['acc_a'] ?? [])) : contact_acc_items();
+        echo '<section><h2>Expandable sections (SEO text)</h2><p class="hint">Shown under the form as click-to-open sections. Write plain text; use [text](/page) for links.</p>';
+        echo '<label>Heading above the sections<input name="acc_heading" value="' . h(isset($_POST['save_page']) ? ($_POST['acc_heading'] ?? '') : (cfg('contact_acc_heading') ?: 'Before you get in touch')) . '" maxlength="120"></label>';
+        echo '<label class="check"><input type="checkbox" name="acc_open"' . ((isset($_POST['save_page']) ? isset($_POST['acc_open']) : cfg('contact_acc_open') === '1') ? ' checked' : '') . '> Open the first section by default</label><div id="acc-list" class="repeater-list">';
+        foreach ($items as $it) echo '<div class="repeater-item"><div class="repeater-head"><strong>Section</strong><span class="row-actions"><button type="button" class="btn-sm" data-act="up">↑</button><button type="button" class="btn-sm" data-act="down">↓</button><button type="button" class="danger btn-sm" data-act="del">Remove</button></span></div><label>Title<input name="acc_q[]" value="' . h($it['q']) . '" maxlength="200"></label><label>Text<textarea name="acc_a[]" rows="4" maxlength="4000">' . h($it['a']) . '</textarea></label></div>';
+        echo '</div><button type="button" id="acc-add">+ Add section</button></section>';
+        echo <<<'JS'
+<script>
+(function () {
+  var list = document.getElementById('acc-list');
+  function row() { var d = document.createElement('div'); d.className = 'repeater-item'; d.innerHTML = '<div class="repeater-head"><strong>Section</strong><span class="row-actions"><button type="button" class="btn-sm" data-act="up">↑</button><button type="button" class="btn-sm" data-act="down">↓</button><button type="button" class="danger btn-sm" data-act="del">Remove</button></span></div><label>Title<input name="acc_q[]" maxlength="200"></label><label>Text<textarea name="acc_a[]" rows="4" maxlength="4000"></textarea></label>'; return d; }
+  document.getElementById('acc-add').onclick = function () { var r = row(); list.appendChild(r); r.querySelector('input').focus(); };
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var item = b.closest('.repeater-item');
+    if (b.dataset.act === 'del') item.remove();
+    else if (b.dataset.act === 'up' && item.previousElementSibling) list.insertBefore(item, item.previousElementSibling);
+    else if (b.dataset.act === 'down' && item.nextElementSibling) list.insertBefore(item.nextElementSibling, item);
+  });
+})();
+</script>
+JS;
+    }
     echo '<section><h2>Search and publishing</h2>'; $in('SEO title', 'seo_title', $p['seo_title'], 'maxlength="70"'); $in('Meta description', 'meta_description', $p['meta_description'], 'maxlength="170"'); $in('Menu order', 'sort_order', $p['sort_order'], 'type="number"');
     echo '<label><input type="checkbox" name="in_menu"' . ($p['in_menu'] ? ' checked' : '') . '> Show in menu</label><label><input type="checkbox" name="in_footer"' . ($p['in_footer'] ? ' checked' : '') . '> Show in footer</label><label>Status<select name="status"><option value="draft">Draft (hidden)</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><button class="btn" name="save_page">Save page</button> ';
     if ($id) echo '<a href="/admin?preview_page=' . $id . '">Preview saved version</a> <button class="danger" name="delete_page" formnovalidate onclick="return confirm(\'Delete this page?\')">Delete</button>';

@@ -3575,3 +3575,11 @@ body>.theme-btn{position:fixed;right:1rem;bottom:1rem;z-index:50}
 [data-theme="dark"] .price-popular-badge{color:var(--bg)}
 .header-actions .theme-btn{width:40px;height:40px;flex:none}
 @media(max-width:520px){.header-actions .header-cta{display:none}}
+
+/* Contact page: expandable sections */
+.contact-acc{margin:3rem 0 1rem;max-width:820px}.contact-acc h2{font-family:var(--serif);font-size:1.8rem;margin:0 0 1rem}
+.acc-item{border-top:1px solid var(--line)}.acc-item:last-child{border-bottom:1px solid var(--line)}
+.acc-item summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:56px;padding:.9rem 0;font-weight:600;cursor:pointer;list-style:none}
+.acc-item summary::-webkit-details-marker{display:none}.acc-item summary::after{content:"+";font-size:1.5rem;font-weight:400;color:var(--muted);transition:transform .25s ease}
+.acc-item[open] summary::after{transform:rotate(45deg)}.acc-body{padding:0 0 1.2rem;color:var(--muted);max-width:68ch}.acc-body p{margin:0 0 .7rem}.acc-body a{color:var(--green);text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){.acc-item[open] .acc-body{animation:accIn .25s ease}@keyframes accIn{from{opacity:0;translate:0 -4px}}}

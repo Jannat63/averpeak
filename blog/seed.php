@@ -175,11 +175,7 @@ HTML;
             'meta_description' => 'Get in touch with Ahsan Jannat and Siam Samin at Averpeak for SEO, AEO, GEO, Local SEO, or Meta Ads consulting.',
             'in_menu' => 1,
             'in_footer' => 1,
-            'body' => '<p>Use the form below to share your website URL, current challenges, and target timeline. You can also reach either specialist directly:</p>'
-                . '<ul>'
-                . '<li><strong>Ahsan Jannat (Dhaka, Bangladesh):</strong> <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a> · +880 1643-644550 · <a href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener">LinkedIn</a></li>'
-                . '<li><strong>Siam Samin (Satkhira, Bangladesh):</strong> <a href="mailto:siam@siamsamin.com">siam@siamsamin.com</a> · +880 1751-946662 · <a href="https://www.linkedin.com/in/siamsamin" target="_blank" rel="noopener">LinkedIn</a></li>'
-                . '</ul>',
+            'body' => '<p>Use the form below to share your website address, current challenges and target timeline.</p>',
         ],
         'faq' => [
             'title' => 'Frequently Asked Questions',

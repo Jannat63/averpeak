@@ -62,7 +62,7 @@ function discovery_llms_txt(): string {
         '> Shared SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO, and Meta Ads portfolio, verified case-study library, and editorial blog by ' . $ahsan['name'] . ' and ' . $siam['name'] . ' (`' . SITE . '/`).',
         '',
         'Location: ' . discovery_clean_line($loc),
-        'Contact: `' . discovery_clean_line($email) . '` (' . discovery_clean_line($phone) . ') | Personal: `ajbmix63@gmail.com` (Ahsan) & `siam@siamsamin.com` (Siam) | [Contact Form](' . SITE . '/contact)',
+        'Contact: `' . discovery_clean_line($email) . '` (' . discovery_clean_line($phone) . ') | Personal: `ajbmix63@gmail.com` (Ahsan) & `siam@averpeak.com` (Siam) | [Contact Form](' . SITE . '/contact)',
         'Pricing: Full SEO/AEO/GEO packages start from `$299` (Starter), `$599` (Growth), and `$999` (Authority) for 3- or 6-month scopes; Meta Ads management starts from `$299`/`$599`/`$999` + ad spend; one-time Technical SEO audits start from `$299`; IT Support & Systems is custom quoted.',
         '',
         '## Specialists',

@@ -2539,7 +2539,7 @@ a.cs-owner-chip:hover {
   border-color: var(--line-strong);
 }
 .about-founder-portrait {
-  aspect-ratio: 4 / 4.2;
+  aspect-ratio: 9 / 10;
   background: radial-gradient(circle at 60% 35%, color-mix(in srgb, var(--green) 14%, var(--tint)) 0%, var(--tint-2) 100%);
   overflow: hidden;
 }
@@ -2547,8 +2547,13 @@ a.cs-owner-chip:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 22%;
   display: block;
+}
+.about-founder-portrait.is-cutout img {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 0.75rem 0.5rem 0;
 }
 .about-founder-init {
   display: grid;
@@ -2733,9 +2738,15 @@ a.cs-owner-chip:hover {
   color: var(--ink);
 }
 .author-social-link:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.author-portrait-wrap {
+  display: flex;
+  justify-content: flex-end;
+}
 .author-portrait-frame {
   margin: 0;
-  aspect-ratio: 4 / 4.1;
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 9 / 10;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -2746,8 +2757,13 @@ a.cs-owner-chip:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 22%;
   display: block;
+}
+.author-portrait-frame.is-cutout img {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 1rem 0.75rem 0;
 }
 .author-portrait-init {
   display: grid;
@@ -2988,6 +3004,7 @@ a.cs-owner-chip:hover {
 @media (max-width: 1024px) {
   .about-hero-grid, .about-cap-grid, .about-work-grid,
   .author-hero-grid, .author-cred-grid, .author-work-grid, .author-bottom-grid { grid-template-columns: 1fr; }
+  .author-portrait-wrap { justify-content: flex-start; }
   .about-evidence-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .author-cs-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -40,7 +40,7 @@ function render_about_page(array $pageRow, ?array $contactState = null): void {
           [$siam, 'SS', 'siam', $siamCount, 'Turning organic search, Map Pack visibility & AI discovery into measurable enquiries.'],
         ] as [$sp, $init, $spKey, $spCount, $tagLine]): ?>
           <article class="about-founder-card">
-            <div class="about-founder-portrait">
+            <div class="about-founder-portrait<?= ($sp['photo'] ?? '') === '/assets/img/ahsan-jannat.webp' ? ' is-cutout' : '' ?>">
               <?php if (!empty($sp['photo'])): ?>
                 <?= img($sp['photo'], $sp['name'], 'loading="eager"') ?>
               <?php else: ?>

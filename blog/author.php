@@ -127,7 +127,7 @@ if ($who === 'ahsan') {
 
       <div class="author-portrait-wrap">
         <?php if ($photo): ?>
-          <figure class="author-portrait-frame">
+          <figure class="author-portrait-frame<?= $photo === '/assets/img/ahsan-jannat.webp' ? ' is-cutout' : '' ?>">
             <?= img($photo, $name, 'loading="eager"') ?>
           </figure>
         <?php else: ?>

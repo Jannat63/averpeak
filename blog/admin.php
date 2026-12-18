@@ -2,9 +2,16 @@
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https']);
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+@ini_set('session.use_strict_mode', '1');
+@ini_set('session.use_only_cookies', '1');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => $isHttps]);
 session_start();
-header('X-Robots-Tag: noindex');
+header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store, no-cache, must-revalidate, private');
+header('Pragma: no-cache');
+header('Expires: 0');
+header('X-Frame-Options: DENY');
 if (strpos($_SERVER['REQUEST_URI'], '/blog/admin.php') === 0) { header('Location: /admin', true, 301); exit; }
 $local = PHP_SAPI === 'cli-server';
 $ready = config() || $local;
@@ -12,21 +19,25 @@ $hash = $ready ? cfg('admin_hash') : '';
 function set_value($k, $v) { q('REPLACE INTO settings VALUES (?,?)', [$k, $v]); }
 $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) exit('Session expired. Go back and reload.');
+$postedCsrf = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+if ($post && !hash_equals($_SESSION['csrf'], $postedCsrf)) { http_response_code(403); exit('Session expired. Go back and reload.'); }
 $token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
 $msg = '';
-$lock = __DIR__ . '/data/fails-' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . __DIR__), 0, 12);
+$lockSalt = cfg('form_secret') ?: __DIR__;
+$lock = __DIR__ . '/data/fails-' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $lockSalt), 0, 16);
 $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
 if ($post && isset($_POST['login']) && $ready) {
-    $email = strtolower(trim($_POST['email'] ?? '')); $pw = (string)($_POST['password'] ?? '');
+    $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+    $pw = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $setupKeyInput = is_string($_POST['setup_key'] ?? null) ? $_POST['setup_key'] : '';
     $ok = false;
     if ($fails >= 5) $msg = 'Too many attempts. Try again in 15 minutes.';
-    elseif ($hash) { $ok = hash_equals(cfg('admin_email'), $email) && password_verify($pw, $hash); if (!$ok) $msg = 'Email or password is incorrect.'; }
-    elseif (!$local && (strlen(config()['setup_key'] ?? '') < 12 || !hash_equals(config()['setup_key'], (string)($_POST['setup_key'] ?? '')))) $msg = 'Setup key is incorrect (it needs 12+ characters in config.php).';
+    elseif ($hash) { $ok = hash_equals((string)cfg('admin_email'), $email) && password_verify($pw, $hash); if (!$ok) $msg = 'Email or password is incorrect.'; }
+    elseif (!$local && (strlen(config()['setup_key'] ?? '') < 12 || !hash_equals((string)config()['setup_key'], $setupKeyInput))) $msg = 'Setup key is incorrect (it needs 12+ characters in config.php).';
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pw) < 10) $msg = 'Enter a valid email and a password of 10+ characters.';
     else { set_value('admin_email', $email); set_value('admin_hash', password_hash($pw, PASSWORD_DEFAULT)); $ok = true; }
     if ($ok) { session_regenerate_id(true); $_SESSION['in'] = true; @unlink($lock); header('Location: /admin'); exit; }
-    if ($fails < 5) { file_put_contents($lock, $fails + 1); sleep(1); }
+    if ($fails < 5) { file_put_contents($lock, (string)($fails + 1), LOCK_EX); sleep(1); }
 }
 if (empty($_SESSION['in'])) {
     $setup = $ready && !$hash;
@@ -59,11 +70,14 @@ if (empty($_SESSION['in'])) {
     echo '<a class="login-back-bottom" href="/">← Back to the website</a></main></div></body></html>'; exit;
 }
 if ($post && isset($_POST['password_change'])) {
-    $curOk = !$hash || password_verify((string)($_POST['current'] ?? ''), $hash);
-    if ($curOk && strlen((string)($_POST['new'] ?? '')) >= 10) {
-        $newHash = password_hash($_POST['new'], PASSWORD_DEFAULT);
+    $curPw = is_string($_POST['current'] ?? null) ? $_POST['current'] : '';
+    $newPw = is_string($_POST['new'] ?? null) ? $_POST['new'] : '';
+    $curOk = !$hash || password_verify($curPw, $hash);
+    if ($curOk && strlen($newPw) >= 10) {
+        $newHash = password_hash($newPw, PASSWORD_DEFAULT);
         set_value('admin_hash', $newHash);
         $hash = $newHash;
+        session_regenerate_id(true);
         audit_log('password_change', 'security');
         $msg = 'Password changed.';
     } else {
@@ -92,8 +106,22 @@ if ($post && isset($_POST['settings'])) {
     discovery_sync_static();
     $msg = trim($imgErr . 'Settings saved.');
 }
-if ($post && isset($_POST['logout'])) { session_destroy(); header('Location: /admin'); exit; }
-if ($post && isset($_POST['remove'])) { $f = __DIR__ . '/uploads/' . basename($_POST['remove']); if (preg_match('~\.(jpg|png|webp|avif)$~', $f) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, basename($f)); } header('Location: /admin?view=media'); exit; }
+if ($post && isset($_POST['logout'])) {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $sp = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $sp['path'] ?: '/', $sp['domain'] ?? '', !empty($sp['secure']), !empty($sp['httponly']));
+    }
+    session_destroy();
+    header('Location: /admin');
+    exit;
+}
+if ($post && isset($_POST['remove'])) {
+    $rawRem = is_string($_POST['remove'] ?? null) ? basename($_POST['remove']) : '';
+    $f = __DIR__ . '/uploads/' . $rawRem;
+    if (preg_match('~^[a-z0-9._-]+\.(jpg|png|webp|avif)$~i', $rawRem) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, $rawRem); }
+    header('Location: /admin?view=media'); exit;
+}
 if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);

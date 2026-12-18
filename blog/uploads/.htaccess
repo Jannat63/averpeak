@@ -1,3 +1,9 @@
-<FilesMatch "\.(?i:php|phtml|phar)$">
+<FilesMatch "\.(?i:php\d*|phtml|phar|pl|py|rb|sh|cgi|asp|aspx|jsp|svg|html|htm|js)$">
   Require all denied
 </FilesMatch>
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

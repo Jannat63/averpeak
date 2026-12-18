@@ -1,25 +1,40 @@
 DirectoryIndex index.php index.html
-Options -Indexes
+Options -Indexes -MultiViews
+ServerSignature Off
 ErrorDocument 404 /404.html
+
 RewriteEngine On
-RewriteRule (^|/)\.git - [F]
-RewriteRule ^(README\.md|dev-router\.php|start-windows\.bat|start-mac-linux\.sh)$ - [F]
+RewriteRule (^|/)\.git - [F,NC]
+RewriteRule (^|/)\.(?!well-known/) - [F,NC]
+RewriteRule ^(README\.md|dev-router\.php|start-windows\.bat|start-mac-linux\.sh|composer\..*|package.*\.json)$ - [F,NC]
+RewriteRule \.(sqlite|sqlite3|db|sql|log|bak|old|orig|tmp|swp|ini|env|sh|bat|ps1)$ - [F,NC]
+
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1) [NC]
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]
+
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 RewriteRule ^llms\.txt$ llms.php [L]
 RewriteRule ^admin/?$ blog/admin.php [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^([a-z0-9-]+)/?$ page.php?slug=$1 [L,QSA]
+
+<FilesMatch "(^\.(?!well-known$)|^README\.md$|^dev-router\.php$|^start-.*\.(bat|sh)$|\.(sqlite|sqlite3|db|sql|log|bak|old|orig|tmp|swp|ini|env|sh|bat|ps1)$)">
+  Require all denied
+</FilesMatch>
+
 <IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-  Header set X-Frame-Options "SAMEORIGIN"
-  Header set Referrer-Policy "strict-origin-when-cross-origin"
-  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-  Header set Strict-Transport-Security "max-age=15552000" env=HTTPS
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com; connect-src 'self' https://cdn.jsdelivr.net;"
 </IfModule>

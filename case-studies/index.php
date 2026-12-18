@@ -207,7 +207,9 @@ if ($slug === '') {
   if (!root || !window.fetch || !window.history || !history.pushState) return;
   async function loadUrl(url, push) {
     try {
-      const res = await fetch(url, { headers: { 'X-Requested-With': 'fetch' } });
+      const target = new URL(url, location.origin);
+      if (target.origin !== location.origin) return;
+      const res = await fetch(target.href, { headers: { 'X-Requested-With': 'fetch' } });
       if (!res.ok) { location.href = url; return; }
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');

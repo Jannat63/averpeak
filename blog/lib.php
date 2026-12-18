@@ -1,4 +1,6 @@
 <?php
+@ini_set('display_errors', '0');
+if (function_exists('header_remove')) { @header_remove('X-Powered-By'); }
 const SITE = 'https://averpeak.com';
 date_default_timezone_set('Asia/Dhaka');
 
@@ -71,15 +73,21 @@ function cfg($k) {
 
 function absolute($u) { return strpos((string)$u, '/') === 0 ? SITE . $u : (string)$u; }
 function safe_url($u) {
-    $u = trim((string)$u);
-    if ($u === '') return '';
-    if (preg_match('~^(https?://|/|#|mailto:)~i', $u)) return $u;
+    $u = trim((string)preg_replace('~[\x00-\x1F\x7F]+~', '', (string)$u));
+    if ($u === '' || strpos($u, '//') === 0) return '';
+    if (preg_match('~^(https?://[^/\s]+|/(?!/)|#|mailto:|tel:)~i', $u)) return $u;
+    return '';
+}
+function safe_media_url($u) {
+    $u = trim((string)preg_replace('~[\x00-\x1F\x7F]+~', '', (string)$u));
+    if ($u === '' || strpos($u, '//') === 0) return '';
+    if (preg_match('~^(https?://[^/\s]+|/(?!/))~i', $u)) return $u;
     return '';
 }
 function minutes($text) { return max(1, (int)ceil(count(preg_split('~\s+~u', trim(strip_tags((string)$text)), -1, PREG_SPLIT_NO_EMPTY)) / 200)); }
 
 function img($src, $alt, $extra = 'loading="lazy"') {
-    $src = safe_url($src);
+    $src = safe_media_url($src);
     if ($src === '') return '';
     $size = strpos($src, '..') === false && preg_match('~^/(blog/uploads|assets/img)/[\w./-]+$~', $src) && is_file(__DIR__ . '/..' . $src) ? @getimagesize(__DIR__ . '/..' . $src) : false;
     return '<img src="' . h($src) . '" alt="' . h($alt) . '" ' . ($size ? $size[3] . ' ' : '') . $extra . '>';
@@ -95,18 +103,29 @@ function clean($html) {
     $allow = array_flip(explode(' ', 'p br h2 h3 h4 h5 h6 strong b em i u s sub sup a ul ol li blockquote pre code hr img figure figcaption table thead tbody tfoot tr th td caption colgroup col span div iframe video source'));
     $attrs = array_flip(explode(' ', 'href src alt title width height class style target rel colspan rowspan id controls allowfullscreen'));
     $d = new DOMDocument();
-    @$d->loadHTML('<?xml encoding="utf-8"?><div id="root">' . $html . '</div>');
+    $prevUseErr = libxml_use_internal_errors(true);
+    @$d->loadHTML('<?xml encoding="utf-8"?><div id="root">' . (string)$html . '</div>');
+    libxml_clear_errors();
+    libxml_use_internal_errors($prevUseErr);
     foreach (iterator_to_array($d->getElementsByTagName('*')) as $el) {
         $tag = $el->nodeName;
         if ($tag === 'html' || $tag === 'body' || $el->getAttribute('id') === 'root' || !$el->parentNode) continue;
         if (in_array($tag, ['script', 'style', 'object', 'embed', 'form'], true)) { $el->parentNode->removeChild($el); continue; }
         if (!isset($allow[$tag])) { while ($el->firstChild) $el->parentNode->insertBefore($el->firstChild, $el); $el->parentNode->removeChild($el); continue; }
         foreach (iterator_to_array($el->attributes) as $a) {
-            if (!isset($attrs[$a->name]) || (in_array($a->name, ['href', 'src'], true) && !preg_match('~^(https?://|/|#|mailto:|tel:)~i', trim($a->value)))) $el->removeAttribute($a->name);
+            if (!isset($attrs[$a->name])) {
+                $el->removeAttribute($a->name);
+            } elseif ($a->name === 'src' && safe_media_url($a->value) === '') {
+                $el->removeAttribute($a->name);
+            } elseif ($a->name === 'href' && safe_url($a->value) === '') {
+                $el->removeAttribute($a->name);
+            } elseif ($a->name === 'style' && preg_match('~(url\s*\(|expression\s*\(|behavior\s*:|-moz-binding|@import|javascript:|vbscript:)~i', $a->value)) {
+                $el->removeAttribute($a->name);
+            }
         }
         if ($tag === 'iframe' && !preg_match('~^https://(www\.)?(youtube(-nocookie)?\.com/embed/|player\.vimeo\.com/|loom\.com/embed/)~', $el->getAttribute('src'))) $el->parentNode->removeChild($el);
         elseif ($tag === 'img') $el->setAttribute('loading', 'lazy');
-        elseif ($tag === 'a' && $el->getAttribute('target') === '_blank') $el->setAttribute('rel', 'noopener');
+        elseif ($tag === 'a' && $el->getAttribute('target') === '_blank') $el->setAttribute('rel', 'noopener noreferrer');
     }
     $out = '';
     $root = $d->getElementsByTagName('div')->item(0);
@@ -364,7 +383,8 @@ function contact_process(string $redirectTo): array {
             header('Location: ' . $redirectTo);
             exit;
         }
-        if (!hash_equals($sign($t), (string)($_POST['sig'] ?? '')) || time() - $t < 3 || time() - $t > 86400) {
+        $sig = is_string($_POST['sig'] ?? null) ? $_POST['sig'] : '';
+        if (!hash_equals($sign($t), $sig) || time() - $t < 3 || time() - $t > 86400) {
             $note = 'Please wait a few seconds and send again.';
         } elseif (!$in['name'] || !filter_var($in['email'], FILTER_VALIDATE_EMAIL) || !$in['message']) {
             $note = 'Add your name, a valid email and a message.';
@@ -373,9 +393,12 @@ function contact_process(string $redirectTo): array {
         } elseif ((int)q('SELECT COUNT(*) FROM messages WHERE ip=? AND created_at>?', [$ip, date('Y-m-d H:i:s', time() - 3600)])->fetchColumn() >= 3) {
             $note = 'Too many messages. Try again in an hour.';
         } else {
-            q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$in['name'], $in['email'], $in['subject'], $in['message'], $ip, date('Y-m-d H:i:s')]);
-            if ($to = cfg('contact_email')) {
-                @mail($to, 'New website message', "From: {$in['name']} <{$in['email']}>\nSubject: {$in['subject']}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$in['email']}\r\nContent-Type: text/plain; charset=UTF-8");
+            $cleanName = str_replace(["\r", "\n", "\0"], ' ', $in['name']);
+            $cleanEmail = str_replace(["\r", "\n", "\0"], '', $in['email']);
+            $cleanSubj = str_replace(["\r", "\n", "\0"], ' ', $in['subject']);
+            q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$cleanName, $cleanEmail, $cleanSubj, $in['message'], $ip, date('Y-m-d H:i:s')]);
+            if (($to = cfg('contact_email')) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                @mail($to, 'New website message', "From: {$cleanName} <{$cleanEmail}>\nSubject: {$cleanSubj}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$cleanEmail}\r\nContent-Type: text/plain; charset=UTF-8");
             }
             header('Location: ' . $redirectTo);
             exit;
@@ -806,20 +829,49 @@ function render_cs_card(array $cs, $variant = 'default', $indexNum = null) {
 }
 
 function store_media_upload($key, &$err = '') {
-    if (empty($_FILES[$key]['tmp_name'])) {
+    if (empty($_FILES[$key]['tmp_name']) || !is_string($_FILES[$key]['tmp_name'])) {
         if (!empty($_FILES[$key]['name'])) $err = 'Image skipped: it is larger than the server allows.';
         return '';
     }
+    if (($_FILES[$key]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $err = 'Image upload failed.';
+        return '';
+    }
     $f = $_FILES[$key]['tmp_name'];
+    if (!is_uploaded_file($f)) {
+        $err = 'Invalid upload source.';
+        return '';
+    }
     $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/avif' => 'avif'];
+    $imgTypes = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
     $size = @filesize($f);
     $mime = @mime_content_type($f);
     if (!$size || $size > 4000000 || !isset($types[$mime])) {
         $err = 'Image skipped: use JPG, PNG, WebP or AVIF under 4 MB.';
         return '';
     }
-    $name = (make_slug(pathinfo($_FILES[$key]['name'], PATHINFO_FILENAME)) ?: 'image') . '-' . bin2hex(random_bytes(3)) . '.' . $types[$mime];
-    if (move_uploaded_file($f, __DIR__ . '/uploads/' . $name)) return '/blog/uploads/' . $name;
+    if ($types[$mime] !== 'avif') {
+        $info = @getimagesize($f);
+        if (!$info || !isset($imgTypes[$info[2]]) || $imgTypes[$info[2]] !== $types[$mime]) {
+            $err = 'Image skipped: file contents do not match a valid image.';
+            return '';
+        }
+    } else {
+        $head = @file_get_contents($f, false, null, 0, 16);
+        if (!is_string($head) || strpos($head, 'ftypavif') === false && strpos($head, 'ftypavis') === false) {
+            $err = 'Image skipped: invalid AVIF container.';
+            return '';
+        }
+    }
+    $dir = __DIR__ . '/uploads';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $origName = is_string($_FILES[$key]['name'] ?? null) ? $_FILES[$key]['name'] : 'image';
+    $name = (make_slug(pathinfo($origName, PATHINFO_FILENAME)) ?: 'image') . '-' . bin2hex(random_bytes(4)) . '.' . $types[$mime];
+    $dest = $dir . '/' . $name;
+    if (move_uploaded_file($f, $dest)) {
+        @chmod($dest, 0644);
+        return '/blog/uploads/' . $name;
+    }
     $err = 'Could not save uploaded image.';
     return '';
 }

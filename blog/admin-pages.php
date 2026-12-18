@@ -35,7 +35,16 @@ function handle_page_actions(&$msg, $post) {
     $v['body'] = clean($v['body']); $v['status'] = $v['status'] === 'published' ? 'published' : 'draft';
     if ($v['status'] === 'published' && strpos($v['body'], '[Add') !== false) { $msg = 'Not published: replace every [Add ...] placeholder first.'; return; }
     $v += ['in_menu' => isset($_POST['in_menu']) ? 1 : 0, 'in_footer' => isset($_POST['in_footer']) ? 1 : 0, 'sort_order' => (int)($_POST['sort_order'] ?? 0), 'updated_at' => date('Y-m-d H:i')];
-    if ($v['slug'] === 'contact') foreach (['contact_email', 'contact_phone', 'contact_location'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim((string)($_POST[$k] ?? ''))]);
+    if ($v['slug'] === 'contact') {
+        foreach (['contact_email', 'contact_phone', 'contact_location'] as $k) {
+            $val = is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
+            if ($k === 'contact_email' && $val !== '' && !filter_var($val, FILTER_VALIDATE_EMAIL)) {
+                $msg = 'Not saved: enter a valid contact email address.';
+                return;
+            }
+            q('REPLACE INTO settings VALUES (?,?)', [$k, str_replace(["\r", "\n", "\0"], '', $val)]);
+        }
+    }
     if ($id) q('UPDATE pages SET ' . implode('=?,', array_keys($v)) . '=? WHERE id=?', array_merge(array_values($v), [$id]));
     else { q('INSERT INTO pages (' . implode(',', array_keys($v)) . ') VALUES (' . implode(',', array_fill(0, count($v), '?')) . ')', array_values($v)); $id = (int)db()->lastInsertId(); }
     audit_log('save', 'page', $id, $v['title']);

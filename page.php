@@ -91,6 +91,12 @@ if ($slug === 'faq') {
     page_end();
     exit;
 }
+if (in_array($slug, ['privacy-policy', 'editorial-policy', 'terms'], true)) {
+    require_once __DIR__ . '/blog/policy_page.php';
+    render_policy_page($slug, $p);
+    page_end();
+    exit;
+}
 echo '<div class="wrap page"><header class="head"><h1>' . h($p['title']) . '</h1>' . ($p['intro'] ? '<p class="deck">' . h($p['intro']) . '</p>' : '') . '</header><div class="post">' . render($p['body']) . '</div>';
 if ($slug === 'about') {
     echo '<div class="specialists-grid">';

@@ -13,6 +13,9 @@ function handle_page_actions(&$msg, $post) {
             } elseif ($p['slug'] === 'faq') {
                 require_once __DIR__ . '/faq_page.php';
                 render_faq_page($p);
+            } elseif (in_array($p['slug'], ['privacy-policy', 'editorial-policy', 'terms'], true)) {
+                require_once __DIR__ . '/policy_page.php';
+                render_policy_page($p['slug'], $p);
             } else {
                 echo '<div class="wrap page"><p><a class="text-link" href="/admin?view=pages&amp;id=' . (int)$p['id'] . '">← Back to editor</a></p><h1>' . h($p['title']) . '</h1><p class="deck">' . h($p['intro']) . '</p><div class="post">' . render($p['body']) . '</div></div>';
             }
@@ -50,8 +53,9 @@ function render_pages_view($token) {
     if (isset($_POST['save_page'])) { foreach (['title', 'slug', 'intro', 'body', 'seo_title', 'meta_description', 'status', 'sort_order'] as $k) $p[$k] = (string)($_POST[$k] ?? ''); $p['in_menu'] = isset($_POST['in_menu']); $p['in_footer'] = isset($_POST['in_footer']); }
     $in = function ($label, $k, $val, $extra = '') { echo "<label>$label<input name=\"$k\" value=\"" . h($val) . "\" $extra></label>"; };
     echo '<form method="post" action="/admin?view=pages">' . $token . '<input type="hidden" name="id" value="' . $id . '"><section>';
-    if ($p['slug'] === 'services' || $p['slug'] === 'about' || $p['slug'] === 'faq') {
-        echo '<p class="alert">Note: <strong>/' . h($p['slug']) . '</strong> renders a structured consultancy template (<code>blog/' . h($p['slug']) . '_page.php</code>). Title, Short introduction, SEO title, and Meta description edited here update its metadata and hero copy.</p>';
+    if (in_array($p['slug'], ['services', 'about', 'faq', 'privacy-policy', 'editorial-policy', 'terms'], true)) {
+        $tpl = in_array($p['slug'], ['privacy-policy', 'editorial-policy', 'terms'], true) ? 'policy_page.php' : ($p['slug'] . '_page.php');
+        echo '<p class="alert">Note: <strong>/' . h($p['slug']) . '</strong> renders a structured Averpeak template (<code>blog/' . h($tpl) . '</code>). Title, Short introduction, SEO title, and Meta description edited here update its metadata and hero copy.</p>';
     }
     $in('Title', 'title', $p['title'], 'required'); $in('Web address (after averpeak.com/)', 'slug', $p['slug']); $in('Short introduction', 'intro', $p['intro']);
     echo '<label>Content<textarea id="pagebody" name="body" rows="18">' . h($p['body']) . '</textarea></label></section>';

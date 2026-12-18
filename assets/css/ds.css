@@ -1092,9 +1092,9 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 .cf-card-ico{width:38px;height:38px;border-radius:9px;background:rgba(40,111,100,.11);color:var(--green);display:grid;place-items:center;flex-shrink:0}
 .cf-sparkle{margin-left:auto;color:var(--green);opacity:.75}
 .cf-field{position:relative;display:flex;align-items:center;margin-top:.38rem}
-.cf-field-ico{position:absolute;left:.85rem;z-index:2;color:var(--muted);display:grid;place-items:center;pointer-events:none}
+.cf-field-ico{position:absolute;left:.95rem;z-index:2;color:var(--muted);display:grid;place-items:center;pointer-events:none}
 .cf-field--area .cf-field-ico{top:.82rem;align-items:flex-start}
-.contact-form .cf-field input,.contact-form .cf-field textarea{margin-top:0;padding-left:2.6rem}
+.contact-form .cf-field input:not([type="checkbox"]):not([type="radio"]),.contact-form .cf-field textarea,.contact .cf-field input:not([type="checkbox"]):not([type="radio"]),.contact .cf-field textarea{margin-top:0;padding-left:2.75rem}
 .cf-submit{width:100%;min-height:46px;margin-top:.25rem;border-radius:var(--radius);background:#1b362f;color:#f6f4ee;font-size:.95rem}
 .cf-submit:hover{background:var(--green);color:#fff}
 .cf-sent{display:flex;gap:.9rem;align-items:flex-start;padding:1.2rem;border-radius:var(--radius);background:rgba(40,111,100,.09);border:1px solid color-mix(in srgb,var(--green) 35%,var(--line))}
@@ -1231,14 +1231,24 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
 .enquiry-card-meta svg { flex-shrink: 0; opacity: 0.85; }
 .enquiry-sig {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.55rem 0.75rem;
   margin-top: 1.65rem;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   color: var(--ink);
 }
+.enquiry-official-mail {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--green);
+}
+.enquiry-official-mail:hover { text-decoration: underline; text-underline-offset: 3px; }
+.enquiry-sig-sep { color: var(--muted); font-style: normal; }
 .enquiry-sig-bar {
   width: 2.5px;
   height: 1.15rem;

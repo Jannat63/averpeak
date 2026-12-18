@@ -30,6 +30,13 @@ function seed_averpeak_content(PDO $db): void {
     static $done = false;
     if ($done) return;
     $done = true;
+
+    // One-time upgrade of official domain contact email from personal email to hello@averpeak.com
+    if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='seed_email_v2'")->fetchColumn() === 0) {
+        $db->exec("UPDATE settings SET v='hello@averpeak.com' WHERE k='contact_email' AND v='ajbmix63@gmail.com'");
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['seed_email_v2', date('Y-m-d H:i')]);
+    }
+
     $flags = $db->query("SELECT COUNT(*) FROM settings WHERE k IN ('seed_cs_v1','seed_posts_v1','seed_pages_v1')")->fetchColumn();
     if ((int)$flags >= 3) return; // everything seeded: skip the work on normal requests
     $pagesSeeded = $db->query("SELECT COUNT(*) FROM settings WHERE k='seed_pages_v1'")->fetchColumn() > 0;
@@ -90,7 +97,7 @@ HTML;
     $settings = [
         'banner_title' => 'SEO, AEO, GEO & Meta Ads Insights',
         'banner_text' => 'Evidence-led guides and case studies to help your business get found across Google and AI search.',
-        'contact_email' => 'ajbmix63@gmail.com',
+        'contact_email' => 'hello@averpeak.com',
         'contact_phone' => '+880 1643-644550 / +880 1751-946662',
         'contact_location' => 'Dhaka & Satkhira, Bangladesh (Working Globally)',
 
@@ -220,7 +227,7 @@ HTML;
                 . '<h2>Cookies and third parties</h2>'
                 . '<p>Public visitors receive no third-party advertising trackers. Search and category filters run locally against site content. The private admin area uses a single essential session cookie. Typefaces load from Google Fonts, and the hosting server maintains standard operational access logs.</p>'
                 . '<h2>Retention &amp; your choices</h2>'
-                . '<p>Contact messages are retained only as long as needed for active correspondence or project records. Email <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a> at any time to request access to or deletion of any message you submitted.</p>',
+                . '<p>Contact messages are retained only as long as needed for active correspondence or project records. Email <a href="mailto:hello@averpeak.com">hello@averpeak.com</a> at any time to request access to or deletion of any message you submitted.</p>',
         ],
         'terms' => [
             'title' => 'Terms and Disclaimer',

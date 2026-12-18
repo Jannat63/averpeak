@@ -60,6 +60,9 @@ function live() { return q("SELECT * FROM posts WHERE status='published' AND pub
 
 function cfg($k) {
     $d = [
+        'contact_email' => 'hello@averpeak.com',
+        'contact_phone' => '+880 1643-644550 / +880 1751-946662',
+        'contact_location' => 'Dhaka & Satkhira, Bangladesh (Working Globally)',
         'banner_title' => 'SEO & digital marketing insights',
         'banner_text' => 'Practical guides to help your business get found.',
         'author_name' => 'Siam',
@@ -170,7 +173,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=20">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=21">
   <script src="/assets/js/theme.js?v=2"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -475,6 +478,8 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
             . '</div></div>';
     }
 
+    $officialEmail = cfg('contact_email') ?: 'hello@averpeak.com';
+
     return '<section class="home-contact-band" id="contact" aria-labelledby="' . h($headingId) . '">'
         . '<svg class="enquiry-deco" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
         . '<circle cx="1180" cy="110" r="360" fill="#286f64" fill-opacity=".07"/>'
@@ -489,7 +494,7 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
         . '<h2 id="' . h($headingId) . '">Start a project or <em>request an audit.</em></h2>'
         . '<p class="lead">' . h($lead) . '</p>'
         . '<div class="home-contact-cards">' . $cardsHtml . '</div>'
-        . '<div class="enquiry-sig"><span class="enquiry-sig-bar" aria-hidden="true"></span><em>Let&rsquo;s grow together</em><span class="enquiry-sig-line" aria-hidden="true"></span></div>'
+        . '<div class="enquiry-sig"><span class="enquiry-sig-bar" aria-hidden="true"></span><a class="enquiry-official-mail" href="mailto:' . h($officialEmail) . '">' . h($officialEmail) . '</a><span class="enquiry-sig-sep" aria-hidden="true">&middot;</span><em>Let&rsquo;s grow together</em><span class="enquiry-sig-line" aria-hidden="true"></span></div>'
         . '</div>'
         . '<div class="home-contact-form-card">' . contact_form_html($state, $action, true) . '</div>'
         . '</div></section>';

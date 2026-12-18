@@ -124,7 +124,7 @@ function policy_document_data(string $slug): array {
                     'icon' => 'mail',
                     'title' => '8. Reader contributions and contact',
                     'html' => '<p>Messages, suggestions and feedback may be sent through the website <a href="/contact">contact form</a>. Please do not submit confidential, sensitive or legally privileged information unless we have expressly agreed to receive it. We may choose not to publish unsolicited submissions and may edit or decline material that is unlawful, abusive, misleading, promotional or unrelated to our editorial scope.</p>'
-                        . '<p>Editorial enquiries and correction requests: <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a></p>',
+                        . '<p>Editorial enquiries and correction requests: <a href="mailto:hello@averpeak.com">hello@averpeak.com</a></p>',
                 ],
                 [
                     'icon' => 'file',
@@ -219,7 +219,7 @@ function policy_document_data(string $slug): array {
                 [
                     'icon' => 'mail',
                     'title' => '13. Contact',
-                    'html' => '<p>Questions about these terms or a website-related concern: <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a></p>',
+                    'html' => '<p>Questions about these terms or a website-related concern: <a href="mailto:hello@averpeak.com">hello@averpeak.com</a></p>',
                 ],
             ],
         ];
@@ -235,7 +235,7 @@ function policy_document_data(string $slug): array {
             [
                 'icon' => 'users',
                 'title' => '1. Who operates this website',
-                'html' => '<p>Averpeak is the shared portfolio, case-study library and editorial platform operated by Ahsan Jannat and Siam Samin. For privacy questions or requests about information submitted through this website, contact us at <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a>.</p>',
+                'html' => '<p>Averpeak is the shared portfolio, case-study library and editorial platform operated by Ahsan Jannat and Siam Samin. For privacy questions or requests about information submitted through this website, contact us at <a href="mailto:hello@averpeak.com">hello@averpeak.com</a>.</p>',
             ],
             [
                 'icon' => 'file',
@@ -293,7 +293,7 @@ function policy_document_data(string $slug): array {
                 'icon' => 'mail',
                 'title' => '9. Your choices and privacy requests',
                 'html' => '<p>Depending on the laws that apply to you, you may have rights to request access to, correction of or deletion of personal information, or to object to or restrict certain processing. You may also ask questions about how your information is used. We may need to verify your identity before acting on a request and may retain limited information where we have a lawful reason to do so.</p>'
-                    . '<p>To make a privacy request, email <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a> at any time and describe your request.</p>',
+                    . '<p>To make a privacy request, email <a href="mailto:hello@averpeak.com">hello@averpeak.com</a> at any time and describe your request.</p>',
             ],
             [
                 'icon' => 'users',

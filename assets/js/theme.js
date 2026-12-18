@@ -18,6 +18,6 @@
       if (window.tinymce && tinymce.activeEditor) alert('Save your work and reload to recolour the editor.');
     };
     label();
-    (document.querySelector('.header-actions, .top nav, aside') || document.body).appendChild(b);
+    (document.querySelector('.header-actions, .top nav, .login-topbar, .dash > aside') || document.body).appendChild(b);
   });
 })();

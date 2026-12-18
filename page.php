@@ -33,7 +33,8 @@ if ($slug === 'services') {
     $graph[] = schema_services_catalog_node();
     $graph[] = schema_faq_node(schema_services_faqs(), $url . '#faq');
 } elseif ($slug === 'faq') {
-    $faqPairs = schema_extract_html_faqs(render((string)$p['body']));
+    require_once __DIR__ . '/blog/faq_page.php';
+    $faqPairs = faq_library_pairs();
     $faqNode = schema_faq_node($faqPairs, $url . '#webpage');
     if ($faqNode) {
         $faqNode['url'] = $url;
@@ -81,6 +82,12 @@ if ($slug === 'services') {
 if ($slug === 'about') {
     require __DIR__ . '/blog/about_page.php';
     render_about_page($p, $contactState);
+    page_end();
+    exit;
+}
+if ($slug === 'faq') {
+    require_once __DIR__ . '/blog/faq_page.php';
+    render_faq_page($p);
     page_end();
     exit;
 }

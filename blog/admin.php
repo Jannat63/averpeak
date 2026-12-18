@@ -33,7 +33,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=10"><script src="/assets/js/theme.js?v=2"></script><script src="/assets/js/motion.js?v=6" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=11"><script src="/assets/js/theme.js?v=2"></script><script src="/assets/js/motion.js?v=6" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#9bd6c9" fill-opacity=".11"/><circle cx="490" cy="640" r="260" fill="#286f64" fill-opacity=".28"/><polygon points="270,800 450,210 640,340 640,800" fill="#0d221c" fill-opacity=".72"/><polygon points="450,210 640,340 640,800 450,800" fill="#173830" fill-opacity=".68"/><g stroke="#f6f4ee" stroke-opacity=".12" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a>';
@@ -153,46 +153,123 @@ $views = [
     'security' => 'Security',
 ];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
+$msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
+
+function admin_ico($k) {
+    $icons = [
+        'dashboard' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z" stroke-linejoin="round"/></svg>',
+        'case-studies' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18"/></svg>',
+        'write-case-study' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>',
+        'cs-categories' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg>',
+        'posts' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h8l4 4v12H7V4z"/><path d="M15 4v4h4M10 13h6M10 17h4" stroke-linecap="round"/></svg>',
+        'write' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'appearance' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" stroke-linecap="round"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14c2.1.4 3.5 2 3.5 4.5" stroke-linecap="round"/></svg>',
+        'media' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2.5 4 3.5" stroke-linejoin="round"/></svg>',
+        'pages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4" stroke-linecap="round"/></svg>',
+        'messages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>',
+        'activity' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'security' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'ext' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>',
+    ];
+    return $icons[$k] ?? $icons['pages'];
+}
+function admin_date($raw) {
+    $ts = $raw ? strtotime((string)$raw) : false;
+    return $ts ? date('M j, Y', $ts) : '—';
+}
 function state($r, $now) { return $r['status'] !== 'published' ? 'Draft' : ($r['published_at'] > $now ? 'Scheduled' : 'Published'); }
 function table($rows, $token, $now) {
     if (!$rows) { echo '<div class="none"><p>No posts here yet.</p><a class="btn" href="/admin?view=write">Write a post</a></div>'; return; }
     echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>';
-    foreach ($rows as $r) { $s = state($r, $now); $au = author($r['author'] ?? 'ahsan');
-        echo '<tr><td><a href="/admin?view=write&amp;id=' . $r['id'] . '"><strong>' . h($r['title']) . '</strong></a></td><td>' . h($au['name']) . '</td><td>' . h($r['category'] ?: '—') . '</td><td><span class="tag ' . $s . '">' . $s . '</span></td><td>' . h(substr((string)$r['published_at'], 0, 10)) . '</td><td><form method="post" action="/admin?view=posts" onsubmit="return confirm(\'Delete this post? This cannot be undone.\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '">'
+    foreach ($rows as $r) {
+        $s = state($r, $now); $au = author($r['author'] ?? 'ahsan');
+        $thumb = !empty($r['image'])
+            ? '<img class="tbl-thumb" src="' . h($r['image']) . '" alt="" loading="lazy">'
+            : '<span class="tbl-thumb tbl-thumb-empty" aria-hidden="true">' . admin_ico('posts') . '</span>';
+        echo '<tr><td><a class="tbl-title-link" href="/admin?view=write&amp;id=' . $r['id'] . '">' . $thumb . '<strong>' . h($r['title']) . '</strong></a></td>'
+            . '<td>' . h($au['name']) . '</td>'
+            . '<td>' . ($r['category'] ? '<span class="cat-pill">' . h($r['category']) . '</span>' : '—') . '</td>'
+            . '<td><span class="tag ' . $s . '">' . $s . '</span></td>'
+            . '<td class="tbl-date">' . h(admin_date($r['published_at'] ?? '')) . '</td>'
+            . '<td><form method="post" action="/admin?view=posts" onsubmit="return confirm(\'Delete this post? This cannot be undone.\')">' . $token . '<input type="hidden" name="id" value="' . $r['id'] . '">'
             . ($s === 'Published' ? '<a href="/blog/' . h($r['slug']) . '" target="_blank">View</a>' : '<a href="/admin?preview=1&amp;id=' . $r['id'] . '" target="_blank">Preview</a>') . '<button class="danger" name="delete">Delete</button></form></td></tr>';
     }
     echo '</tbody></table></div>';
 }
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="/blog/admin.css?v=10"><script src="/assets/js/theme.js?v=2"></script><script src="/assets/js/motion.js?v=6" defer></script></head><body class="dash"><aside><a class="brand" href="/admin">averpeak</a><nav>';
+
+$quickIndex = [];
+foreach ($views as $vk => $vl) $quickIndex[] = ['type' => 'Section', 'title' => $vl, 'url' => '/admin?view=' . $vk];
+foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetchAll() as $qcs) $quickIndex[] = ['type' => 'Case Study', 'title' => $qcs['title'], 'url' => '/admin?view=write-case-study&id=' . (int)$qcs['id']];
+foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
+foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
+
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=11"><script src="/assets/js/theme.js?v=2"></script><script src="/assets/js/motion.js?v=6" defer></script></head><body class="dash">';
+echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#286f64" fill-opacity=".22"/><circle cx="150" cy="260" r="110" stroke="#9bd6c9" stroke-opacity=".14" stroke-width="1.5"/></svg>';
+echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
-foreach ($views as $k => $l) echo (isset($groups[$k]) ? '<span class="group">' . $groups[$k] . '</span>' : '') . '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . $l . '</a>';
-echo '</nav><a href="/">View site ↗</a><a href="/services">View services ↗</a><a href="/case-studies/">View case studies ↗</a><a href="/blog/">View blog ↗</a><form method="post">' . $token . '<button name="logout">Sign out</button></form></aside><main><header><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1><div class="head-actions">' . ($view === 'write-case-study' ? '' : '<a class="btn" href="/admin?view=write-case-study">New case study</a>') . ($view === 'write' ? '' : '<a class="btn" href="/admin?view=write">New post</a>') . '</div></header>';
+foreach ($views as $k => $l) {
+    $badge = ($k === 'messages' && $msgCount > 0) ? '<span class="nav-badge">' . $msgCount . '</span>' : '';
+    echo (isset($groups[$k]) ? '<span class="group">' . $groups[$k] . '</span>' : '')
+        . '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . admin_ico($k) . '<span>' . $l . '</span>' . $badge . '</a>';
+}
+echo '<span class="group">Live site</span>';
+echo '<a href="/" target="_blank">' . admin_ico('ext') . '<span>View site ↗</span></a>';
+echo '<a href="/services" target="_blank">' . admin_ico('ext') . '<span>View services ↗</span></a>';
+echo '<a href="/case-studies/" target="_blank">' . admin_ico('ext') . '<span>View case studies ↗</span></a>';
+echo '<a href="/blog/" target="_blank">' . admin_ico('ext') . '<span>View blog ↗</span></a>';
+echo '</nav><form class="side-logout" method="post">' . $token . '<button name="logout"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></button></form></aside>';
+
+echo '<main><svg class="dash-bg-deco" viewBox="0 0 600 320" fill="none" aria-hidden="true"><circle cx="480" cy="40" r="220" fill="#286f64" fill-opacity=".06"/><circle cx="330" cy="-20" r="170" stroke="#286f64" stroke-opacity=".08" stroke-width="1.2"/></svg>';
+echo '<div class="dash-topbar"><div class="dash-search-wrap"><svg class="dash-search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21" stroke-linecap="round"/></svg><input type="search" id="dash-quick-search" placeholder="Search anything..." autocomplete="off" aria-label="Quick search admin"><kbd>Ctrl + K</kbd><div class="dash-search-results" id="dash-search-results" hidden></div></div>';
+echo '<div class="dash-top-actions"><a class="dash-bell" href="/admin?view=messages" title="Contact Messages (' . $msgCount . ')" aria-label="Contact Messages (' . $msgCount . ')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($msgCount > 0 ? '<span class="bell-dot" aria-hidden="true"></span>' : '') . '</a>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
+
+if ($view === 'dashboard') {
+    echo '<header class="dash-hero"><div><h1>Welcome back, <span aria-hidden="true">👋</span></h1><p class="dash-sub">Here\'s what\'s happening with your content and projects.</p></div></header>';
+} else {
+    echo '<header class="dash-page-head"><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1></header>';
+}
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
-$list = 'SELECT id,title,slug,author,category,status,published_at FROM posts';
+$list = 'SELECT id,title,slug,author,category,image,status,published_at FROM posts';
 if ($view === 'dashboard') {
     $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
     $csCount = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM case_studies WHERE $w", $a)->fetchColumn(); };
-    $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
     $pgCount = (int)q("SELECT COUNT(*) FROM pages WHERE status='published'")->fetchColumn();
+    $statItems = [
+        ['CS Published', $csCount("status='published' AND published_at<=?", [$now]), 'Live on site', 'posts', 'M4,24 Q14,18 24,20 T42,10 T60,6'],
+        ['CS Drafts', $csCount("status='draft'"), 'In progress', 'write', 'M4,22 Q16,22 26,18 T44,20 T60,16'],
+        ['Blog Published', $count("status='published' AND published_at<=?", [$now]), 'Active articles', 'activity', 'M4,25 Q18,20 28,15 T46,12 T60,5'],
+        ['Blog Scheduled', $count("status='published' AND published_at>?", [$now]), 'Queued', 'cs-categories', 'M4,22 Q20,21 32,20 T48,18 T60,17'],
+        ['Blog Drafts', $count("status='draft'"), 'In progress', 'pages', 'M4,23 Q18,19 30,22 T46,16 T60,18'],
+        ['Pages Live', $pgCount, 'Published CMS', 'security', 'M4,24 Q16,17 28,16 T44,10 T60,7'],
+    ];
     echo '<div class="stats">';
-    foreach ([
-        'CS Published' => $csCount("status='published' AND published_at<=?", [$now]),
-        'CS Drafts' => $csCount("status='draft'"),
-        'Blog Published' => $count("status='published' AND published_at<=?", [$now]),
-        'Blog Scheduled' => $count("status='published' AND published_at>?", [$now]),
-        'Blog Drafts' => $count("status='draft'"),
-        'Pages Live' => $pgCount,
-        'Messages' => $msgCount,
-    ] as $l => $n) echo "<div><strong>$n</strong>$l</div>";
-    echo '</div><section><h2>Recent Case Studies</h2>';
+    foreach ($statItems as [$lbl, $num, $note, $icoKey, $sparkPts]) {
+        echo '<div class="stat-card">'
+            . '<div class="stat-card-top"><span class="stat-ico">' . admin_ico($icoKey) . '</span><span class="stat-dots" aria-hidden="true">⋮</span></div>'
+            . '<div class="stat-card-body"><div><strong>' . (int)$num . '</strong><span class="stat-lbl">' . h($lbl) . '</span><span class="stat-note">' . h($note) . '</span></div>'
+            . '<svg class="stat-spark" viewBox="0 0 64 30" fill="none" aria-hidden="true"><path d="' . h($sparkPts) . '" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+            . '</div></div>';
+    }
+    echo '</div>';
+
+    echo '<section><div class="panel-head"><h2><span class="panel-ico">' . admin_ico('case-studies') . '</span>Recent Case Studies</h2><a class="panel-more" href="/admin?view=case-studies">View all →</a></div>';
     $recentCs = q("SELECT s.*, c.name AS category_name FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id ORDER BY s.id DESC LIMIT 5")->fetchAll();
     if (!$recentCs) echo '<div class="none"><p>No case studies yet.</p><a class="btn" href="/admin?view=write-case-study">Create your first case study</a></div>';
     else {
         echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Lead</th><th>Category</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>';
-        foreach ($recentCs as $rc) { $cst = cs_state($rc, $now); $ldSp = author($rc['lead_specialist'] ?? 'ahsan'); echo '<tr><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '"><strong>' . h($rc['title']) . '</strong></a></td><td>' . h($ldSp['name']) . '</td><td>' . h($rc['category_name'] ?: '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td>' . h(substr((string)$rc['updated_at'], 0, 10)) . '</td><td><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a></td></tr>'; }
+        foreach ($recentCs as $rc) {
+            $cst = cs_state($rc, $now); $ldSp = author($rc['lead_specialist'] ?? 'ahsan');
+            $csThumbSrc = $rc['card_image'] ?: ($rc['hero_image'] ?? '');
+            $csThumb = $csThumbSrc
+                ? '<img class="tbl-thumb" src="' . h($csThumbSrc) . '" alt="" loading="lazy">'
+                : '<span class="tbl-thumb tbl-thumb-empty" aria-hidden="true">' . admin_ico('case-studies') . '</span>';
+            echo '<tr><td><a class="tbl-title-link" href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">' . $csThumb . '<strong>' . h($rc['title']) . '</strong></a></td><td>' . h($ldSp['name']) . '</td><td>' . ($rc['category_name'] ? '<span class="cat-pill">' . h($rc['category_name']) . '</span>' : '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td class="tbl-date">' . h(admin_date($rc['updated_at'] ?: ($rc['published_at'] ?? ''))) . '</td><td><div class="row-actions"><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a>' . ($cst === 'Published' ? '<a href="/case-studies/' . h($rc['slug']) . '" target="_blank">View</a>' : '') . '</div></td></tr>';
+        }
         echo '</tbody></table></div>';
     }
-    echo '</section><section><h2>Recent Blog Posts</h2>'; table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now); echo '</section>';
+    echo '</section><section><div class="panel-head"><h2><span class="panel-ico">' . admin_ico('write') . '</span>Recent Blog Posts</h2><a class="panel-more" href="/admin?view=posts">View all →</a></div>';
+    table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now);
+    echo '</section>';
 } elseif ($view === 'case-studies') {
     render_cs_list_view($token, $now);
 } elseif ($view === 'write-case-study') {
@@ -300,4 +377,55 @@ JS;
 } else {
     echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
 }
-echo '</main></body></html>';
+echo '</main>';
+echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';
+echo <<<'JS'
+<script>
+(function(){
+  var inp = document.getElementById('dash-quick-search');
+  var box = document.getElementById('dash-search-results');
+  if (!inp || !box || !Array.isArray(window.__ADMIN_INDEX)) return;
+  function renderResults(q) {
+    var s = q.trim().toLowerCase();
+    if (!s) { box.hidden = true; box.textContent = ''; return; }
+    var hits = window.__ADMIN_INDEX.filter(function(it){
+      return it.title.toLowerCase().indexOf(s) !== -1 || it.type.toLowerCase().indexOf(s) !== -1;
+    }).slice(0, 8);
+    box.textContent = '';
+    if (!hits.length) {
+      var empty = document.createElement('div');
+      empty.className = 'dash-search-empty';
+      empty.textContent = 'No matching content or sections.';
+      box.appendChild(empty);
+    } else {
+      hits.forEach(function(h){
+        var a = document.createElement('a');
+        a.href = h.url;
+        var tag = document.createElement('small');
+        tag.textContent = h.type;
+        var txt = document.createElement('span');
+        txt.textContent = h.title;
+        a.appendChild(tag);
+        a.appendChild(txt);
+        box.appendChild(a);
+      });
+    }
+    box.hidden = false;
+  }
+  inp.addEventListener('input', function(){ renderResults(inp.value); });
+  inp.addEventListener('focus', function(){ if (inp.value.trim()) renderResults(inp.value); });
+  document.addEventListener('click', function(e){ if (!e.target.closest('.dash-search-wrap')) box.hidden = true; });
+  document.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      inp.focus();
+      inp.select();
+    } else if (e.key === 'Escape' && document.activeElement === inp) {
+      box.hidden = true;
+      inp.blur();
+    }
+  });
+})();
+</script>
+JS;
+echo '</body></html>';

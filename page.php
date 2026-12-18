@@ -3,7 +3,14 @@ require __DIR__ . '/blog/lib.php';
 $slug = (string)($_GET['slug'] ?? '');
 $p = q("SELECT * FROM pages WHERE slug=? AND status='published'", [$slug])->fetch();
 if (!$p) { http_response_code(404); readfile(__DIR__ . '/404.html'); exit; }
-$contactState = ($slug === 'contact') ? contact_process('/contact?sent=1') : null;
+$contactState = null;
+if ($slug === 'contact') {
+    $contactState = contact_process('/contact?sent=1');
+} elseif ($slug === 'services') {
+    $contactState = contact_process('/services?sent=1#contact');
+} elseif ($slug === 'about') {
+    $contactState = contact_process('/about?sent=1#contact');
+}
 $url = SITE . '/' . $slug;
 $type = ['about' => 'AboutPage', 'contact' => 'ContactPage', 'services' => 'CollectionPage', 'faq' => 'FAQPage'][$slug] ?? 'WebPage';
 $desc = $p['meta_description'] ?: ($p['intro'] ?: substr(trim(strip_tags((string)$p['body'])), 0, 155));
@@ -67,7 +74,13 @@ $head = '<meta property="og:type" content="website">'
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $head, $slug);
 if ($slug === 'services') {
     require __DIR__ . '/blog/services_page.php';
-    render_services_page($p);
+    render_services_page($p, $contactState);
+    page_end();
+    exit;
+}
+if ($slug === 'about') {
+    require __DIR__ . '/blog/about_page.php';
+    render_about_page($p, $contactState);
     page_end();
     exit;
 }

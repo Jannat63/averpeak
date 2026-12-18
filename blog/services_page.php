@@ -3,7 +3,7 @@
  * Structured Services Hub template for /services, matching the design architecture
  * of Ahsan Jannat's services.html adapted for Averpeak (Ahsan Jannat & Siam Samin).
  */
-function render_services_page(array $pageRow): void {
+function render_services_page(array $pageRow, ?array $contactState = null): void {
     $svgCheck = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.2 8.4l3.1 3.1L12.8 4.8"/></svg>';
     $svgArrow = '<span aria-hidden="true">→</span>';
     $ahsan = author('ahsan');
@@ -18,7 +18,7 @@ function render_services_page(array $pageRow): void {
         <h1>SEO, AEO, GEO &amp; <em>Meta Ads Services</em></h1>
         <p class="svc-hero-lead"><?= h($pageRow['intro'] ?: 'Data-driven SEO, AI search optimization, and paid social — plus technical audits, security-aware SEO, and systems support — built around measurable traffic, enquiries, and revenue.') ?></p>
         <div class="svc-hero-actions">
-          <a class="btn btn-primary" href="/contact">Start a Project ↗</a>
+          <a class="btn btn-primary" href="#contact">Start a Project <span aria-hidden="true">↓</span></a>
           <a class="btn btn-secondary" href="#pricing">View Pricing &amp; Packages</a>
         </div>
         <div class="svc-stat-row">
@@ -408,7 +408,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>Schema markup basics</li>
           <li><?= $svgCheck ?>Monthly Search Console report</li>
         </ul>
-        <a href="/contact?service=SEO&amp;plan=Starter" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=SEO&amp;plan=Starter#contact" class="btn btn-secondary price-cta">Get Started</a>
       </div>
 
       <div class="price-card popular">
@@ -426,7 +426,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>Competitor gap analysis</li>
           <li><?= $svgCheck ?>2x monthly strategy calls</li>
         </ul>
-        <a href="/contact?service=SEO&amp;plan=Growth" class="btn btn-primary price-cta">Get Started</a>
+        <a href="/services?service=SEO&amp;plan=Growth#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
       <div class="price-card">
@@ -442,7 +442,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>Security-Aware SEO audit included</li>
           <li><?= $svgCheck ?>Weekly progress calls &amp; priority support</li>
         </ul>
-        <a href="/contact?service=SEO&amp;plan=Authority" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=SEO&amp;plan=Authority#contact" class="btn btn-secondary price-cta">Get Started</a>
       </div>
     </div>
 
@@ -460,7 +460,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>3 ad copy &amp; creative variants</li>
           <li><?= $svgCheck ?>Bi-weekly performance report</li>
         </ul>
-        <a href="/contact?service=Meta+Ads&amp;plan=Launch" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=Meta+Ads&amp;plan=Launch#contact" class="btn btn-secondary price-cta">Get Started</a>
       </div>
 
       <div class="price-card popular">
@@ -478,7 +478,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>6 creative &amp; copy test variants</li>
           <li><?= $svgCheck ?>Weekly reporting &amp; monthly call</li>
         </ul>
-        <a href="/contact?service=Meta+Ads&amp;plan=Scale" class="btn btn-primary price-cta">Get Started</a>
+        <a href="/services?service=Meta+Ads&amp;plan=Scale#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
       <div class="price-card">
@@ -494,7 +494,7 @@ function render_services_page(array $pageRow): void {
           <li><?= $svgCheck ?>CRM / lead-sync attribution support</li>
           <li><?= $svgCheck ?>Weekly strategy calls &amp; SEO combo option</li>
         </ul>
-        <a href="/contact?service=Meta+Ads&amp;plan=Dominate" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=Meta+Ads&amp;plan=Dominate#contact" class="btn btn-secondary price-cta">Get Started</a>
       </div>
     </div>
 
@@ -503,21 +503,21 @@ function render_services_page(array $pageRow): void {
         <h3>Don't see your exact situation here?</h3>
         <p>Whether you have a tighter starting budget, multiple domains, or need a single one-time technical audit, share your goals and we'll shape a practical package around them.</p>
       </div>
-      <a href="/contact?service=Custom+Package" class="btn btn-primary">Tell Us Your Budget ↗</a>
+      <a href="/services?service=Custom+Package#contact" class="btn btn-primary">Tell Us Your Budget <span aria-hidden="true">↓</span></a>
     </div>
 
     <div class="hub-from">
       <h3>Just need one specific service?</h3>
       <p>Starting points by discipline — all transparent and adaptable.</p>
       <div class="hub-from-grid">
-        <div class="hub-from-row"><a href="/contact?service=SEO">SEO Service</a><span>from $299 · full package (Starter)</span></div>
-        <div class="hub-from-row"><a href="/contact?service=AEO">AEO Service</a><span>in Growth package · from $599</span></div>
-        <div class="hub-from-row"><a href="/contact?service=GEO">GEO Service</a><span>in Authority package · from $999</span></div>
-        <div class="hub-from-row"><a href="/contact?service=Local+SEO">Local SEO &amp; GBP</a><span>in SEO packages · standalone scoped on request</span></div>
-        <div class="hub-from-row"><a href="/contact?service=Technical+SEO">Technical SEO Audit</a><span>from $299 · one-time project</span></div>
-        <div class="hub-from-row"><a href="/contact?service=Meta+Ads">Meta Ads Management</a><span>from $299 + ad spend · full package</span></div>
-        <div class="hub-from-row"><a href="/contact?service=Security-Aware+SEO">Security-Aware SEO</a><span>add-on · in Authority package</span></div>
-        <div class="hub-from-row"><a href="/contact?service=IT+Support">IT Support &amp; Systems</a><span>custom quote · project or monthly</span></div>
+        <div class="hub-from-row"><a href="/services?service=SEO#contact">SEO Service</a><span>from $299 · full package (Starter)</span></div>
+        <div class="hub-from-row"><a href="/services?service=AEO#contact">AEO Service</a><span>in Growth package · from $599</span></div>
+        <div class="hub-from-row"><a href="/services?service=GEO#contact">GEO Service</a><span>in Authority package · from $999</span></div>
+        <div class="hub-from-row"><a href="/services?service=Local+SEO#contact">Local SEO &amp; GBP</a><span>in SEO packages · standalone scoped on request</span></div>
+        <div class="hub-from-row"><a href="/services?service=Technical+SEO#contact">Technical SEO Audit</a><span>from $299 · one-time project</span></div>
+        <div class="hub-from-row"><a href="/services?service=Meta+Ads#contact">Meta Ads Management</a><span>from $299 + ad spend · full package</span></div>
+        <div class="hub-from-row"><a href="/services?service=Security-Aware+SEO#contact">Security-Aware SEO</a><span>add-on · in Authority package</span></div>
+        <div class="hub-from-row"><a href="/services?service=IT+Support#contact">IT Support &amp; Systems</a><span>custom quote · project or monthly</span></div>
       </div>
     </div>
   </div>
@@ -542,15 +542,29 @@ function render_services_page(array $pageRow): void {
   </div>
 </section>
 
-<section class="wrap svc-cta-section">
-  <div class="svc-cta-band">
-    <div>
-      <h2>Ready to grow your visibility?</h2>
-      <p>Tell us about your website and goals — SEO, AI search, Meta Ads, or all three. No commitment required.</p>
+<section class="home-contact-band" id="contact" aria-labelledby="svc-contact-heading">
+  <div class="wrap home-contact-grid">
+    <div class="home-contact-intro">
+      <p class="eyebrow">Start a Project</p>
+      <h2 id="svc-contact-heading">Ready to grow your visibility?</h2>
+      <p class="lead">Tell us which service or package fits your goals — SEO, AEO, GEO, Technical SEO, or Meta Ads. We review your website personally and reply with an actionable roadmap.</p>
+      <div class="home-contact-cards">
+        <div class="home-contact-card">
+          <strong><?= h($ahsan['name']) ?></strong>
+          <span><?= h($ahsan['expertise_line']) ?></span>
+          <a href="mailto:ajbmix63@gmail.com">ajbmix63@gmail.com</a>
+          <small>Dhaka, Bangladesh &middot; +880 1643-644550</small>
+        </div>
+        <div class="home-contact-card">
+          <strong><?= h($siam['name']) ?></strong>
+          <span><?= h($siam['expertise_line']) ?></span>
+          <a href="mailto:siam@siamsamin.com">siam@siamsamin.com</a>
+          <small>Satkhira, Bangladesh &middot; +880 1751-946662</small>
+        </div>
+      </div>
     </div>
-    <div class="svc-cta-btns">
-      <a class="btn svc-cta-btn-light" href="/contact">Start a Project ↗</a>
-      <a class="btn svc-cta-btn-ghost" href="/case-studies/">Explore Case Studies ↗</a>
+    <div class="home-contact-form-card">
+      <?= contact_form_html($contactState ?: ['note' => '', 'sent' => false, 'in' => ['name' => '', 'email' => '', 'subject' => '', 'message' => '']], '/services#contact') ?>
     </div>
   </div>
 </section>

@@ -4,6 +4,7 @@
     '.card', '.cs-card', '.cs-featured', '.cs-owner-banner', '.person-card',
     '.blog-invite', '.cs-section', '.cs-chart-card', '.cs-callout', '.cs-cta-banner',
     '.author', '.home-contact-card', '.home-contact-form-card',
+    '.about-founder-card', '.about-evidence-card', '.author-cs-mini', '.author-cta-box',
     '.hero-kpi-card', '.hero-kpi-sub', '.cap-item', '.expertise-card',
     '.cs-showcase-card', '.process-step', '.process-cta-card', '.home-insight-card',
     '.svc-stat-card', '.svc-dash-card', '.hub-choose', '.hub-svc',

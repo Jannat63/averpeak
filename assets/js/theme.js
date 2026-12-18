@@ -2,7 +2,7 @@
 (function () {
   var root = document.documentElement, saved;
   try { saved = localStorage.getItem('theme'); } catch (e) {}
-  root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = saved === 'dark' ? 'dark' : 'light'; // light first; dark only if the visitor chose it
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'theme-btn';
@@ -18,6 +18,9 @@
       if (window.tinymce && tinymce.activeEditor) alert('Save your work and reload to recolour the editor.');
     };
     label();
-    (document.querySelector('.header-actions, .top nav, .login-topbar, .dash > aside') || document.body).appendChild(b);
+    var host = document.querySelector('.header-actions') || document.querySelector('.login-topbar') || document.querySelector('.dash > aside') || document.querySelector('.top nav');
+    if (!host) { document.body.appendChild(b); return; }
+    var toggle = host.querySelector('.nav-toggle');
+    if (toggle) host.insertBefore(b, toggle); else host.appendChild(b);
   });
 })();

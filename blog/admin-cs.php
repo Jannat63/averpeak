@@ -539,14 +539,14 @@ function render_cs_editor_view($token) {
 
     echo '<section><h2>Media</h2>';
     if ($cs['hero_image']) echo '<img class="thumb" src="' . h($cs['hero_image']) . '" alt="">';
-    echo '<label>Hero Image Upload (JPG/PNG/WebP/AVIF &lt;4MB)<input type="file" name="hero_upload" accept="image/*"></label>'
+    echo '<label>Hero Image Upload<span class="upload-spec">Recommended: <strong>1200 &times; 900 px</strong> (4:3 landscape) &middot; under 4 MB</span><input type="file" name="hero_upload" accept="image/*"></label>'
         . '<label>Or Hero Image Path / URL<input name="hero_image" value="' . h($cs['hero_image']) . '"></label>'
         . '<label>Hero Alt Text<input name="hero_image_alt" value="' . h($cs['hero_image_alt']) . '"></label><hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">';
     if ($cs['card_image']) echo '<img class="thumb" src="' . h($cs['card_image']) . '" alt="">';
-    echo '<label>Card Thumbnail Upload (optional)<input type="file" name="card_upload" accept="image/*"></label>'
+    echo '<label>Card Thumbnail Upload (optional)<span class="upload-spec">Recommended: <strong>1280 &times; 720 px</strong> (16:9 landscape) &middot; under 4 MB</span><input type="file" name="card_upload" accept="image/*"></label>'
         . '<label>Or Card Image Path / URL<input name="card_image" value="' . h($cs['card_image']) . '"></label>'
         . '<label>Card Alt Text<input name="card_image_alt" value="' . h($cs['card_image_alt']) . '"></label><hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">'
-        . '<label>Social Share (OG) Image Upload<input type="file" name="og_upload" accept="image/*"></label>'
+        . '<label>Social Share (OG) Image Upload<span class="upload-spec">Recommended: <strong>1200 &times; 630 px</strong> (1.91:1 social) &middot; under 4 MB</span><input type="file" name="og_upload" accept="image/*"></label>'
         . '<label>Or OG Image Path / URL<input name="og_image" value="' . h($cs['og_image']) . '"></label>'
         . '</section>';
 
@@ -695,7 +695,7 @@ function render_cs_editor_view($token) {
       } else if (b.type === 'image') {
         body.innerHTML = `
           <label>Image URL / Path<input data-k="src" value="${esc(p.src)}"></label>
-          <label>Or Upload Image<input type="file" accept="image/*" class="blk-upload"></label>
+          <label>Or Upload Image<span class="upload-spec">Recommended: <strong>1200 &times; 675 px</strong> (16:9, min 800 px wide) &middot; under 4 MB</span><input type="file" accept="image/*" class="blk-upload"></label>
           <div class="grid-2col">
             <label>Alt text<input data-k="alt" value="${esc(p.alt)}"></label>
             <label>Caption<input data-k="caption" value="${esc(p.caption)}"></label>
@@ -721,7 +721,7 @@ function render_cs_editor_view($token) {
       } else if (b.type === 'gallery') {
         const lines = (p.items || []).map(it => `${it.src || ''} | ${it.alt || ''} | ${it.caption || ''}`).join('\n');
         body.innerHTML = `<label>Gallery Images (one per line: <code>url | alt | caption</code>)<textarea rows="4" class="blk-gal">${esc(lines)}</textarea></label>
-          <label>Upload &amp; Append Image<input type="file" accept="image/*" class="blk-upload"></label>`;
+          <label>Upload &amp; Append Image<span class="upload-spec">Recommended: <strong>1200 &times; 750 px</strong> (16:10 landscape) &middot; under 4 MB</span><input type="file" accept="image/*" class="blk-upload"></label>`;
         body.querySelector('.blk-gal').addEventListener('input', e => {
           p.items = e.target.value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => ({ src: a[0], alt: a[1] || '', caption: a[2] || '' }));
           syncHidden();

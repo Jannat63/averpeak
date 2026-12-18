@@ -76,7 +76,206 @@ if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme 
 JS;
 }
 function render_messages_view($token) {
-    $rows = q('SELECT * FROM messages ORDER BY id DESC LIMIT 100')->fetchAll();
-    if (!$rows) echo '<section><p>No messages yet.</p></section>';
-    foreach ($rows as $m) echo '<section><h2>' . h($m['subject'] ?: 'Message') . '</h2><p><strong>' . h($m['name']) . '</strong> · <a href="mailto:' . h($m['email']) . '">' . h($m['email']) . '</a> · ' . h($m['created_at']) . '</p><p>' . nl2br(h($m['message'])) . '</p><form method="post" action="/admin?view=messages" onsubmit="return confirm(\'Delete this message?\')">' . $token . '<input type="hidden" name="id" value="' . (int)$m['id'] . '"><button class="danger" name="delete_msg">Delete</button></form></section>';
+    $rows = q('SELECT * FROM messages ORDER BY id DESC LIMIT 200')->fetchAll();
+    if (!$rows) {
+        echo '<section class="msg-empty"><p>No enquiry messages yet. Submissions from Home, Services, About, and Contact forms will appear here.</p></section>';
+        return;
+    }
+    $msgIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg>';
+    $calIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18" stroke-linecap="round"/></svg>';
+    $clkIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>';
+    $chevIco = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 4l4 4-4 4"/></svg>';
+
+    $prepared = [];
+    foreach ($rows as $r) {
+        $rawDt = (string)($r['created_at'] ?? '');
+        $ts = $rawDt !== '' ? strtotime($rawDt) : false;
+        $dateLabel = $ts ? date('M j, Y', $ts) : substr($rawDt, 0, 10);
+        $timeLabel = $ts ? date('g:i A', $ts) : '';
+        $codeDate = $ts ? date('YmdHis', $ts) : preg_replace('~\D+~', '', $rawDt);
+        $preview = trim((string)preg_replace('~\s+~', ' ', (string)($r['message'] ?? '')));
+        $prepared[] = [
+            'id' => (int)$r['id'],
+            'code' => '#MSG-' . ($codeDate ?: (string)$r['id']) . '-' . (int)$r['id'],
+            'name' => (string)($r['name'] ?? ''),
+            'email' => (string)($r['email'] ?? ''),
+            'subject' => (string)($r['subject'] ?? ''),
+            'message' => (string)($r['message'] ?? ''),
+            'preview' => $preview,
+            'date' => $dateLabel,
+            'time' => $timeLabel,
+            'ts' => $ts ? (int)$ts : 0,
+        ];
+    }
+
+    echo '<div class="msg-shell">';
+    echo '<div class="msg-toolbar">'
+        . '<div class="msg-filter-group">'
+        . '<select id="msg-filter-mode" aria-label="Filter messages">'
+        . '<option value="all">All Messages (' . count($prepared) . ')</option>'
+        . '<option value="subject">With Subject / URL</option>'
+        . '<option value="week">Last 7 Days</option>'
+        . '</select>'
+        . '<input type="search" id="msg-search" placeholder="Filter by sender, email or keyword..." aria-label="Filter messages">'
+        . '</div>'
+        . '<div class="msg-pager" id="msg-pager">'
+        . '<span id="msg-range"></span>'
+        . '<button type="button" class="msg-pg-btn" id="msg-prev" aria-label="Previous page">‹</button>'
+        . '<span class="msg-pg-nums" id="msg-pg-nums"></span>'
+        . '<button type="button" class="msg-pg-btn" id="msg-next" aria-label="Next page">›</button>'
+        . '</div>'
+        . '</div>';
+
+    echo '<div class="msg-stage">';
+    echo '<div class="msg-list" id="msg-list" role="listbox" aria-label="Enquiry messages">';
+    foreach ($prepared as $idx => $item) {
+        $titleLine = $item['name'] ?: ($item['subject'] ?: $item['email']);
+        $subSnippet = ($item['subject'] ? $item['subject'] . ' · ' : '') . $item['preview'];
+        $searchBlob = strtolower($item['name'] . ' ' . $item['email'] . ' ' . $item['subject'] . ' ' . $item['message'] . ' ' . $item['code']);
+        echo '<button type="button" class="msg-row' . ($idx === 0 ? ' is-active' : '') . '"'
+            . ' data-msg-id="' . $item['id'] . '"'
+            . ' data-msg-search="' . h($searchBlob) . '"'
+            . ' data-msg-subject="' . ($item['subject'] !== '' ? '1' : '0') . '"'
+            . ' data-msg-ts="' . $item['ts'] . '"'
+            . ' role="option" aria-selected="' . ($idx === 0 ? 'true' : 'false') . '">'
+            . '<span class="msg-row-ico">' . $msgIco . '</span>'
+            . '<span class="msg-row-main">'
+            . '<strong>' . h($titleLine) . '</strong>'
+            . '<small>' . h($subSnippet) . '</small>'
+            . '</span>'
+            . '<span class="msg-row-time"><b>' . h($item['date']) . '</b><small>' . h($item['time']) . '</small></span>'
+            . '<span class="msg-row-chev">' . $chevIco . '</span>'
+            . '</button>';
+    }
+    echo '</div>';
+
+    $first = $prepared[0];
+    echo '<aside class="msg-reader" id="msg-reader" aria-label="Selected message details">'
+        . '<div class="msg-reader-head">'
+        . '<span class="msg-row-ico">' . $msgIco . '</span>'
+        . '<div class="msg-reader-title">'
+        . '<h2 id="mr-name">' . h($first['name'] ?: 'Enquiry') . '</h2>'
+        . '<div class="msg-reader-dt">'
+        . '<span>' . $calIco . '<span id="mr-date">' . h($first['date']) . '</span></span>'
+        . '<span>' . $clkIco . '<span id="mr-time">' . h($first['time']) . '</span></span>'
+        . '</div></div>'
+        . '<button type="button" class="msg-close" id="mr-close" aria-label="Close message details">×</button>'
+        . '</div>'
+        . '<div class="msg-reader-subject" id="mr-subject-wrap"' . ($first['subject'] === '' ? ' hidden' : '') . '><span>Subject / URL:</span> <strong id="mr-subject">' . h($first['subject']) . '</strong></div>'
+        . '<div class="msg-reader-box"><p id="mr-body">' . h($first['message']) . '</p></div>'
+        . '<dl class="msg-reader-meta">'
+        . '<div><dt># Message ID</dt><dd id="mr-code">' . h($first['code']) . '</dd></div>'
+        . '<div><dt>@ Sender Email</dt><dd><a id="mr-email" href="mailto:' . h($first['email']) . '">' . h($first['email']) . '</a></dd></div>'
+        . '</dl>'
+        . '<div class="msg-reader-actions">'
+        . '<a class="btn btn-sm" id="mr-reply" href="mailto:' . h($first['email']) . '?subject=' . rawurlencode('Re: ' . ($first['subject'] ?: 'Averpeak enquiry')) . '">Reply via Email →</a>'
+        . '<form method="post" action="/admin?view=messages" onsubmit="return confirm(\'Delete this message?\')">' . $token . '<input type="hidden" name="id" id="mr-del-id" value="' . $first['id'] . '"><button class="danger btn-sm" name="delete_msg">Delete</button></form>'
+        . '</div>'
+        . '</aside>';
+    echo '</div></div>';
+
+    echo '<script>window.__ADMIN_MSGS=' . json_encode($prepared, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';
+    echo <<<'JS'
+<script>
+(function(){
+  var data = Array.isArray(window.__ADMIN_MSGS) ? window.__ADMIN_MSGS : [];
+  if (!data.length) return;
+  var byId = {};
+  data.forEach(function(m){ byId[String(m.id)] = m; });
+
+  var listEl = document.getElementById('msg-list');
+  var rows = Array.prototype.slice.call(listEl.querySelectorAll('.msg-row'));
+  var reader = document.getElementById('msg-reader');
+  var modeSel = document.getElementById('msg-filter-mode');
+  var searchInp = document.getElementById('msg-search');
+  var rangeEl = document.getElementById('msg-range');
+  var numsEl = document.getElementById('msg-pg-nums');
+  var prevBtn = document.getElementById('msg-prev');
+  var nextBtn = document.getElementById('msg-next');
+  var closeBtn = document.getElementById('mr-close');
+
+  var perPage = 6;
+  var page = 1;
+  var filtered = rows.slice();
+
+  function openMessage(id) {
+    var m = byId[String(id)];
+    if (!m || !reader) return;
+    rows.forEach(function(r){
+      var active = r.getAttribute('data-msg-id') === String(id);
+      r.classList.toggle('is-active', active);
+      r.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('mr-name').textContent = m.name || 'Enquiry';
+    document.getElementById('mr-date').textContent = m.date || '';
+    document.getElementById('mr-time').textContent = m.time || '';
+    var subWrap = document.getElementById('mr-subject-wrap');
+    document.getElementById('mr-subject').textContent = m.subject || '';
+    subWrap.hidden = !m.subject;
+    document.getElementById('mr-body').textContent = m.message || '';
+    document.getElementById('mr-code').textContent = m.code || '';
+    var emailEl = document.getElementById('mr-email');
+    emailEl.textContent = m.email || '';
+    emailEl.href = m.email ? 'mailto:' + m.email : '#';
+    document.getElementById('mr-reply').href = m.email ? ('mailto:' + m.email + '?subject=' + encodeURIComponent('Re: ' + (m.subject || 'Averpeak enquiry'))) : '#';
+    document.getElementById('mr-del-id').value = m.id;
+    reader.hidden = false;
+  }
+
+  function renderPage() {
+    var total = filtered.length;
+    var pages = Math.max(1, Math.ceil(total / perPage));
+    if (page > pages) page = pages;
+    var start = (page - 1) * perPage;
+    var end = Math.min(total, start + perPage);
+
+    rows.forEach(function(r){ r.hidden = true; });
+    filtered.slice(start, end).forEach(function(r){ r.hidden = false; });
+
+    rangeEl.textContent = total ? ('Showing ' + (start + 1) + '–' + end + ' of ' + total) : '0 messages';
+    prevBtn.disabled = page <= 1;
+    nextBtn.disabled = page >= pages;
+    numsEl.textContent = '';
+    for (var p = 1; p <= pages; p++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'msg-pg-btn' + (p === page ? ' is-cur' : '');
+      b.textContent = p;
+      b.setAttribute('data-page', p);
+      b.addEventListener('click', function(){ page = parseInt(this.getAttribute('data-page'), 10); renderPage(); });
+      numsEl.appendChild(b);
+    }
+  }
+
+  function applyFilters() {
+    var q = (searchInp.value || '').trim().toLowerCase();
+    var mode = modeSel.value;
+    var cutoff = Math.floor(Date.now() / 1000) - (7 * 86400);
+    filtered = rows.filter(function(r){
+      if (mode === 'subject' && r.getAttribute('data-msg-subject') !== '1') return false;
+      if (mode === 'week' && parseInt(r.getAttribute('data-msg-ts') || '0', 10) < cutoff) return false;
+      if (q && (r.getAttribute('data-msg-search') || '').indexOf(q) === -1) return false;
+      return true;
+    });
+    page = 1;
+    renderPage();
+  }
+
+  rows.forEach(function(r){
+    r.addEventListener('click', function(){ openMessage(r.getAttribute('data-msg-id')); });
+  });
+  modeSel.addEventListener('change', applyFilters);
+  searchInp.addEventListener('input', applyFilters);
+  prevBtn.addEventListener('click', function(){ if (page > 1) { page--; renderPage(); } });
+  nextBtn.addEventListener('click', function(){ page++; renderPage(); });
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function(){
+      reader.hidden = true;
+      rows.forEach(function(r){ r.classList.remove('is-active'); r.setAttribute('aria-selected', 'false'); });
+    });
+  }
+  renderPage();
+})();
+</script>
+JS;
 }

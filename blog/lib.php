@@ -151,7 +151,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=18">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=19">
   <script src="/assets/js/theme.js?v=2"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -384,34 +384,92 @@ function contact_process(string $redirectTo): array {
     return ['sent' => $sent, 'note' => $note, 'in' => $in, 'sign' => $sign];
 }
 
-function contact_form_html(array $state, string $action): string {
+function contact_form_html(array $state, string $action, bool $withCardHeader = true): string {
     if ($state['sent']) {
-        return '<p class="notice" role="status">Thank you. Your message has been received and we will respond shortly.</p>';
+        return '<div class="cf-sent" role="status"><span class="cf-sent-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Message sent</strong><p>Thank you. Your message has been received and we will respond shortly.</p></div></div>';
     }
     $t = time();
-    $in = $state['in'];
+    $in = $state['in'] ?? ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
+    $signFn = is_callable($state['sign'] ?? null) ? $state['sign'] : function () { return ''; };
     $out = '';
+    if ($withCardHeader) {
+        $out .= '<div class="cf-card-head"><span class="cf-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke-linejoin="round" stroke-linecap="round"/></svg></span><h3>Send a Message</h3><span class="cf-sparkle" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg></span></div>';
+    }
     if ($state['note']) {
         $out .= '<p class="notice" role="alert">' . h($state['note']) . '</p>';
     }
     $out .= '<form class="contact-form" method="post" action="' . h($action) . '">'
         . '<input type="hidden" name="contact_submit" value="1">'
         . '<input type="hidden" name="t" value="' . $t . '">'
-        . '<input type="hidden" name="sig" value="' . h(($state['sign'])($t)) . '">'
+        . '<input type="hidden" name="sig" value="' . h($signFn($t)) . '">'
         . '<label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>';
+
+    $userIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke-linecap="round"/></svg>';
+    $mailIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
+    $linkIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M10 13a5 5 0 007.5.5l2.5-2.5a5 5 0 00-7-7L11.5 5.5" stroke-linecap="round"/><path d="M14 11a5 5 0 00-7.5-.5L4 13a5 5 0 007 7l1.5-1.5" stroke-linecap="round"/></svg>';
+    $msgIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h16v10H8l-4 4V6z" stroke-linejoin="round"/></svg>';
+    $lockIco = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke-linecap="round"/></svg>';
+
     $fields = [
-        'name' => ['Name', 'text', 'required', 'Your name'],
-        'email' => ['Email', 'email', 'required', 'you@company.com'],
-        'subject' => ['Subject / Website URL', 'text', '', 'e.g. Technical SEO audit for example.com'],
+        'name' => ['Name', 'text', 'required', 'Your name', $userIco],
+        'email' => ['Email', 'email', 'required', 'you@company.com', $mailIco],
+        'subject' => ['Subject / Website URL', 'text', '', 'e.g. Technical SEO audit for example.com', $linkIco],
     ];
     foreach ($fields as $k => $f) {
-        $out .= '<label>' . h($f[0]) . '<input type="' . $f[1] . '" name="' . $k . '" value="' . h($in[$k]) . '" placeholder="' . h($f[3]) . '" ' . $f[2] . '></label>';
+        $out .= '<label>' . h($f[0]) . '<span class="cf-field"><span class="cf-field-ico">' . $f[4] . '</span><input type="' . $f[1] . '" name="' . $k . '" value="' . h($in[$k]) . '" placeholder="' . h($f[3]) . '" ' . $f[2] . '></span></label>';
     }
-    $out .= '<label>Message<textarea name="message" rows="5" maxlength="5000" placeholder="Tell us about your website, goals, or timeline..." required>' . h($in['message']) . '</textarea></label>'
-        . '<button class="btn btn-primary" type="submit">Send Message ↗</button>'
-        . '<p class="contact-privacy"><small>See our <a href="' . privacy_url() . '">privacy information</a>.</small></p>'
+    $out .= '<label>Message<span class="cf-field cf-field--area"><span class="cf-field-ico">' . $msgIco . '</span><textarea name="message" rows="5" maxlength="5000" placeholder="Tell us about your website, goals, or timeline..." required>' . h($in['message']) . '</textarea></span></label>'
+        . '<button class="btn cf-submit" type="submit">Send Message <span aria-hidden="true">→</span></button>'
+        . '<p class="contact-privacy"><small>' . $lockIco . '<span>We respect your <a href="' . privacy_url() . '">privacy information</a>. No spam, ever.</span></small></p>'
         . '</form>';
     return $out;
+}
+
+function render_enquiry_section(array $state, string $action, array $opts = []): string {
+    $ahsan = author('ahsan');
+    $siam = author('siam');
+    $eyebrow = (string)($opts['eyebrow'] ?? 'Project Enquiry');
+    $lead = (string)($opts['lead'] ?? 'Share your website URL, search or paid acquisition goals, and timeline. We review your setup personally and reply with clear next steps.');
+    $headingId = (string)($opts['heading_id'] ?? 'home-contact-heading');
+    $mailIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
+    $phoneIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2C9.8 20.5 3.5 14.2 3 6a2 2 0 012-2z" stroke-linejoin="round"/></svg>';
+
+    $cards = [
+        [$ahsan, 'ajbmix63@gmail.com', '+880 1643-644550 · Dhaka, BD'],
+        [$siam, 'siam@siamsamin.com', '+880 1751-946662 · Satkhira, BD'],
+    ];
+    $cardsHtml = '';
+    foreach ($cards as [$sp, $email, $phone]) {
+        $isCutout = ($sp['photo'] ?? '') === '/assets/img/ahsan-jannat.webp';
+        $avatar = !empty($sp['photo'])
+            ? '<span class="enquiry-avatar' . ($isCutout ? ' is-cutout' : '') . '">' . img($sp['photo'], $sp['name'], 'loading="lazy"') . '</span>'
+            : '<span class="enquiry-avatar enquiry-avatar--init" aria-hidden="true">' . h($sp['key'] === 'ahsan' ? 'AJ' : 'SS') . '</span>';
+        $cardsHtml .= '<div class="home-contact-card">'
+            . '<div class="enquiry-card-top">' . $avatar . '<div><strong>' . h($sp['name']) . '</strong><span>' . h($sp['expertise_line']) . '</span></div></div>'
+            . '<div class="enquiry-card-meta">'
+            . '<a href="mailto:' . h($email) . '">' . $mailIco . '<span>' . h($email) . '</span></a>'
+            . '<small>' . $phoneIco . '<span>' . h($phone) . '</span></small>'
+            . '</div></div>';
+    }
+
+    return '<section class="home-contact-band" id="contact" aria-labelledby="' . h($headingId) . '">'
+        . '<svg class="enquiry-deco" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+        . '<circle cx="1180" cy="110" r="360" fill="#286f64" fill-opacity=".07"/>'
+        . '<circle cx="1120" cy="240" r="420" stroke="#286f64" stroke-opacity=".08" stroke-width="1.2"/>'
+        . '<ellipse cx="42" cy="430" rx="58" ry="18" transform="rotate(-18 42 430)" fill="#286f64" fill-opacity=".14"/>'
+        . '<ellipse cx="18" cy="472" rx="48" ry="16" transform="rotate(-32 18 472)" fill="#286f64" fill-opacity=".11"/>'
+        . '<ellipse cx="110" cy="495" rx="74" ry="28" fill="#286f64" fill-opacity=".07"/>'
+        . '</svg>'
+        . '<div class="wrap home-contact-grid">'
+        . '<div class="home-contact-intro">'
+        . '<div class="enquiry-eyebrow-row"><span class="enquiry-eyebrow-line" aria-hidden="true"></span><p class="eyebrow">' . h($eyebrow) . '</p></div>'
+        . '<h2 id="' . h($headingId) . '">Start a project or <em>request an audit.</em></h2>'
+        . '<p class="lead">' . h($lead) . '</p>'
+        . '<div class="home-contact-cards">' . $cardsHtml . '</div>'
+        . '<div class="enquiry-sig"><span class="enquiry-sig-bar" aria-hidden="true"></span><em>Let&rsquo;s grow together</em><span class="enquiry-sig-line" aria-hidden="true"></span></div>'
+        . '</div>'
+        . '<div class="home-contact-form-card">' . contact_form_html($state, $action, true) . '</div>'
+        . '</div></section>';
 }
 
 function author($key) {

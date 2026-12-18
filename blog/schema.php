@@ -118,6 +118,41 @@ function schema_org_node(): array {
             ['@id' => SITE . '/#ahsan'],
             ['@id' => SITE . '/#siam'],
         ],
+        'address' => [
+            '@type' => 'PostalAddress',
+            'addressLocality' => 'Dhaka & Satkhira',
+            'addressCountry' => 'BD',
+        ],
+        'contactPoint' => [
+            [
+                '@type' => 'ContactPoint',
+                'contactType' => 'sales',
+                'email' => cfg('contact_email') ?: 'hello@averpeak.com',
+                'telephone' => cfg('contact_phone') ?: '+880 1643-644550',
+                'url' => SITE . '/contact',
+                'availableLanguage' => ['English', 'Bengali'],
+                'areaServed' => [
+                    ['@type' => 'Country', 'name' => 'Bangladesh'],
+                    'Worldwide',
+                ],
+            ],
+            [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'name' => $ahsan['name'],
+                'email' => 'ajbmix63@gmail.com',
+                'telephone' => '+880 1643-644550',
+                'availableLanguage' => ['English', 'Bengali'],
+            ],
+            [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'name' => $siam['name'],
+                'email' => 'siam@averpeak.com',
+                'telephone' => '+880 1751-946662',
+                'availableLanguage' => ['English', 'Bengali'],
+            ],
+        ],
     ];
     if ($email = cfg('contact_email')) {
         $node['email'] = $email;
@@ -264,6 +299,21 @@ function schema_services_catalog_node(): array {
         'name' => 'Averpeak SEO, AEO, GEO & Meta Ads Services',
         'itemListElement' => $items,
     ];
+}
+
+function schema_contact_faq_pairs(array $accItems): array {
+    $pairs = [];
+    foreach ($accItems as $it) {
+        $q = trim((string)($it['q'] ?? ''));
+        $rawA = trim((string)($it['a'] ?? ''));
+        if ($q === '' || $rawA === '') continue;
+        $aHtml = function_exists('render') ? render($rawA) : $rawA;
+        $a = trim(preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($aHtml), ENT_QUOTES, 'UTF-8')));
+        if ($a !== '') {
+            $pairs[] = [$q, $a];
+        }
+    }
+    return $pairs;
 }
 
 function schema_script(array $graph): string {

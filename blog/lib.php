@@ -174,7 +174,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=22">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=23">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -250,8 +250,8 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
           </div>
         </details>
 
-        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
         <a href="/contact"<?= $active === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a>
+        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
         <?php foreach ($extraNav as $n): ?>
           <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
         <?php endforeach; ?>
@@ -275,8 +275,8 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
           <a href="/services">Services</a>
           <a href="/blog/">Blog</a>
           <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
           <a href="/contact">Contact</a>
+          <a href="/faq">FAQ</a>
           <?php foreach ($extraNav as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
         </div>
         <div class="mobile-group">
@@ -314,8 +314,8 @@ function page_end($show_privacy = false) {
         . '<li><a href="/blog/">Blog</a></li>'
         . '<li><a href="/about">About</a></li>'
         . '<li><a href="/services">Services</a></li>'
-        . '<li><a href="/faq">FAQ</a></li>'
-        . '<li><a href="/contact">Contact</a></li>';
+        . '<li><a href="/contact">Contact</a></li>'
+        . '<li><a href="/faq">FAQ</a></li>';
     foreach ($footerPages as $n) {
         echo '<li><a href="/' . h($n['slug']) . '">' . h($n['title']) . '</a></li>';
     }

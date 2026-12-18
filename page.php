@@ -40,8 +40,44 @@ if ($slug === 'services') {
         $faqNode['url'] = $url;
         $faqNode['name'] = $p['seo_title'] ?: $p['title'] . ' | Averpeak';
         $faqNode['description'] = $desc;
+        $faqNode['inLanguage'] = 'en';
         $faqNode['isPartOf'] = ['@id' => SITE . '/#website'];
+        $faqNode['about'] = ['@id' => SITE . '/#org'];
+        $faqNode['publisher'] = ['@id' => SITE . '/#org'];
         $graph[] = $faqNode;
+    }
+} elseif ($slug === 'contact') {
+    require_once __DIR__ . '/blog/contact_page.php';
+    $contactQaPairs = schema_contact_faq_pairs(contact_page_qa_items());
+    $contactNode = [
+        '@type' => 'ContactPage',
+        '@id' => $url . '#webpage',
+        'url' => $url,
+        'name' => $p['seo_title'] ?: $p['title'] . ' | Averpeak',
+        'description' => $desc,
+        'inLanguage' => 'en',
+        'isPartOf' => ['@id' => SITE . '/#website'],
+        'about' => ['@id' => SITE . '/#org'],
+        'mainEntity' => ['@id' => SITE . '/#org'],
+        'significantLink' => [
+            SITE . '/services',
+            SITE . '/case-studies/',
+            SITE . '/faq',
+            SITE . '/privacy-policy',
+        ],
+    ];
+    if ($contactQaPairs) {
+        $contactNode['hasPart'] = ['@id' => $url . '#faq'];
+    }
+    $graph[] = $contactNode;
+    $graph[] = schema_person_node('ahsan', true);
+    $graph[] = schema_person_node('siam', true);
+    if ($contactQaPairs) {
+        $contactFaq = schema_faq_node($contactQaPairs, $url . '#faq');
+        if ($contactFaq) {
+            $contactFaq['isPartOf'] = ['@id' => $url . '#webpage'];
+            $graph[] = $contactFaq;
+        }
     }
 } else {
     $pageNode = [
@@ -88,6 +124,12 @@ if ($slug === 'about') {
 if ($slug === 'faq') {
     require_once __DIR__ . '/blog/faq_page.php';
     render_faq_page($p);
+    page_end();
+    exit;
+}
+if ($slug === 'contact') {
+    require_once __DIR__ . '/blog/contact_page.php';
+    render_contact_page($p, $contactState);
     page_end();
     exit;
 }

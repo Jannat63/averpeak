@@ -479,16 +479,28 @@ $renderCaseVisual = function (array $cs): string {
 
     <?php if ($latestPosts): ?>
       <div class="home-insights-grid">
-        <?php foreach ($latestPosts as $post): ?>
+        <?php foreach ($latestPosts as $post):
+          $pAuthor = author($post['author'] ?? 'ahsan');
+          $pDate = !empty($post['published_at']) ? date('M j, Y', strtotime($post['published_at'])) : '';
+        ?>
           <article class="home-insight-card">
+            <?php if (!empty($post['image'])): ?>
+              <figure class="home-insight-media">
+                <?= img($post['image'], (string)($post['image_alt'] ?? $post['title']), 'loading="lazy"') ?>
+              </figure>
+            <?php endif; ?>
             <div class="home-insight-meta">
               <?php if (!empty($post['category'])): ?>
                 <span class="pill"><?= h($post['category']) ?></span>
               <?php endif; ?>
-              <span><?= mins($post['body']) ?> min read</span>
+              <span><?= minutes($post['body']) ?> min read</span>
             </div>
             <h3><a href="/blog/<?= h($post['slug']) ?>"><?= h($post['title']) ?></a></h3>
             <p><?= h($post['excerpt']) ?></p>
+            <div class="home-insight-foot">
+              <span><?= h($pAuthor['name']) ?><?= $pDate ? ' · ' . h($pDate) : '' ?></span>
+              <span class="cs-showcase-cta">Read article <span aria-hidden="true">→</span></span>
+            </div>
           </article>
         <?php endforeach; ?>
       </div>

@@ -62,6 +62,7 @@
           card.hidden = !show;
           if (show) {
             card.classList.remove('will-reveal', 'is-in');
+            card.style.transitionDelay = '';
           }
         });
       });

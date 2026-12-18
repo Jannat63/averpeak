@@ -458,6 +458,7 @@ a.pill:hover, button.pill:hover { border-color: var(--ink); }
   height: 76px;
   border-radius: 4px;
   object-fit: cover;
+  object-position: center 32%;
   flex-shrink: 0;
   background: var(--tint);
   display: grid;
@@ -2551,9 +2552,11 @@ a.cs-owner-chip:hover {
   display: block;
 }
 .about-founder-portrait.is-cutout img {
-  object-fit: contain;
-  object-position: center bottom;
-  padding: 0.75rem 0.5rem 0;
+  object-fit: cover;
+  object-position: center 78%;
+  transform: scale(1.08);
+  transform-origin: center 44%;
+  padding: 0;
 }
 .about-founder-init {
   display: grid;
@@ -2761,9 +2764,11 @@ a.cs-owner-chip:hover {
   display: block;
 }
 .author-portrait-frame.is-cutout img {
-  object-fit: contain;
-  object-position: center bottom;
-  padding: 1rem 0.75rem 0;
+  object-fit: cover;
+  object-position: center 78%;
+  transform: scale(1.08);
+  transform-origin: center 44%;
+  padding: 0;
 }
 .author-portrait-init {
   display: grid;

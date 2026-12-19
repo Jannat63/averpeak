@@ -295,7 +295,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
 
 function site_footer($show_privacy = false) {
     $ahsan = author('ahsan'); $siam = author('siam');
-    $email = cfg('contact_email') ?: 'hello@averpeak.com';
+    $email = public_email();
     $where = cfg('contact_location') ?: 'Dhaka & Satkhira, Bangladesh';
     $extra = array_filter(nav_pages('in_footer'), function ($n) { return !in_array($n['slug'], ['about', 'services', 'faq', 'contact', 'privacy-policy', 'terms', 'editorial-policy'], true); });
     $li = function ($href, $label) { return '<li><a href="' . h($href) . '">' . $label . '</a></li>'; };
@@ -374,7 +374,7 @@ function contact_process(string $redirectTo): array {
             $cleanEmail = str_replace(["\r", "\n", "\0"], '', $in['email']);
             $cleanSubj = str_replace(["\r", "\n", "\0"], ' ', $in['subject']);
             q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$cleanName, $cleanEmail, $cleanSubj, $in['message'], $ip, date('Y-m-d H:i:s')]);
-            if (($to = cfg('contact_email')) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            if (($to = public_email()) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
                 @mail($to, 'New website message', "From: {$cleanName} <{$cleanEmail}>\nSubject: {$cleanSubj}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$cleanEmail}\r\nContent-Type: text/plain; charset=UTF-8");
             }
             header('Location: ' . $redirectTo);
@@ -435,8 +435,8 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
     $phoneIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2C9.8 20.5 3.5 14.2 3 6a2 2 0 012-2z" stroke-linejoin="round"/></svg>';
 
     $cards = [
-        [$ahsan, 'ajbmix63@gmail.com', '+880 1643-644550 · Dhaka, BD'],
-        [$siam, 'siam@averpeak.com', '+880 1751-946662 · Satkhira, BD'],
+        [$ahsan, '', '+880 1643-644550 · Dhaka, BD'],
+        [$siam, '', '+880 1751-946662 · Satkhira, BD'],
     ];
     $cardsHtml = '';
     foreach ($cards as [$sp, $email, $phone]) {
@@ -447,12 +447,11 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
         $cardsHtml .= '<div class="home-contact-card">'
             . '<div class="enquiry-card-top">' . $avatar . '<div><strong>' . h($sp['name']) . '</strong><span>' . h($sp['expertise_line']) . '</span></div></div>'
             . '<div class="enquiry-card-meta">'
-            . '<a href="mailto:' . h($email) . '">' . $mailIco . '<span>' . h($email) . '</span></a>'
             . '<small>' . $phoneIco . '<span>' . h($phone) . '</span></small>'
             . '</div></div>';
     }
 
-    $officialEmail = cfg('contact_email') ?: 'hello@averpeak.com';
+    $officialEmail = public_email();
 
     return '<section class="home-contact-band" id="contact" aria-labelledby="' . h($headingId) . '">'
         . '<svg class="enquiry-deco" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'

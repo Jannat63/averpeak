@@ -127,7 +127,7 @@ function schema_org_node(): array {
             [
                 '@type' => 'ContactPoint',
                 'contactType' => 'sales',
-                'email' => cfg('contact_email') ?: 'hello@averpeak.com',
+                'email' => public_email(),
                 'telephone' => cfg('contact_phone') ?: '+880 1643-644550',
                 'url' => SITE . '/contact',
                 'availableLanguage' => ['English', 'Bengali'],
@@ -140,7 +140,7 @@ function schema_org_node(): array {
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'name' => $ahsan['name'],
-                'email' => 'ajbmix63@gmail.com',
+                'email' => public_email(),
                 'telephone' => '+880 1643-644550',
                 'availableLanguage' => ['English', 'Bengali'],
             ],
@@ -148,13 +148,13 @@ function schema_org_node(): array {
                 '@type' => 'ContactPoint',
                 'contactType' => 'customer support',
                 'name' => $siam['name'],
-                'email' => 'siam@averpeak.com',
+                'email' => public_email(),
                 'telephone' => '+880 1751-946662',
                 'availableLanguage' => ['English', 'Bengali'],
             ],
         ],
     ];
-    if ($email = cfg('contact_email')) {
+    if ($email = public_email()) {
         $node['email'] = $email;
     }
     if ($phone = cfg('contact_phone')) {

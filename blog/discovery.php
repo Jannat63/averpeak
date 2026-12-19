@@ -52,7 +52,7 @@ function discovery_sitemap_xml(bool $blogOnly = false): string {
 function discovery_llms_txt(): string {
     $ahsan = author('ahsan');
     $siam = author('siam');
-    $email = cfg('contact_email') ?: 'hello@averpeak.com';
+    $email = public_email();
     $phone = cfg('contact_phone') ?: '+880 1643-644550 / +880 1751-946662';
     $loc = cfg('contact_location') ?: 'Dhaka & Satkhira, Bangladesh (Working Globally)';
 
@@ -62,7 +62,7 @@ function discovery_llms_txt(): string {
         '> Shared SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO, and Meta Ads portfolio, verified case-study library, and editorial blog by ' . $ahsan['name'] . ' and ' . $siam['name'] . ' (`' . SITE . '/`).',
         '',
         'Location: ' . discovery_clean_line($loc),
-        'Contact: `' . discovery_clean_line($email) . '` (' . discovery_clean_line($phone) . ') | Personal: `ajbmix63@gmail.com` (Ahsan) & `siam@averpeak.com` (Siam) | [Contact Form](' . SITE . '/contact)',
+        'Contact: `' . discovery_clean_line($email) . '` (' . discovery_clean_line($phone) . ') | [Contact Form](' . SITE . '/contact)',
         'Pricing: Full SEO/AEO/GEO packages start from `$299` (Starter), `$599` (Growth), and `$999` (Authority) for 3- or 6-month scopes; Meta Ads management starts from `$299`/`$599`/`$999` + ad spend; one-time Technical SEO audits start from `$299`; IT Support & Systems is custom quoted.',
         '',
         '## Specialists',

@@ -39,7 +39,7 @@ function contact_hero_artwork(): string {
 function render_contact_page(array $pageRow, array $contactState): void {
     $ahsan = author('ahsan');
     $siam = author('siam');
-    $officialEmail = cfg('contact_email') ?: 'hello@averpeak.com';
+    $officialEmail = public_email();
     $location = cfg('contact_location') ?: 'Dhaka & Satkhira, Bangladesh (Working Globally)';
     $phone = cfg('contact_phone');
     $qaItems = contact_page_qa_items();
@@ -61,8 +61,8 @@ function render_contact_page(array $pageRow, array $contactState): void {
     $teamIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c0-2.8 2.4-4.5 5.5-4.5s5.5 1.7 5.5 4.5" stroke-linecap="round"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M16.5 14c2.1.4 3.8 1.8 4 4.5" stroke-linecap="round"/></svg>';
 
     $specialists = [
-        [$ahsan, 'ajbmix63@gmail.com', '+880 1643-644550'],
-        [$siam, 'siam@averpeak.com', '+880 1751-946662'],
+        [$ahsan, '', '+880 1643-644550'],
+        [$siam, '', '+880 1751-946662'],
     ];
     ?>
 <section class="contact-hero">
@@ -128,7 +128,6 @@ function render_contact_page(array $pageRow, array $contactState): void {
             <div class="contact-spec-body">
               <h3><a href="<?= h($sp['page']) ?>"><?= h($sp['name']) ?></a></h3>
               <p class="contact-spec-role"><?= h($sp['expertise_line']) ?></p>
-              <a class="contact-spec-link" href="mailto:<?= h($email) ?>"><?= $mailIco ?><span><?= h($email) ?></span></a>
               <p class="contact-spec-meta"><?= $phoneIco ?><span><?= h($spPhone) ?></span></p>
             </div>
           </div>

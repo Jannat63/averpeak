@@ -64,8 +64,20 @@ function contact_acc_save() {
 }
 
 // ---- One-time data fixes, safe to run on every request ----
+function public_email() {
+    $e = trim((string)cfg('contact_email'));
+    return filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : 'hello@averpeak.com';
+}
 function run_migrations(PDO $db) {
     static $ran = false; if ($ran) return; $ran = true;
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_contact_email_v2'")->fetchColumn()) {
+        // the public contact email must be one address: hello@averpeak.com
+        $cur = $db->query("SELECT v FROM settings WHERE k='contact_email'")->fetchColumn();
+        if ($cur === false || !filter_var(trim((string)$cur), FILTER_VALIDATE_EMAIL) || stripos((string)$cur, 'ajbmix63') !== false) {
+            $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['contact_email', 'hello@averpeak.com']);
+        }
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_contact_email_v2', '1']);
+    }
     if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
     $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
     $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],

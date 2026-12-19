@@ -152,7 +152,7 @@ if ($slug === 'about') {
 }
 if ($slug === 'contact') {
     echo '<div class="contact"><div>' . contact_form_html($contactState, '/contact') . '</div><aside>';
-    if ($e = cfg('contact_email')) echo '<h2>Email</h2><p><a href="mailto:' . h($e) . '">' . h($e) . '</a></p>';
+    if ($e = public_email()) echo '<h2>Email</h2><p><a href="mailto:' . h($e) . '">' . h($e) . '</a></p>';
     foreach (['contact_phone' => 'Phone', 'contact_location' => 'Location'] as $k => $l) if (cfg($k)) echo "<h2>$l</h2><p>" . h(cfg($k)) . '</p>';
     echo '</aside></div>';
     echo contact_acc_html();

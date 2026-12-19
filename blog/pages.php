@@ -78,6 +78,18 @@ function run_migrations(PDO $db) {
         }
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_contact_email_v2', '1']);
     }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_public_email_v3'")->fetchColumn()) {
+        // visitors should only ever see hello@averpeak.com: replace personal addresses saved in content
+        $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],
+            'case_studies' => ['summary', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json', 'meta_description']];
+        foreach (['ajbmix63@gmail.com', 'siam@averpeak.com', 'siam@siamsamin.com'] as $old) foreach ($cols as $table => $list) foreach ($list as $c) {
+            try {
+                $guard = $table === 'settings' ? " AND k NOT IN ('admin_email', 'admin_hash')" : '';
+                $st = $db->prepare("UPDATE $table SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?$guard"); $st->execute([$old, 'hello@averpeak.com', "%$old%"]);
+            } catch (Throwable $e) { /* column not present */ }
+        }
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_public_email_v3', '1']);
+    }
     if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
     $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
     $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],

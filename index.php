@@ -172,44 +172,134 @@ $renderCaseVisual = function (array $cs): string {
 
     <div class="hero-agency-visual">
       <div class="hero-art-card">
-        <svg class="hero-art-svg" viewBox="0 0 540 380" fill="none" aria-label="Minimalist architectural growth visual">
+        <svg class="hero-art-svg hero-seo-anim" viewBox="0 0 540 380" fill="none" role="img" aria-label="Animated SEO, AEO, GEO and Digital Marketing growth visualization">
           <defs>
-            <linearGradient id="heroSky" x1="0" y1="0" x2="540" y2="380" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#e9e6da"/>
-              <stop offset="100%" stop-color="#dad6c6"/>
+            <linearGradient id="heroBgGrad" x1="0" y1="0" x2="540" y2="380" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f2efe4"/>
+              <stop offset="100%" stop-color="#e3ded0"/>
             </linearGradient>
-            <linearGradient id="heroGlass" x1="250" y1="120" x2="430" y2="330" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#202b27"/>
-              <stop offset="100%" stop-color="#286f64"/>
+            <linearGradient id="heroCurveFill" x1="250" y1="150" x2="250" y2="320" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#286f64" stop-opacity=".28"/>
+              <stop offset="100%" stop-color="#286f64" stop-opacity=".02"/>
             </linearGradient>
+            <linearGradient id="heroPanelDark" x1="24" y1="64" x2="250" y2="320" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#193c33"/>
+              <stop offset="100%" stop-color="#112822"/>
+            </linearGradient>
+            <filter id="heroCardShadow" x="-15%" y="-15%" width="130%" height="135%">
+              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#173a32" flood-opacity=".12"/>
+            </filter>
           </defs>
-          <rect width="540" height="380" rx="8" fill="url(#heroSky)"/>
-          <circle cx="150" cy="240" r="190" stroke="#286f64" stroke-opacity=".14" stroke-width="1.2"/>
-          <!-- Architectural concrete pavilion -->
-          <polygon points="150,150 470,70 470,380 150,380" fill="#f3f1ea"/>
-          <polygon points="150,150 225,168 225,380 150,380" fill="#d3cfc0"/>
-          <polygon points="225,168 470,98 470,380 225,380" fill="#ece9df"/>
-          <polygon points="225,168 470,98 470,126 225,192" fill="#e1ddd0"/>
-          <!-- Glass facade -->
-          <polygon points="268,186 435,142 435,380 268,380" fill="url(#heroGlass)"/>
-          <line x1="342" y1="166" x2="342" y2="380" stroke="#f6f4ee" stroke-opacity=".22" stroke-width="2"/>
-          <line x1="268" y1="274" x2="435" y2="236" stroke="#f6f4ee" stroke-opacity=".18" stroke-width="2"/>
-          <!-- Botanical foreground accents -->
-          <g fill="#286f64">
-            <ellipse cx="62" cy="348" rx="44" ry="22" transform="rotate(-24 62 348)" fill-opacity=".85"/>
-            <ellipse cx="114" cy="322" rx="48" ry="20" transform="rotate(-48 114 322)" fill-opacity=".95"/>
-            <ellipse cx="164" cy="356" rx="42" ry="18" transform="rotate(-18 164 356)" fill="#1e574e"/>
-            <ellipse cx="485" cy="336" rx="52" ry="22" transform="rotate(28 485 336)" fill-opacity=".9"/>
-            <ellipse cx="515" cy="296" rx="40" ry="18" transform="rotate(52 515 296)" fill="#1e574e" fill-opacity=".9"/>
+
+          <!-- Backdrop canvas & subtle grid -->
+          <rect width="540" height="380" rx="12" fill="url(#heroBgGrad)"/>
+          <g stroke="#286f64" stroke-opacity=".08" stroke-width="1">
+            <line x1="0" y1="95" x2="540" y2="95"/>
+            <line x1="0" y1="190" x2="540" y2="190"/>
+            <line x1="0" y1="285" x2="540" y2="285"/>
+            <line x1="135" y1="0" x2="135" y2="380"/>
+            <line x1="270" y1="0" x2="270" y2="380"/>
+            <line x1="405" y1="0" x2="405" y2="380"/>
+          </g>
+          <circle class="hseo-orbit" cx="270" cy="195" r="158" stroke="#286f64" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="5 7"/>
+
+          <!-- Main Analytics & SERP Window -->
+          <g filter="url(#heroCardShadow)">
+            <rect x="24" y="26" width="492" height="316" rx="12" fill="#fbfaf5" stroke="#d9d4c3" stroke-width="1.2"/>
+          </g>
+          <!-- Window top bar -->
+          <rect x="24" y="26" width="492" height="36" rx="12" fill="#f1eee3"/>
+          <rect x="24" y="50" width="492" height="12" fill="#f1eee3"/>
+          <line x1="24" y1="62" x2="516" y2="62" stroke="#e2ddd0" stroke-width="1"/>
+          <circle cx="44" cy="44" r="4.5" fill="#d5cfc0"/>
+          <circle cx="59" cy="44" r="4.5" fill="#d5cfc0"/>
+          <circle cx="74" cy="44" r="4.5" fill="#286f64" fill-opacity=".55"/>
+
+          <!-- Animated Search Query Pill -->
+          <rect x="96" y="34" width="232" height="20" rx="10" fill="#ffffff" stroke="#dcd7c8" stroke-width="1"/>
+          <circle cx="110" cy="44" r="4.2" stroke="#286f64" stroke-width="1.5"/>
+          <line x1="113" y1="47" x2="116" y2="50" stroke="#286f64" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="124" y="41.5" width="118" height="5" rx="2.5" fill="#202522" fill-opacity=".18"/>
+          <rect class="hseo-scan-bar" x="124" y="41.5" width="42" height="5" rx="2.5" fill="#286f64" fill-opacity=".75"/>
+
+          <!-- Left Column: SERP + AEO + GEO Citations Card -->
+          <rect x="40" y="78" width="212" height="244" rx="10" fill="url(#heroPanelDark)"/>
+          <!-- Rank #1 row -->
+          <g class="hseo-serp-row hseo-serp-1">
+            <rect x="54" y="94" width="184" height="56" rx="8" fill="#ffffff" fill-opacity=".09" stroke="#9fd4c5" stroke-opacity=".26"/>
+            <rect x="64" y="104" width="38" height="16" rx="8" fill="#286f64"/>
+            <text x="83" y="115" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#f6f4ee">#1 SERP</text>
+            <rect x="108" y="107" width="84" height="6" rx="3" fill="#f6f4ee" fill-opacity=".85"/>
+            <rect x="64" y="128" width="152" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".45"/>
+            <rect x="64" y="137" width="118" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".3"/>
+          </g>
+
+          <!-- AEO Featured Snippet Card -->
+          <g class="hseo-serp-row hseo-serp-2">
+            <rect x="54" y="162" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".07" stroke="#9fd4c5" stroke-opacity=".18"/>
+            <rect x="64" y="172" width="54" height="15" rx="7.5" fill="#9fd4c5" fill-opacity=".22"/>
+            <text x="91" y="182.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="8" font-weight="700" fill="#9fd4c5">AEO ANSWER</text>
+            <rect x="124" y="176" width="96" height="5" rx="2.5" fill="#f6f4ee" fill-opacity=".7"/>
+            <rect x="64" y="196" width="158" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".45"/>
+            <rect x="64" y="206" width="140" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".32"/>
+            <rect x="64" y="216" width="96" height="4.5" rx="2.2" fill="#286f64"/>
+          </g>
+
+          <!-- GEO / AI Citations Strip -->
+          <g class="hseo-serp-row hseo-serp-3">
+            <rect x="54" y="240" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".06" stroke="#9fd4c5" stroke-opacity=".16"/>
+            <circle cx="70" cy="256" r="5" fill="#7cc4b4"/>
+            <circle class="hseo-pulse-ring" cx="70" cy="256" r="5" stroke="#7cc4b4" stroke-width="1.5"/>
+            <text x="82" y="259" font-family="Inter, sans-serif" font-size="8.5" font-weight="600" fill="#f6f4ee">GEO AI Citations</text>
+            <rect x="64" y="272" width="50" height="18" rx="5" fill="#ffffff" fill-opacity=".1"/>
+            <text x="89" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#cfe0d8">Gemini</text>
+            <rect x="120" y="272" width="54" height="18" rx="5" fill="#ffffff" fill-opacity=".1"/>
+            <text x="147" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#cfe0d8">ChatGPT</text>
+            <rect x="180" y="272" width="48" height="18" rx="5" fill="#286f64" fill-opacity=".85"/>
+            <text x="204" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="700" fill="#f6f4ee">AIO ✓</text>
+          </g>
+
+          <!-- Right Column: Growth Curve & Channel Bars -->
+          <rect x="268" y="78" width="232" height="154" rx="10" fill="#ffffff" stroke="#e4dfd0" stroke-width="1"/>
+          <text x="284" y="99" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#5e6560" letter-spacing=".06em">ORGANIC &amp; PAID VELOCITY</text>
+          <!-- Chart baseline grid -->
+          <line x1="284" y1="126" x2="484" y2="126" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="284" y1="158" x2="484" y2="158" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="284" y1="190" x2="484" y2="190" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
+          <!-- Area under curve -->
+          <path class="hseo-area" d="M284 208 C316 202, 336 184, 362 174 C388 164, 412 146, 438 130 C456 119, 470 112, 484 106 L484 214 L284 214 Z" fill="url(#heroCurveFill)"/>
+          <!-- Animated growth spline -->
+          <path class="hseo-curve" d="M284 208 C316 202, 336 184, 362 174 C388 164, 412 146, 438 130 C456 119, 470 112, 484 106" stroke="#286f64" stroke-width="3" stroke-linecap="round"/>
+          <!-- Secondary attribution dashed spline -->
+          <path class="hseo-curve-sec" d="M284 212 C320 208, 352 198, 384 188 C416 178, 450 162, 484 148" stroke="#7ea69b" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <!-- Glowing peak node -->
+          <circle class="hseo-peak-glow" cx="484" cy="106" r="9" fill="#286f64" fill-opacity=".2"/>
+          <circle cx="484" cy="106" r="4.5" fill="#286f64" stroke="#ffffff" stroke-width="1.8"/>
+
+          <!-- Bottom Right: Channel Mix Animated Bars -->
+          <rect x="268" y="244" width="232" height="78" rx="10" fill="#ffffff" stroke="#e4dfd0" stroke-width="1"/>
+          <text x="284" y="263" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#5e6560" letter-spacing=".06em">CHANNEL ATTRIBUTION</text>
+          <g class="hseo-bars">
+            <text x="284" y="281" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">SEO</text>
+            <rect x="318" y="274" width="142" height="7" rx="3.5" fill="#ece9dd"/>
+            <rect class="hseo-bar hseo-bar-1" x="318" y="274" width="124" height="7" rx="3.5" fill="#173a32"/>
+
+            <text x="284" y="296" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">AEO</text>
+            <rect x="318" y="289" width="142" height="7" rx="3.5" fill="#ece9dd"/>
+            <rect class="hseo-bar hseo-bar-2" x="318" y="289" width="102" height="7" rx="3.5" fill="#286f64"/>
+
+            <text x="284" y="311" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">ADS</text>
+            <rect x="318" y="304" width="142" height="7" rx="3.5" fill="#ece9dd"/>
+            <rect class="hseo-bar hseo-bar-3" x="318" y="304" width="90" height="7" rx="3.5" fill="#558d7f"/>
           </g>
         </svg>
 
         <div class="hero-kpi-card">
           <span class="hero-kpi-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-              <rect x="3" y="13" width="4" height="8" rx="1" opacity=".45"/>
-              <rect x="10" y="9" width="4" height="12" rx="1" opacity=".72"/>
-              <rect x="17" y="4" width="4" height="17" rx="1"/>
+              <rect class="hseo-mini-bar hseo-mb-1" x="3" y="13" width="4" height="8" rx="1" opacity=".45"/>
+              <rect class="hseo-mini-bar hseo-mb-2" x="10" y="9" width="4" height="12" rx="1" opacity=".72"/>
+              <rect class="hseo-mini-bar hseo-mb-3" x="17" y="4" width="4" height="17" rx="1"/>
             </svg>
           </span>
           <div>

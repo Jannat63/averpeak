@@ -390,6 +390,150 @@ $renderCaseVisual = function (array $cs): string {
   </div>
 </section>
 
+<section class="section-band reels-band" id="reels" aria-labelledby="reels-heading">
+  <div class="wrap">
+    <div class="section-head-split">
+      <div>
+        <p class="eyebrow">Growth Reels</p>
+        <h2 id="reels-heading">Strategy &amp; execution in under 60 seconds.</h2>
+      </div>
+      <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Hover to preview or click to watch with sound.</p>
+    </div>
+
+    <?php
+    $promoReels = [
+        ['nTcu8Lt_CzA', 'SEO & Growth Strategy', 'Search Visibility Reel'],
+        ['SLy7f77W6Fc', 'AEO & AI Discovery', 'Answer Engine Reel'],
+        ['61t2fzGXd4U', 'Technical & Local SEO', 'Organic Growth Reel'],
+        ['_oNt4w8W_oI', 'Paid Social & Attribution', 'Performance Marketing Reel'],
+    ];
+    ?>
+    <div class="reels-grid">
+      <?php foreach ($promoReels as $idx => [$ytId, $reelTag, $reelTitle]): ?>
+        <article class="reel-card" data-yt-id="<?= h($ytId) ?>">
+          <div class="reel-stage">
+            <img class="reel-thumb" src="https://i.ytimg.com/vi/<?= h($ytId) ?>/hq720.jpg" data-yt-id="<?= h($ytId) ?>" alt="<?= h($reelTitle) ?>" loading="lazy" decoding="async">
+            <div class="reel-scrim" aria-hidden="true"></div>
+            <span class="reel-pill"><?= h($reelTag) ?></span>
+            <button type="button" class="reel-trigger" aria-label="Play <?= h($reelTitle) ?>">
+              <span class="reel-play-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+              </span>
+              <span class="reel-hover-hint">Hover or click to play</span>
+            </button>
+            <div class="reel-embed" hidden></div>
+            <button type="button" class="reel-stop" aria-label="Close video preview" hidden>&times;</button>
+          </div>
+          <div class="reel-meta">
+            <span class="reel-num">0<?= $idx + 1 ?></span>
+            <h3><?= h($reelTitle) ?></h3>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var cards = document.querySelectorAll('.reel-card[data-yt-id]');
+  if (!cards.length) return;
+  var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  cards.forEach(function (card) {
+    var img = card.querySelector('.reel-thumb');
+    if (!img) return;
+    var id = img.getAttribute('data-yt-id');
+    img.addEventListener('load', function () {
+      if (img.naturalWidth <= 120 && img.src.indexOf('hq720.jpg') !== -1) {
+        img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+      }
+    });
+    img.addEventListener('error', function () {
+      if (img.src.indexOf('hqdefault.jpg') === -1) {
+        img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+      }
+    });
+  });
+
+  function stopCard(card) {
+    clearTimeout(card._hoverTimer);
+    var embed = card.querySelector('.reel-embed');
+    var stopBtn = card.querySelector('.reel-stop');
+    card.classList.remove('is-previewing', 'is-playing');
+    if (embed) {
+      embed.textContent = '';
+      embed.hidden = true;
+    }
+    if (stopBtn) stopBtn.hidden = true;
+  }
+
+  function mountIframe(card, muted) {
+    var id = card.getAttribute('data-yt-id');
+    var embed = card.querySelector('.reel-embed');
+    if (!id || !embed) return;
+    var cur = embed.querySelector('iframe');
+    var wantMute = muted ? '1' : '0';
+    if (cur && cur.getAttribute('data-mute') === wantMute) return;
+
+    var title = (card.querySelector('h3') ? card.querySelector('h3').textContent : 'Averpeak reel');
+    var iframe = document.createElement('iframe');
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id)
+      + '?autoplay=1&mute=' + wantMute + '&playsinline=1&rel=0&modestbranding=1';
+    iframe.title = title;
+    iframe.setAttribute('data-mute', wantMute);
+    iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    iframe.setAttribute('allowfullscreen', '');
+    embed.textContent = '';
+    embed.appendChild(iframe);
+    embed.hidden = false;
+  }
+
+  cards.forEach(function (card) {
+    var trigger = card.querySelector('.reel-trigger');
+    var stopBtn = card.querySelector('.reel-stop');
+
+    if (canHover) {
+      card.addEventListener('mouseenter', function () {
+        if (card.classList.contains('is-playing')) return;
+        clearTimeout(card._hoverTimer);
+        card._hoverTimer = setTimeout(function () {
+          if (card.classList.contains('is-playing')) return;
+          card.classList.add('is-previewing');
+          mountIframe(card, true);
+        }, 160);
+      });
+      card.addEventListener('mouseleave', function () {
+        clearTimeout(card._hoverTimer);
+        if (!card.classList.contains('is-playing')) {
+          stopCard(card);
+        }
+      });
+    }
+
+    if (trigger) {
+      trigger.addEventListener('click', function () {
+        clearTimeout(card._hoverTimer);
+        cards.forEach(function (other) {
+          if (other !== card) stopCard(other);
+        });
+        card.classList.remove('is-previewing');
+        card.classList.add('is-playing');
+        mountIframe(card, false);
+        if (stopBtn) stopBtn.hidden = false;
+      });
+    }
+
+    if (stopBtn) {
+      stopBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        stopCard(card);
+      });
+    }
+  });
+})();
+</script>
+
 <section class="section-band process-cta-band" aria-labelledby="process-heading">
   <div class="wrap process-cta-grid">
     <div class="process-panel">

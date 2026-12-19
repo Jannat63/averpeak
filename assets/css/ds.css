@@ -3808,3 +3808,28 @@ body>.theme-btn{position:fixed;right:1rem;bottom:1rem;z-index:50}
 /* Keep email addresses in one piece on small screens */
 .contact-spec-link span,.contact-desk a{overflow-wrap:normal;word-break:normal}
 @media(max-width:480px){.contact-spec-link span{font-size:.82rem}}
+
+/* Footer (redesign) */
+.ft{--f-bg:#12302b;--f-card:#1a463e;--f-text:#e8efe9;--f-mute:#a6bbb3;--f-line:rgba(232,239,233,.14);--f-gold:#d9d6a4;background:var(--f-bg);color:var(--f-text);margin-top:4rem;padding:3rem 0 1.5rem}
+[data-theme="dark"] .ft{--f-bg:#0b1411;--f-card:#13251f}
+.ft a{color:inherit;text-decoration:none;transition:color .2s}.ft a:hover{color:var(--f-gold)}.ft a:focus-visible{outline:2px solid var(--f-gold);outline-offset:3px}
+.ft-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.5rem 2.5rem;padding:clamp(1.6rem,4vw,2.6rem);background:var(--f-card);border:1px solid var(--f-line);border-radius:22px}
+.ft-cta h2{font-family:var(--serif);font-weight:500;font-size:clamp(1.7rem,3.4vw,2.5rem);line-height:1.15;margin:0 0 .4rem;color:#fff}.ft-cta p{margin:0;color:var(--f-mute);max-width:34rem}
+.ft-cta-actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem}.ft-btn{display:inline-flex;align-items:center;gap:.5rem;min-height:48px;padding:.6rem 1.5rem;border-radius:99px;background:#f3f1e8;color:#173f39!important;font-weight:700}.ft-btn:hover{background:var(--f-gold);color:#173f39!important}
+.ft-mail{color:var(--f-gold)!important;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.ft-grid{display:grid;grid-template-columns:1.5fr .8fr .9fr 1.7fr;gap:2.5rem;padding:3rem 0 2.2rem}
+.ft h3{margin:0 0 1rem;font:700 .72rem Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--f-mute)}
+.ft ul{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}.ft ul a{display:inline-block;padding:.3rem 0}
+.ft-logo{display:inline-flex;align-items:center;gap:.7rem;font:700 1.35rem Inter,sans-serif;color:#fff}.ft-brand p{margin:1rem 0 0;color:var(--f-mute);max-width:26rem}.ft-brand .ft-where{color:var(--f-text);font-weight:500}
+.ft-person{display:flex;gap:.9rem;padding:.9rem 0;border-top:1px solid var(--f-line)}.ft-person:first-of-type{border-top:0;padding-top:0}
+.ft-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--f-card)}.ft-initial{display:grid;place-items:center;font-weight:700}
+.ft-person strong{display:block;color:#fff}.ft-person span{display:block;color:var(--f-mute);font-size:.85rem}
+.ft-links{display:flex;flex-wrap:wrap;gap:.1rem 1rem;margin-top:.35rem;font-size:.88rem}.ft-links a{padding:.25rem 0;color:var(--f-gold)}
+.ft-policy{border-top:1px solid var(--f-line);padding:1rem 0}.ft-policy summary{cursor:pointer;font-weight:600}.ft-policy p{color:var(--f-mute);max-width:60rem}.ft-policy a{color:var(--f-gold);text-decoration:underline}
+.ft-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem 2rem;padding-top:1.4rem;border-top:1px solid var(--f-line);font-size:.88rem;color:var(--f-mute)}.ft-bottom p{margin:0}
+.ft-legal{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}.ft-legal a{padding:.35rem 0}
+.ft-credit{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .8rem}.ft-credit>span:first-child a{color:#fff;font-weight:600}.ft-icons{display:inline-flex;align-items:center;gap:.1rem}
+.ft-ico,.ft-top{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%}.ft-ico svg{width:18px;height:18px}.ft-ico:hover,.ft-top:hover{background:rgba(255,255,255,.08)}
+.ft-top{margin-left:.3rem;border:1px solid var(--f-line);font-size:1.1rem}
+@media(max-width:1000px){.ft-grid{grid-template-columns:1fr 1fr;gap:2rem}.ft-brand,.ft-people{grid-column:1/-1}.ft-people{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem}.ft-people h3{grid-column:1/-1}.ft-person:first-of-type{border-top:0}}
+@media(max-width:640px){.ft{padding-top:2rem}.ft-grid{grid-template-columns:1fr 1fr;padding-top:2rem}.ft-people{grid-template-columns:1fr}.ft-person:nth-of-type(2){border-top:1px solid var(--f-line)}.ft-bottom{flex-direction:column;align-items:flex-start}.ft-btn{width:100%;justify-content:center}}

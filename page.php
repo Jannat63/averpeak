@@ -2,7 +2,12 @@
 require __DIR__ . '/blog/lib.php';
 $slug = (string)($_GET['slug'] ?? '');
 $p = q("SELECT * FROM pages WHERE slug=? AND status='published'", [$slug])->fetch();
-if (!$p) { http_response_code(404); readfile(__DIR__ . '/404.html'); exit; }
+if (!$p) {
+    http_response_code(404);
+    $footer = function_exists('site_footer') ? site_footer() : '';
+    echo preg_replace_callback('~<!--footer:start-->.*?<!--footer:end-->~s', function () use ($footer) { return $footer; }, (string)file_get_contents(__DIR__ . '/404.html'));
+    exit;
+}
 $contactState = null;
 if ($slug === 'contact') {
     $contactState = contact_process('/contact?sent=1');

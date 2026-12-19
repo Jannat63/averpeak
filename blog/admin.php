@@ -2,6 +2,7 @@
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
+require __DIR__ . '/gemini.php';
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 @ini_set('session.use_strict_mode', '1');
 @ini_set('session.use_only_cookies', '1');
@@ -44,7 +45,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=14"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=15"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#9bd6c9" fill-opacity=".11"/><circle cx="490" cy="640" r="260" fill="#286f64" fill-opacity=".28"/><polygon points="270,800 450,210 640,340 640,800" fill="#0d221c" fill-opacity=".72"/><polygon points="450,210 640,340 640,800 450,800" fill="#173830" fill-opacity=".68"/><g stroke="#f6f4ee" stroke-opacity=".12" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a>';
@@ -88,6 +89,52 @@ function store_image($key) {
     return store_media_upload($key, $err);
 }
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
+if ($post && isset($_POST['gemini_action'])) {
+    header('Content-Type: application/json');
+    $act = (string)$_POST['gemini_action'];
+    $err = '';
+    if ($act === 'optimize_post') {
+        $res = gemini_optimize_post([
+            'title' => (string)($_POST['title'] ?? ''),
+            'body' => (string)($_POST['body'] ?? ''),
+            'keyword' => (string)($_POST['keyword'] ?? ''),
+            'has_image' => !empty($_POST['has_image']),
+        ], $err);
+        echo json_encode($res ? ['ok' => true, 'data' => $res] : ['ok' => false, 'error' => $err]);
+    } elseif ($act === 'triage_enquiry') {
+        $res = gemini_triage_enquiry([
+            'name' => (string)($_POST['name'] ?? ''),
+            'subject' => (string)($_POST['subject'] ?? ''),
+            'message' => (string)($_POST['message'] ?? ''),
+        ], $err);
+        echo json_encode($res ? ['ok' => true, 'data' => $res] : ['ok' => false, 'error' => $err]);
+    } else {
+        echo json_encode(['ok' => false, 'error' => 'Unknown Gemini action.']);
+    }
+    exit;
+}
+if ($post && isset($_POST['gemini_save_key'])) {
+    $newKey = trim(is_string($_POST['gemini_api_key'] ?? null) ? $_POST['gemini_api_key'] : '');
+    if (isset($_POST['gemini_clear_key'])) {
+        q("DELETE FROM settings WHERE k='gemini_api_key'");
+        audit_log('update', 'security', null, 'Cleared Gemini API key');
+        $msg = 'Saved Gemini API key removed.';
+    } elseif ($newKey === '') {
+        $msg = 'Paste a Gemini API key first, or click Remove saved key.';
+    } else {
+        set_value('gemini_api_key', $newKey);
+        audit_log('update', 'security', null, 'Updated Gemini API key');
+        $msg = 'Gemini API key saved securely.';
+    }
+}
+if ($post && isset($_POST['gemini_test'])) {
+    $gErr = '';
+    if (gemini_test_connection($gErr)) {
+        $msg = 'Gemini API connected cleanly (model: gemini-4-hydrogen).';
+    } else {
+        $msg = $gErr ?: 'Gemini connection test failed.';
+    }
+}
 handle_cs_admin_actions($msg, $post);
 handle_page_actions($msg, $post);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
@@ -230,7 +277,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=14"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=15"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#286f64" fill-opacity=".22"/><circle cx="150" cy="260" r="110" stroke="#9bd6c9" stroke-opacity=".14" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -327,7 +374,13 @@ if ($view === 'dashboard') {
     echo '<details><summary>Advanced</summary>';
     field('Focus keyword (your own note)', 'keyword', $p);
     field('Canonical URL (blank = this post)', 'canonical', $p, 'type="url"');
-    echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Author<select name="author"><option value="ahsan"' . ($p['author'] !== 'siam' ? ' selected' : '') . '>Ahsan Jannat</option><option value="siam"' . ($p['author'] === 'siam' ? ' selected' : '') . '>Siam Samin</option></select></label><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Show first on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
+    echo '<label class="check"><input type="checkbox" name="noindex"' . ($p['noindex'] ? ' checked' : '') . '> Hide from search engines</label></details></section></div><div><section class="gemini-card"><div class="gemini-head"><h2>Gemini SEO &amp; AEO</h2><span class="gemini-badge">gemini-4-hydrogen</span></div><p class="gemini-note">Generate SEO title, meta description, excerpt, keyword, tags, image alt, and an answer-first AEO summary from your draft.</p>';
+    if (gemini_api_key() !== '') {
+        echo '<button type="button" class="btn btn-sm" id="gemini-opt-btn">✨ Generate SEO &amp; AEO</button><p class="gemini-status" id="gemini-opt-status" hidden></p><div class="gemini-aeo-box" id="gemini-aeo-box" hidden><strong>AEO Direct Answer</strong><p id="gemini-aeo-text"></p><button type="button" class="btn btn-sm btn-ghost" id="gemini-insert-aeo">Insert at top of post</button></div>';
+    } else {
+        echo '<p class="gemini-note">Add your Gemini API key in <a href="/admin?view=security#gemini-ai">Security &amp; Integrations</a> to enable AI optimization.</p>';
+    }
+    echo '</section><section><h2>SEO checklist</h2><ul id="checks"></ul><p id="words"></p></section><section><h2>Publish</h2><label>Author<select name="author"><option value="ahsan"' . ($p['author'] !== 'siam' ? ' selected' : '') . '>Ahsan Jannat</option><option value="siam"' . ($p['author'] === 'siam' ? ' selected' : '') . '>Siam Samin</option></select></label><label>Status<select name="status"><option value="draft">Draft</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><label>Date, Dhaka time (future = scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$p['published_at'])) . '"></label><label class="check"><input type="checkbox" name="featured"' . ($p['featured'] ? ' checked' : '') . '> Show first on blog hub</label><button class="btn" name="save">Save post</button>' . ($id ? '<p><a href="/admin?preview=1&amp;id=' . $id . '">Preview saved version</a></p>' : '') . '</section><section><h2>Feature image</h2>' . ($p['image'] ? '<img class="thumb" src="' . h($p['image']) . '" alt="">' : '');
     echo '<label>Upload (under 4 MB)<span class="upload-spec">Recommended: <strong>1200 &times; 600 px</strong> (2:1 landscape) &middot; JPG, PNG, WebP or AVIF</span><input type="file" name="upload" accept="image/*"></label>';
     field('Or image path or URL', 'image', $p);
     field('Alt text', 'image_alt', $p);
@@ -382,6 +435,58 @@ if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme 
   setup: ed => { ed.ui.registry.addButton('statsrow', { text: 'Stats box', onAction: () => ed.insertContent('<div class="stats-row"><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div><div><strong>Value</strong><br>Label</div></div><p></p>') }); ed.ui.registry.addButton('stepslist', { text: 'Step cards', onAction: () => ed.insertContent('<ol class="steps"><li>First step</li><li>Second step</li></ol><p></p>') }); ed.on('input change undo redo', changed); ed.on('init', update); }
 });
 update();
+(function(){
+  var btn = document.getElementById('gemini-opt-btn');
+  var statusEl = document.getElementById('gemini-opt-status');
+  var aeoBox = document.getElementById('gemini-aeo-box');
+  var aeoText = document.getElementById('gemini-aeo-text');
+  var insertBtn = document.getElementById('gemini-insert-aeo');
+  if (!btn) return;
+  btn.addEventListener('click', async function(){
+    var ed = window.tinymce && tinymce.get('body');
+    var bodyVal = ed ? ed.getContent() : f('body').value;
+    btn.classList.add('busy'); btn.disabled = true;
+    statusEl.hidden = false; statusEl.textContent = 'Analyzing draft with Gemini...';
+    try {
+      var fd = new FormData();
+      fd.append('csrf', f('csrf').value);
+      fd.append('gemini_action', 'optimize_post');
+      fd.append('title', f('title').value);
+      fd.append('body', bodyVal);
+      fd.append('keyword', f('keyword').value);
+      fd.append('has_image', f('image').value ? '1' : '');
+      var res = await (await fetch('/admin', { method: 'POST', body: fd })).json();
+      if (!res.ok) { statusEl.textContent = res.error || 'Gemini request failed.'; return; }
+      var d = res.data || {};
+      if (d.seo_title) f('seo_title').value = d.seo_title;
+      if (d.meta_description) f('meta_description').value = d.meta_description;
+      if (d.excerpt) f('excerpt').value = d.excerpt;
+      if (d.keyword && !f('keyword').value.trim()) f('keyword').value = d.keyword;
+      if (d.tags) f('tags').value = d.tags;
+      if (d.image_alt && !f('image_alt').value.trim()) f('image_alt').value = d.image_alt;
+      if (d.aeo_summary) { aeoText.textContent = d.aeo_summary; aeoBox.hidden = false; }
+      changed();
+      statusEl.textContent = 'Applied SEO metadata & AEO summary. Review and save.';
+    } catch (err) {
+      statusEl.textContent = 'Network error calling Gemini.';
+    } finally {
+      btn.classList.remove('busy'); btn.disabled = false;
+    }
+  });
+  if (insertBtn) {
+    insertBtn.addEventListener('click', function(){
+      var txt = aeoText.textContent.trim();
+      if (!txt) return;
+      var safe = txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      var block = '<p><strong>Quick Answer:</strong> ' + safe + '</p>';
+      var ed = window.tinymce && tinymce.get('body');
+      if (ed) ed.setContent(block + ed.getContent());
+      else f('body').value = block + '\n' + f('body').value;
+      changed();
+      statusEl.textContent = 'Inserted AEO Quick Answer at top of post.';
+    });
+  }
+})();
 </script>
 JS;
 } elseif ($view === 'appearance') {
@@ -403,6 +508,21 @@ JS;
     echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post or case study.</p></div>') . '</section>';
 } else {
     echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
+    $keySrc = gemini_key_source();
+    $keyMask = gemini_api_key();
+    $tail = $keyMask !== '' ? substr($keyMask, -4) : '';
+    echo '<section id="gemini-ai"><div class="gemini-head"><h2>Gemini AI Integration</h2><span class="gemini-badge">gemini-4-hydrogen</span></div>'
+        . '<p class="gemini-note">Powers the <strong>SEO &amp; AEO Optimizer</strong> in the blog editor and <strong>AI Enquiry Triage &amp; Reply Drafter</strong> in Messages using the Gemini v1 Interactions API.</p>'
+        . '<p class="gemini-key-state">Status: '
+        . ($keySrc === 'env' ? '<strong class="ok">Configured via server GEMINI_API_KEY</strong>' : ($keySrc === 'db' ? '<strong class="ok">Saved in database (••••' . h($tail) . ')</strong>' : '<span class="muted">Not configured</span>'))
+        . '</p>'
+        . '<form method="post" action="/admin?view=security#gemini-ai">' . $token
+        . '<label>Gemini API key<input type="password" name="gemini_api_key" placeholder="AIza..." autocomplete="off"></label>'
+        . '<div class="head-actions">'
+        . '<button class="btn" name="gemini_save_key">Save Gemini key</button>'
+        . ($keySrc !== 'none' ? '<button class="btn btn-ghost" name="gemini_test" formnovalidate>Test connection</button>' : '')
+        . ($keySrc === 'db' ? '<button class="danger" name="gemini_save_key" value="1" formnovalidate onclick="var f=this.form;var h=document.createElement(\'input\');h.type=\'hidden\';h.name=\'gemini_clear_key\';h.value=\'1\';f.appendChild(h);">Remove saved key</button>' : '')
+        . '</div></form></section>';
 }
 echo '</main>';
 echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';

@@ -188,3 +188,23 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .login-card label{margin-bottom:1.15rem}.login-submit{margin-top:.4rem}.login-submit span{display:inline-block;transition:transform .2s}.login-submit:hover span{transform:translateX(3px)}
 .login-card .alert{margin:0 0 1.2rem}
 @media(max-width:860px){.login-art{padding:1.6rem 1.5rem 2rem;gap:1.4rem}.login-art-copy{margin:0}.login-art-copy h2{font-size:1.9rem;margin-bottom:.7rem}.login-art-copy p,.login-pillars,.login-art-rule{display:none}.login-stage{padding:1rem 1.5rem 2.5rem}.login-card{margin:1rem auto}}
+
+/* Gemini AI Admin Panels */
+.gemini-card{border-color:color-mix(in srgb,var(--accent) 28%,var(--line));background:linear-gradient(160deg,var(--card) 0%,color-mix(in srgb,var(--accent) 4%,var(--card)) 100%)}
+.gemini-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem}
+.gemini-head h2,.gemini-head strong{margin:0;font-size:1.08rem}
+.gemini-badge{display:inline-flex;align-items:center;padding:.15rem .55rem;border-radius:99px;font-size:.7rem;font-weight:700;letter-spacing:.03em;background:rgba(40,111,100,.12);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 24%,transparent)}
+.gemini-note{margin:0 0 .9rem;font-size:.84rem;color:var(--muted);line-height:1.5}
+.gemini-status{margin:.7rem 0 0;font-size:.82rem;color:var(--accent);font-weight:500}
+.gemini-aeo-box{margin-top:.85rem;padding:.8rem .9rem;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.gemini-aeo-box strong{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-bottom:.35rem}
+.gemini-aeo-box p{margin:0 0 .65rem;font-size:.85rem;line-height:1.55;color:var(--ink)}
+.gemini-key-state{margin:0 0 .9rem;font-size:.86rem}
+.gemini-key-state .ok{color:var(--ok)}
+.gemini-key-state .muted{color:var(--muted)}
+.gemini-triage-box{margin-top:1rem;padding:1rem;border-radius:12px;background:var(--paper);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
+.gemini-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.55rem 0 .75rem}
+.gemini-chip{display:inline-flex;align-items:center;padding:.2rem .65rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.gemini-checklist{margin:0 0 .85rem;padding-left:1.15rem;display:grid;gap:.3rem;font-size:.83rem;color:var(--muted)}
+.gemini-draft-lbl{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:.55rem}
+.gemini-draft-area{width:100%;margin-top:.3rem;background:var(--card);font-size:.86rem;line-height:1.55}

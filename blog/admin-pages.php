@@ -207,12 +207,21 @@ function render_messages_view($token) {
         . '</dl>'
         . '<div class="msg-reader-actions">'
         . '<a class="btn btn-sm" id="mr-reply" href="mailto:' . h($first['email']) . '?subject=' . rawurlencode('Re: ' . ($first['subject'] ?: 'Averpeak enquiry')) . '">Reply via Email →</a>'
+        . '<button type="button" class="btn btn-sm btn-ghost" id="mr-ai-btn">✨ Draft Reply with Gemini</button>'
         . '<form method="post" action="/admin?view=messages" onsubmit="return confirm(\'Delete this message?\')">' . $token . '<input type="hidden" name="id" id="mr-del-id" value="' . $first['id'] . '"><button class="danger btn-sm" name="delete_msg">Delete</button></form>'
+        . '</div>'
+        . '<div class="gemini-triage-box" id="mr-ai-box" hidden>'
+        . '<div class="gemini-head"><strong>Gemini Triage &amp; Reply Draft</strong><span class="gemini-badge">gemini-4-hydrogen</span></div>'
+        . '<p class="gemini-status" id="mr-ai-status" hidden></p>'
+        . '<div class="gemini-chips" id="mr-ai-chips"></div>'
+        . '<ul class="gemini-checklist" id="mr-ai-checks"></ul>'
+        . '<label class="gemini-draft-lbl">Suggested Reply<textarea class="gemini-draft-area" id="mr-ai-draft" rows="6"></textarea></label>'
+        . '<div class="head-actions"><button type="button" class="btn btn-sm btn-ghost" id="mr-ai-copy">Copy Reply</button></div>'
         . '</div>'
         . '</aside>';
     echo '</div></div>';
 
-    echo '<script>window.__ADMIN_MSGS=' . json_encode($prepared, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';
+    echo '<script>window.__ADMIN_MSGS=' . json_encode($prepared, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';window.__ADMIN_CSRF=' . json_encode($_SESSION['csrf']) . ';</script>';
     echo <<<'JS'
 <script>
 (function(){
@@ -231,6 +240,14 @@ function render_messages_view($token) {
   var prevBtn = document.getElementById('msg-prev');
   var nextBtn = document.getElementById('msg-next');
   var closeBtn = document.getElementById('mr-close');
+  var aiBtn = document.getElementById('mr-ai-btn');
+  var aiBox = document.getElementById('mr-ai-box');
+  var aiStatus = document.getElementById('mr-ai-status');
+  var aiChips = document.getElementById('mr-ai-chips');
+  var aiChecks = document.getElementById('mr-ai-checks');
+  var aiDraft = document.getElementById('mr-ai-draft');
+  var aiCopy = document.getElementById('mr-ai-copy');
+  var currentMsg = data[0] || null;
 
   var perPage = 6;
   var page = 1;
@@ -257,6 +274,8 @@ function render_messages_view($token) {
     emailEl.href = m.email ? 'mailto:' + m.email : '#';
     document.getElementById('mr-reply').href = m.email ? ('mailto:' + m.email + '?subject=' + encodeURIComponent('Re: ' + (m.subject || 'Averpeak enquiry'))) : '#';
     document.getElementById('mr-del-id').value = m.id;
+    currentMsg = m;
+    if (aiBox) aiBox.hidden = true;
     reader.hidden = false;
   }
 
@@ -296,7 +315,60 @@ function render_messages_view($token) {
       return true;
     });
     page = 1;
-    renderPage();
+    if (aiBtn) {
+    aiBtn.addEventListener('click', async function(){
+      if (!currentMsg || !aiBox) return;
+      aiBox.hidden = false;
+      aiStatus.hidden = false;
+      aiStatus.textContent = 'Analyzing enquiry with Gemini...';
+      aiChips.textContent = '';
+      aiChecks.textContent = '';
+      aiDraft.value = '';
+      aiBtn.classList.add('busy'); aiBtn.disabled = true;
+      try {
+        var fd = new FormData();
+        fd.append('csrf', window.__ADMIN_CSRF || '');
+        fd.append('gemini_action', 'triage_enquiry');
+        fd.append('name', currentMsg.name || '');
+        fd.append('subject', currentMsg.subject || '');
+        fd.append('message', currentMsg.message || '');
+        var res = await (await fetch('/admin', { method: 'POST', body: fd })).json();
+        if (!res.ok) { aiStatus.textContent = res.error || 'Gemini request failed.'; return; }
+        var d = res.data || {};
+        aiStatus.hidden = true;
+        [d.recommended_service, d.recommended_lead ? ('Lead: ' + d.recommended_lead) : '', d.urgency ? ('Urgency: ' + d.urgency) : ''].filter(Boolean).forEach(function(txt){
+          var span = document.createElement('span');
+          span.className = 'gemini-chip';
+          span.textContent = txt;
+          aiChips.appendChild(span);
+        });
+        (Array.isArray(d.audit_checklist) ? d.audit_checklist : []).forEach(function(item){
+          var li = document.createElement('li');
+          li.textContent = item;
+          aiChecks.appendChild(li);
+        });
+        aiDraft.value = d.reply_draft || '';
+        if (currentMsg.email) {
+          document.getElementById('mr-reply').href = 'mailto:' + currentMsg.email
+            + '?subject=' + encodeURIComponent(d.reply_subject || ('Re: ' + (currentMsg.subject || 'Averpeak enquiry')))
+            + '&body=' + encodeURIComponent(d.reply_draft || '');
+        }
+      } catch (err) {
+        aiStatus.textContent = 'Network error calling Gemini.';
+      } finally {
+        aiBtn.classList.remove('busy'); aiBtn.disabled = false;
+      }
+    });
+  }
+  if (aiCopy) {
+    aiCopy.addEventListener('click', function(){
+      if (!aiDraft.value) return;
+      navigator.clipboard && navigator.clipboard.writeText(aiDraft.value);
+      aiCopy.textContent = 'Copied!';
+      setTimeout(function(){ aiCopy.textContent = 'Copy Reply'; }, 1600);
+    });
+  }
+  renderPage();
   }
 
   rows.forEach(function(r){
@@ -310,6 +382,59 @@ function render_messages_view($token) {
     closeBtn.addEventListener('click', function(){
       reader.hidden = true;
       rows.forEach(function(r){ r.classList.remove('is-active'); r.setAttribute('aria-selected', 'false'); });
+    });
+  }
+  if (aiBtn) {
+    aiBtn.addEventListener('click', async function(){
+      if (!currentMsg || !aiBox) return;
+      aiBox.hidden = false;
+      aiStatus.hidden = false;
+      aiStatus.textContent = 'Analyzing enquiry with Gemini...';
+      aiChips.textContent = '';
+      aiChecks.textContent = '';
+      aiDraft.value = '';
+      aiBtn.classList.add('busy'); aiBtn.disabled = true;
+      try {
+        var fd = new FormData();
+        fd.append('csrf', window.__ADMIN_CSRF || '');
+        fd.append('gemini_action', 'triage_enquiry');
+        fd.append('name', currentMsg.name || '');
+        fd.append('subject', currentMsg.subject || '');
+        fd.append('message', currentMsg.message || '');
+        var res = await (await fetch('/admin', { method: 'POST', body: fd })).json();
+        if (!res.ok) { aiStatus.textContent = res.error || 'Gemini request failed.'; return; }
+        var d = res.data || {};
+        aiStatus.hidden = true;
+        [d.recommended_service, d.recommended_lead ? ('Lead: ' + d.recommended_lead) : '', d.urgency ? ('Urgency: ' + d.urgency) : ''].filter(Boolean).forEach(function(txt){
+          var span = document.createElement('span');
+          span.className = 'gemini-chip';
+          span.textContent = txt;
+          aiChips.appendChild(span);
+        });
+        (Array.isArray(d.audit_checklist) ? d.audit_checklist : []).forEach(function(item){
+          var li = document.createElement('li');
+          li.textContent = item;
+          aiChecks.appendChild(li);
+        });
+        aiDraft.value = d.reply_draft || '';
+        if (currentMsg.email) {
+          document.getElementById('mr-reply').href = 'mailto:' + currentMsg.email
+            + '?subject=' + encodeURIComponent(d.reply_subject || ('Re: ' + (currentMsg.subject || 'Averpeak enquiry')))
+            + '&body=' + encodeURIComponent(d.reply_draft || '');
+        }
+      } catch (err) {
+        aiStatus.textContent = 'Network error calling Gemini.';
+      } finally {
+        aiBtn.classList.remove('busy'); aiBtn.disabled = false;
+      }
+    });
+  }
+  if (aiCopy) {
+    aiCopy.addEventListener('click', function(){
+      if (!aiDraft.value) return;
+      navigator.clipboard && navigator.clipboard.writeText(aiDraft.value);
+      aiCopy.textContent = 'Copied!';
+      setTimeout(function(){ aiCopy.textContent = 'Copy Reply'; }, 1600);
     });
   }
   renderPage();

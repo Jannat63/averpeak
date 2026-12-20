@@ -156,12 +156,26 @@ function render($text) {
     return $out;
 }
 
+const GTM_ID = 'GTM-KJDKQ2RW';
+// Google Tag Manager with Consent Mode: analytics stays off until the visitor accepts.
+function analytics_head() {
+    if (defined('NO_ANALYTICS') || !GTM_ID) return '';
+    return '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}'
+        . "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500});"
+        . "try{if(localStorage.getItem('cookie-consent')==='granted')gtag('consent','update',{analytics_storage:'granted'});}catch(e){}</script>"
+        . "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','" . GTM_ID . "');</script>";
+}
+function analytics_body() {
+    if (defined('NO_ANALYTICS') || !GTM_ID) return '';
+    return '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' . GTM_ID . '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>';
+}
 function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <?= analytics_head() ?>
   <title><?= h($title) ?></title>
   <meta name="description" content="<?= h($desc) ?>">
   <meta name="theme-color" content="#f6f4ee">
@@ -174,12 +188,13 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=31">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=30">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
 </head>
 <body>
+  <?= analytics_body() ?>
   <a class="skip" href="#main">Skip to content</a>
   <?php
   $ahsanNav = author('ahsan');
@@ -317,11 +332,11 @@ function site_footer($show_privacy = false) {
             . '<div><strong>' . h($sp['name']) . '</strong><span>' . h($sp['expertise_line']) . '</span><div class="ft-links">' . $links . '</div></div></div>';
     }
     $o .= '</div></div>';
-    if ($show_privacy) $o .= '<details class="ft-policy" id="privacy"><summary>Privacy information</summary><p>This website does not use third-party advertising trackers. Search and filters run locally against site content, and the private admin sign-in uses one essential session cookie. Hosting servers may keep standard technical logs. For details, read our <a href="' . privacy_url() . '">privacy information</a>.</p></details>';
+    if ($show_privacy) $o .= '<details class="ft-policy" id="privacy"><summary>Privacy information</summary><p>This website does not use advertising trackers. With your permission, Google Analytics (through Google Tag Manager) measures how the site is used; you can accept or decline in the cookie notice and change your choice under Cookie settings. Search and filters run locally against site content, and the private admin sign-in uses one essential session cookie. Hosting servers may keep standard technical logs. For details, read our <a href="' . privacy_url() . '">privacy information</a>.</p></details>';
     $ico = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.300 2.300 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg>';
     $web = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
     $o .= '<div class="ft-bottom"><p>&copy; ' . date('Y') . ' Averpeak</p>'
-        . '<nav class="ft-legal" aria-label="Legal and feeds"><a href="/terms">Terms</a><a href="' . privacy_url() . '">Privacy</a><a href="/editorial-policy">Editorial policy</a><a href="/sitemap.xml">Sitemap</a><a href="/blog/feed.xml">RSS</a><a href="/llms.txt">llms.txt</a></nav>'
+        . '<nav class="ft-legal" aria-label="Legal and feeds"><a href="/terms">Terms</a><a href="' . privacy_url() . '">Privacy</a><a href="/editorial-policy">Editorial policy</a><a href="/sitemap.xml">Sitemap</a><a href="/blog/feed.xml">RSS</a><a href="#" data-cookie-settings>Cookie settings</a><a href="/llms.txt">llms.txt</a></nav>'
         . '<p class="ft-credit"><span>Designed and developed by <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">Ahsan Jannat</a></span><span class="ft-icons">'
         . '<a class="ft-ico" href="https://www.linkedin.com/in/ahsan-jannat/" target="_blank" rel="noopener" aria-label="Ahsan Jannat on LinkedIn">' . $ico . '</a>'
         . '<a class="ft-ico" href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener" aria-label="Ahsan Jannat portfolio">' . $web . '</a>'
@@ -331,6 +346,7 @@ function site_footer($show_privacy = false) {
 
 function page_end($show_privacy = false) {
     echo '</main>' . site_footer($show_privacy)
+        . '<script src="/assets/js/consent.js?v=1"></script>'
         . '<script src="/assets/js/motion.js?v=8"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';

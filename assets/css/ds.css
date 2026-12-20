@@ -3907,3 +3907,9 @@ body>.theme-btn{position:fixed;right:1rem;bottom:1rem;z-index:50}
 @keyframes hseoKpiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes hseoDotPulse{0%,100%{box-shadow:0 0 0 0 rgba(40,111,100,.45)}50%{box-shadow:0 0 0 6px rgba(40,111,100,0)}}
 @keyframes hseoMiniPulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.72)}}
+/* Cookie notice */
+.consent-bar{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:80;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem 1.5rem;max-width:880px;margin-inline:auto;padding:1rem 1.2rem;background:var(--surface,#fff);color:var(--ink,#202522);border:1px solid var(--line,#e4e2d9);border-radius:16px;box-shadow:0 18px 40px -18px rgba(20,30,25,.45)}
+.consent-bar p{margin:0;font-size:.92rem;flex:1 1 320px}.consent-bar a{color:var(--green,#286f64);text-decoration:underline}
+.consent-bar div{display:flex;gap:.6rem}.consent-bar button{min-height:44px;padding:.5rem 1.2rem;font:600 .9rem Inter,system-ui,sans-serif;border:1px solid var(--line,#ccc);border-radius:99px;background:transparent;color:inherit;cursor:pointer}
+.consent-bar button.primary{background:var(--ink,#202522);color:var(--bg,#f6f4ee);border-color:var(--ink,#202522)}
+@media(max-width:520px){.consent-bar{left:.6rem;right:.6rem;bottom:.6rem}.consent-bar div{width:100%}.consent-bar button{flex:1}}

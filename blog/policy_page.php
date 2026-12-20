@@ -265,8 +265,8 @@ function policy_document_data(string $slug): array {
             [
                 'icon' => 'cookie',
                 'title' => '4. Cookies and similar technologies',
-                'html' => '<p>The private admin area uses an essential session cookie to support administrator authentication, and browsers store your selected light or dark theme preference locally. Public search, category filters and FAQ filtering run locally against site content without tracking cookies. Typefaces load from Google Fonts, and the hosting environment may process standard technical connection information needed to deliver pages securely.</p>'
-                    . '<p>The public website does not use third-party advertising trackers. Should analytics pixels, embedded third-party media or non-essential cookies be added in the future, this policy will be updated accordingly.</p>',
+                'html' => '<p>The private admin area uses an essential session cookie to support administrator authentication, and browsers store your selected light or dark theme preference locally. With your permission, we use Google Tag Manager and Google Analytics to understand how the website is used (pages viewed, approximate location, device type and referral source). These analytics cookies are only enabled if you select Accept in the cookie notice; if you decline, they are not set. You can change your choice at any time through Cookie settings in the footer. Public search, category filters and FAQ filtering run locally against site content. Typefaces load from Google Fonts, and the hosting environment may process standard technical connection information needed to deliver pages securely.</p>'
+                    . '<p>The public website does not use advertising trackers. Embedded videos load from YouTube only after you choose to play them. Should other non-essential cookies be added in the future, this policy will be updated accordingly.</p>',
             ],
             [
                 'icon' => 'link',

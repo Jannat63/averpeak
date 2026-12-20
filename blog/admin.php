@@ -1,4 +1,5 @@
 <?php
+define('NO_ANALYTICS', true); // never track the admin area
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';

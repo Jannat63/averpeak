@@ -55,13 +55,13 @@ if ($slug === '') {
 
     $specAuthor = $activeSpec !== '' ? author($activeSpec) : null;
     $title = ($specAuthor ? $specAuthor['name'] . ' — ' : '')
-        . ($activeCat ? $activeCat['name'] . ' Case Studies' : 'Case Studies: SEO, AEO, GEO & Meta Ads')
+        . ($activeCat ? $activeCat['name'] . ' Case Studies' : 'SEO, AEO, GEO & Meta Ads Case Studies')
         . ($page > 1 ? " (page $page)" : '') . ' | Averpeak';
     $desc = $activeCat && $activeCat['description']
         ? $activeCat['description']
         : ($specAuthor
             ? 'Verified case studies led by ' . $specAuthor['name'] . ' (' . $specAuthor['expertise_line'] . ') at Averpeak.'
-            : 'Selected client projects and measurable growth work across SEO, Technical SEO, AEO, GEO, and Meta Ads by Ahsan Jannat and Siam Samin.');
+            : 'Browse verified case studies with real results: local SEO, technical SEO, AEO, GEO and Meta Ads projects by Ahsan Jannat and Siam Samin.');
     $canonical = SITE . '/case-studies/' . ($page > 1 && !$filtered ? "?page=$page" : '');
 
     $ldList = [];

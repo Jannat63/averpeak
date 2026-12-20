@@ -90,6 +90,11 @@ function run_migrations(PDO $db) {
         }
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_public_email_v3', '1']);
     }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_meta_v1'")->fetchColumn()) {
+        require_once __DIR__ . '/meta_v1.php';
+        apply_meta_v1($db); // only replaces titles/descriptions that were never edited in the admin
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_meta_v1', '1']);
+    }
     if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
     $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
     $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],

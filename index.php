@@ -85,8 +85,8 @@ $head = '<meta property="og:type" content="website">'
     ]);
 
 page_top(
-    'Averpeak — Digital Growth Consultancy | SEO, AEO, GEO & Paid Ads',
-    'Averpeak is a data-driven digital growth consultancy focused on SEO, AEO, GEO, Technical SEO and Paid Ads to help brands compound visibility and revenue.',
+    'Averpeak | Digital Growth Consultancy',
+    'Averpeak is a digital growth consultancy led by Ahsan Jannat and Siam Samin. Evidence-led SEO, AEO, GEO and paid media built on strategy and real growth.',
     SITE . '/',
     $head,
     'home'

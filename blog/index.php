@@ -18,7 +18,7 @@ if ($slug === '') {
     usort($posts, function ($a, $b) { return [(int)$b['featured'], $b['published_at']] <=> [(int)$a['featured'], $a['published_at']]; });
     $page = max(1, (int)($_GET['page'] ?? 1)); $filtered = $find . $cat . $tag !== '';
     $shown = array_slice($posts, ($page - 1) * 9, 9);
-    $title = ($cat !== '' ? "$cat articles" : 'Blog: SEO, AEO, GEO and Meta Ads') . ($page > 1 ? " (page $page)" : '') . ' | Averpeak';
+    $title = ($cat !== '' ? "$cat articles" : 'SEO, AEO & GEO Blog: Practical Guides') . ($page > 1 ? " (page $page)" : '') . ' | Averpeak';
     $url = SITE . '/blog/' . ($page > 1 && !$filtered ? "?page=$page" : '');
     $items = []; foreach ($shown as $i => $p) $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE . '/blog/' . $p['slug'], 'name' => $p['title']];
     $blogCrumbs = [['name' => 'Home', 'item' => SITE . '/'], ['name' => 'Blog', 'item' => $filtered ? SITE . '/blog/' : null]];
@@ -34,7 +34,7 @@ if ($slug === '') {
                 '@type' => 'Blog',
                 '@id' => $url . '#webpage',
                 'name' => $title,
-                'description' => 'Articles on SEO, AEO, GEO, Meta Ads and digital growth by Ahsan Jannat and Siam Samin.',
+                'description' => 'Practical guides on SEO, AEO, GEO, Technical SEO and Meta Ads from Ahsan Jannat and Siam Samin, grounded in real client work and verified analytics.',
                 'url' => $url,
                 'isPartOf' => ['@id' => SITE . '/#website'],
                 'publisher' => ['@id' => SITE . '/#org'],
@@ -42,7 +42,7 @@ if ($slug === '') {
             ],
             schema_breadcrumbs($blogCrumbs, $url),
         ]);
-    page_top($title, 'Articles on SEO, AEO, GEO, Meta Ads and digital growth by Ahsan Jannat and Siam Samin.', $url, $blogHead, 'blog');
+    page_top($title, 'Practical guides on SEO, AEO, GEO, Technical SEO and Meta Ads from Ahsan Jannat and Siam Samin, grounded in real client work and verified analytics.', $url, $blogHead, 'blog');
     echo '<div class="wrap"><h1>Blog</h1><div class="filters"><a class="pill" href="/blog/"' . ($filtered ? '' : ' aria-current="page"') . '>All</a>';
     foreach (array_unique(array_filter(array_column($all, 'category'))) as $c) echo '<a class="pill" href="/blog/?category=' . h(urlencode($c)) . '"' . (strcasecmp($c, $cat) === 0 ? ' aria-current="page"' : '') . '>' . h($c) . '</a>';
     echo '<form action="/blog/" role="search"><input type="search" name="q" value="' . h($find) . '" placeholder="Search articles" aria-label="Search articles"></form></div><div class="grid">';

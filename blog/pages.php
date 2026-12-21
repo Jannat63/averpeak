@@ -90,6 +90,11 @@ function run_migrations(PDO $db) {
         }
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_public_email_v3', '1']);
     }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_content_ext_v1'")->fetchColumn()) {
+        require_once __DIR__ . '/content_ext_v1.php';
+        apply_content_ext_v1($db); // adds longer sections once; never removes or edits existing text
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_content_ext_v1', '1']);
+    }
     if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_meta_v1'")->fetchColumn()) {
         require_once __DIR__ . '/meta_v1.php';
         apply_meta_v1($db); // only replaces titles/descriptions that were never edited in the admin

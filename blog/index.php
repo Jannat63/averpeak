@@ -106,6 +106,7 @@ foreach (array_filter(array_map('trim', explode(',', (string)$p['tags']))) as $t
 $enc = urlencode($url);
 echo '</div><div class="share"><strong>Share</strong><a class="pill" href="https://www.linkedin.com/sharing/share-offsite/?url=' . $enc . '" target="_blank" rel="noopener">LinkedIn</a><a class="pill" href="https://www.facebook.com/sharer/sharer.php?u=' . $enc . '" target="_blank" rel="noopener">Facebook</a></div>'
     . '<aside class="author">' . ($a['photo'] ? img($a['photo'], $a['name']) : '') . '<div><strong>' . h($a['name']) . '</strong><br><small>' . h($a['job']) . '</small><p>' . h($a['bio']) . '</p><a href="' . $a['page'] . '" rel="author">More about ' . h($a['name']) . '</a></div></aside></div>';
+if (count($toc) > 12) $toc = array_values(array_filter($toc, function ($t) { return $t[1] === '2'; })); // long articles: list main sections only
 if (count($toc) > 1) { echo '<nav class="toc"><details open><summary>On this page</summary><ol>'; foreach ($toc as $t) echo '<li class="l' . $t[1] . '"><a href="#' . $t[0] . '">' . h(html_entity_decode($t[2], ENT_QUOTES, 'UTF-8')) . '</a></li>'; echo '</ol></details></nav>'; }
 echo '</div></article>';
 $more = array_slice(array_filter($all, function ($r) use ($p) { return $r['id'] !== $p['id']; }), 0, 3);

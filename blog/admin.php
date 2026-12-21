@@ -46,7 +46,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=15"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=16"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#9bd6c9" fill-opacity=".11"/><circle cx="490" cy="640" r="260" fill="#286f64" fill-opacity=".28"/><polygon points="270,800 450,210 640,340 640,800" fill="#0d221c" fill-opacity=".72"/><polygon points="450,210 640,340 640,800 450,800" fill="#173830" fill-opacity=".68"/><g stroke="#f6f4ee" stroke-opacity=".12" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a>';
@@ -151,7 +151,18 @@ if ($post && isset($_POST['settings'])) {
     }
     audit_log('update', 'settings', null, 'Author profiles updated');
     discovery_sync_static();
-    $msg = trim($imgErr . 'Settings saved.');
+    // profile web addresses: letters, numbers and hyphens; one per person; old addresses keep redirecting
+    $slugNote = '';
+    foreach (['ahsan' => 'ahsan_', 'siam' => 'author_'] as $who => $pre) {
+        $want = trim(preg_replace('~[^a-z0-9]+~', '-', strtolower((string)($_POST[$pre . 'slug'] ?? ''))), '-');
+        $cur = author($who)['slug']; $otherWho = $who === 'ahsan' ? 'siam' : 'ahsan';
+        if ($want === '' || $want === $cur) continue;
+        if (strlen($want) > 60 || $want === author($otherWho)['slug']) { $slugNote .= ' Profile address for ' . author($who)['name'] . ' not changed: use a different address for each person.'; continue; }
+        $old = trim((string)cfg($pre . 'old_slugs'));
+        q('REPLACE INTO settings VALUES (?,?)', [$pre . 'old_slugs', trim($old . ' ' . $cur)]);
+        q('REPLACE INTO settings VALUES (?,?)', [$pre . 'slug', $want]);
+    }
+    $msg = trim($imgErr . 'Settings saved.' . $slugNote);
 }
 if ($post && isset($_POST['logout'])) {
     $_SESSION = [];
@@ -220,9 +231,10 @@ $views = [
     'cs-categories' => 'CS Categories',
     'posts' => 'Blog Posts',
     'write' => 'Write Post',
-    'appearance' => 'Authors',
+    'appearance' => 'Specialist profiles',
     'media' => 'Media',
     'pages' => 'Pages',
+    'videos' => 'Videos',
     'messages' => 'Messages',
     'activity' => 'Activity',
     'security' => 'Security',
@@ -232,6 +244,7 @@ $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
 
 function admin_ico($k) {
     $icons = [
+        'videos' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>',
         'dashboard' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z" stroke-linejoin="round"/></svg>',
         'case-studies' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18"/></svg>',
         'write-case-study' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>',
@@ -278,7 +291,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=15"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=16"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#286f64" fill-opacity=".22"/><circle cx="150" cy="260" r="110" stroke="#9bd6c9" stroke-opacity=".14" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -353,6 +366,8 @@ if ($view === 'dashboard') {
     render_cs_categories_view($token);
 } elseif ($view === 'pages') {
     render_pages_view($token);
+} elseif ($view === 'videos') {
+    render_videos_view($token);
 } elseif ($view === 'messages') {
     render_messages_view($token);
 } elseif ($view === 'activity') {
@@ -493,10 +508,10 @@ JS;
 } elseif ($view === 'appearance') {
     echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };
-    $group('Ahsan Jannat', ['ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_expertise' => 'Expertise (comma separated)', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL', 'ahsan_facebook' => 'Facebook URL', 'ahsan_x' => 'X URL', 'ahsan_seo_title' => 'SEO title', 'ahsan_meta' => 'Meta description']);
-    echo '<label>Photo<span class="upload-spec">Recommended: <strong>900 &times; 1000 px</strong> (9:10 portrait) &middot; under 4 MB</span><input type="file" name="ahsan_photo" accept="image/*"></label><label>Author page content<textarea name="ahsan_about" rows="8">' . h(cfg('ahsan_about')) . '</textarea></label><p><a href="/blog/author?who=ahsan">View author page</a></p></section>';
-    $group('Siam Samin', ['author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
-    echo '<label>Photo<span class="upload-spec">Recommended: <strong>900 &times; 1000 px</strong> (9:10 portrait) &middot; under 4 MB</span><input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="/blog/author">View author page</a></p></section>';
+    $group('Ahsan Jannat', ['ahsan_slug' => 'Profile web address: averpeak.com/about/…', 'ahsan_name' => 'Name', 'ahsan_job' => 'Expertise line (shown on homepage)', 'ahsan_bio' => 'Short bio', 'ahsan_expertise' => 'Expertise (comma separated)', 'ahsan_url' => 'Portfolio URL', 'ahsan_linkedin' => 'LinkedIn URL', 'ahsan_facebook' => 'Facebook URL', 'ahsan_x' => 'X URL', 'ahsan_seo_title' => 'SEO title', 'ahsan_meta' => 'Meta description']);
+    echo '<label>Photo<span class="upload-spec">Recommended: <strong>900 &times; 1000 px</strong> (9:10 portrait) &middot; under 4 MB</span><input type="file" name="ahsan_photo" accept="image/*"></label><label>Author page content<textarea name="ahsan_about" rows="8">' . h(cfg('ahsan_about')) . '</textarea></label><p><a href="' . h(author('ahsan')['page']) . '">View profile page</a></p></section>';
+    $group('Siam Samin', ['author_slug' => 'Profile web address: averpeak.com/about/…', 'author_name' => 'Name', 'author_job' => 'Expertise line (shown on homepage)', 'author_bio' => 'Short bio', 'author_expertise' => 'Expertise (comma separated)']);
+    echo '<label>Photo<span class="upload-spec">Recommended: <strong>900 &times; 1000 px</strong> (9:10 portrait) &middot; under 4 MB</span><input type="file" name="author_photo" accept="image/*"></label><label>Author page content<textarea name="author_about" rows="8">' . h(cfg('author_about')) . '</textarea></label><p><a href="' . h(author('siam')['page']) . '">View profile page</a></p></section>';
     $group('Siam Samin — Links &amp; SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
     echo '</section><button class="btn" name="settings">Save changes</button></form>';
 } elseif ($view === 'media') {

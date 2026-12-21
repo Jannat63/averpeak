@@ -864,7 +864,7 @@ function seed_averpeak_posts(PDO $db): void {
 </table>
 
 <h2>Further Reading</h2>
-<p>Want the extended framework, business-type priority matrix, and measurement metrics? Read the full companion piece on <a href="https://ahsan-jannat.netlify.app/blog/seo-vs-aeo-vs-geo" target="_blank" rel="noopener">Ahsan Jannat's SEO vs AEO vs GEO guide</a>, or explore more work on <a href="/blog/author?who=ahsan">Ahsan Jannat's Averpeak profile</a>.</p>
+<p>Want the extended framework, business-type priority matrix, and measurement metrics? Read the full companion piece on <a href="https://ahsan-jannat.netlify.app/blog/seo-vs-aeo-vs-geo" target="_blank" rel="noopener">Ahsan Jannat's SEO vs AEO vs GEO guide</a>, or explore more work on <a href="/about/ahsan-jannat">Ahsan Jannat's Averpeak profile</a>.</p>
 HTML
         ],
         [
@@ -916,7 +916,7 @@ HTML
 </ol>
 
 <h2>Related Resources</h2>
-<p>You can read the full documentation-backed status table in <a href="https://ahsan-jannat.netlify.app/blog/google-search-console-page-indexing-report-explained" target="_blank" rel="noopener">Ahsan Jannat's Page Indexing Report Breakdown</a>, view <a href="/case-studies/furniture-ecommerce-in-house-seo">real Search Console growth results</a>, or check <a href="/blog/author?who=ahsan">Ahsan's Averpeak profile</a>.</p>
+<p>You can read the full documentation-backed status table in <a href="https://ahsan-jannat.netlify.app/blog/google-search-console-page-indexing-report-explained" target="_blank" rel="noopener">Ahsan Jannat's Page Indexing Report Breakdown</a>, view <a href="/case-studies/furniture-ecommerce-in-house-seo">real Search Console growth results</a>, or check <a href="/about/ahsan-jannat">Ahsan's Averpeak profile</a>.</p>
 HTML
         ],
         [
@@ -955,7 +955,7 @@ HTML
 <h2>Reinforce E-E-A-T at the Page Level</h2>
 <ul>
   <li><strong>First-hand evidence:</strong> Reference real implementation constraints, screenshots, or primary documentation instead of generic claims.</li>
-  <li><strong>Named authorship:</strong> Connect every guide to a real specialist profile with verifiable credentials—such as <a href="/blog/author?who=ahsan">Ahsan Jannat's author page</a> and <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">personal portfolio</a>.</li>
+  <li><strong>Named authorship:</strong> Connect every guide to a real specialist profile with verifiable credentials—such as <a href="/about/ahsan-jannat">Ahsan Jannat's author page</a> and <a href="https://ahsan-jannat.netlify.app/" target="_blank" rel="noopener">personal portfolio</a>.</li>
   <li><strong>Clean schema:</strong> Use valid <code>Article</code>, <code>Person</code>, and <code>Organization</code> structured data that accurately mirrors visible page facts.</li>
 </ul>
 
@@ -1005,7 +1005,7 @@ HTML
 <ul>
   <li>Test a real checkout or lead submission in Events Manager <strong>Test Events</strong> and confirm both Browser and Server events register with a "Deduplicated" status.</li>
   <li>Verify currency and value fields match your actual order subtotal (excluding failed/cancelled checkouts).</li>
-  <li>Only scale Cold and Retargeting campaigns once purchase/lead attribution stabilizes—explored further in our <a href="https://ahsan-jannat.netlify.app/meta-ads-service-in-bangladesh" target="_blank" rel="noopener">Meta Ads management framework</a> and on <a href="/blog/author?who=ahsan">Ahsan Jannat's Averpeak profile</a>.</li>
+  <li>Only scale Cold and Retargeting campaigns once purchase/lead attribution stabilizes—explored further in our <a href="https://ahsan-jannat.netlify.app/meta-ads-service-in-bangladesh" target="_blank" rel="noopener">Meta Ads management framework</a> and on <a href="/about/ahsan-jannat">Ahsan Jannat's Averpeak profile</a>.</li>
 </ul>
 HTML
         ],
@@ -1024,7 +1024,7 @@ HTML
             'featured' => 0,
             'published_at' => '2026-11-05 10:00',
             'body' => <<<'HTML'
-<p>Many marketing teams treat website security as an IT-only concern until organic traffic drops off a cliff overnight. Working at the intersection of Computer Science, server infrastructure, and search (<a href="/blog/author?who=ahsan">view my background</a>), I treat security as a core pillar of technical SEO: you cannot compound rankings on an asset that crawlers or browsers mark unsafe.</p>
+<p>Many marketing teams treat website security as an IT-only concern until organic traffic drops off a cliff overnight. Working at the intersection of Computer Science, server infrastructure, and search (<a href="/about/ahsan-jannat">view my background</a>), I treat security as a core pillar of technical SEO: you cannot compound rankings on an asset that crawlers or browsers mark unsafe.</p>
 <p>This guide distills the defensive practices behind our <a href="https://ahsan-jannat.netlify.app/security-aware-seo-service-in-bangladesh" target="_blank" rel="noopener">Security-Aware SEO service</a> and links to the extended deep-dive on <a href="https://ahsan-jannat.netlify.app/blog/website-security-seo-factor" target="_blank" rel="noopener">Ahsan Jannat's portfolio blog</a>.</p>
 
 <h2>1. HTTPS Discipline Beyond Just Installing SSL</h2>

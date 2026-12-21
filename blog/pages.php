@@ -95,6 +95,21 @@ function run_migrations(PDO $db) {
         apply_meta_v1($db); // only replaces titles/descriptions that were never edited in the admin
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_meta_v1', '1']);
     }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_profile_urls_v1'")->fetchColumn()) {
+        foreach (['ahsan_slug' => 'ahsan-jannat', 'author_slug' => 'siam-samin'] as $k => $v) $db->prepare('INSERT INTO settings (k, v) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM settings WHERE k = ?)')->execute([$k, $v, $k]);
+        $map = ['~(?<![\w.-])/blog/author\?who=ahsan~' => '/about/ahsan-jannat', '~(?<![\w.-])/blog/author\?who=siam~' => '/about/siam-samin', '~(?<![\w.-])/blog/author(?![\w/?-])~' => '/about/siam-samin',
+            '~averpeak\.com/blog/author\?who=ahsan~' => 'averpeak.com/about/ahsan-jannat', '~averpeak\.com/blog/author(?![\w/?-])~' => 'averpeak.com/about/siam-samin'];
+        $cols = ['pages' => ['id', ['intro', 'body']], 'posts' => ['id', ['excerpt', 'body']], 'case_studies' => ['id', ['summary', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json']]];
+        foreach ($cols as $table => [$idCol, $fields]) foreach ($fields as $c) {
+            try {
+                foreach ($db->query("SELECT $idCol, $c FROM $table WHERE $c LIKE '%/blog/author%'")->fetchAll(PDO::FETCH_NUM) as [$rid, $val]) {
+                    $new = preg_replace(array_keys($map), array_values($map), (string)$val);
+                    if ($new !== $val) $db->prepare("UPDATE $table SET $c = ? WHERE $idCol = ?")->execute([$new, $rid]);
+                }
+            } catch (Throwable $e) { /* column not present */ }
+        }
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_profile_urls_v1', '1']);
+    }
     if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
     $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
     $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],
@@ -107,3 +122,32 @@ function run_migrations(PDO $db) {
     $s->execute(['<p>Use the form below to share your website address, current challenges and target timeline.</p>', '%reach either specialist directly%']);
     $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_siam_email_v1', '1']);
 }
+
+// ---- Homepage videos (YouTube Shorts), managed in Admin > Videos ----
+function ensure_videos(PDO $db) {
+    static $done = false; if ($done) return; $done = true;
+    $id = config() ? 'INT AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY'; $cs = config() ? ' DEFAULT CHARSET=utf8mb4' : '';
+    $db->exec("CREATE TABLE IF NOT EXISTS videos (id $id, youtube_id VARCHAR(20), tag VARCHAR(120), title VARCHAR(200), sort_order INT, is_active TINYINT DEFAULT 1, created_at VARCHAR(19))$cs");
+    if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='seed_videos_v1'")->fetchColumn()) return;
+    if (!(int)$db->query('SELECT COUNT(*) FROM videos')->fetchColumn()) {
+        $ins = $db->prepare('INSERT INTO videos (youtube_id, tag, title, sort_order, is_active, created_at) VALUES (?,?,?,?,1,?)');
+        foreach ([['nTcu8Lt_CzA', 'SEO & Growth Strategy', 'Search Visibility Reel'], ['SLy7f77W6Fc', 'AEO & AI Discovery', 'Answer Engine Reel'], ['61t2fzGXd4U', 'Technical & Local SEO', 'Organic Growth Reel'], ['_oNt4w8W_oI', 'Paid Social & Attribution', 'Performance Marketing Reel']] as $i => $v)
+            $ins->execute([$v[0], $v[1], $v[2], $i + 1, date('Y-m-d H:i:s')]);
+    }
+    $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['seed_videos_v1', '1']);
+}
+// Accepts a YouTube Shorts / watch / youtu.be / embed link, or a bare 11-character video ID.
+function youtube_id($input) {
+    $in = trim((string)$input); if ($in === '') return '';
+    if (preg_match('~^[A-Za-z0-9_-]{11}$~', $in)) return $in;
+    if (!preg_match('~^https?://~i', $in)) $in = 'https://' . $in;
+    $p = parse_url($in); if (!$p || empty($p['host'])) return '';
+    $host = preg_replace('~^(www|m|music)\.~', '', strtolower($p['host'])); $path = $p['path'] ?? ''; $id = '';
+    if ($host === 'youtu.be') { if (preg_match('~^/([A-Za-z0-9_-]{11})~', $path, $m)) $id = $m[1]; }
+    elseif ($host === 'youtube.com' || $host === 'youtube-nocookie.com') {
+        if (preg_match('~^/(shorts|embed|live|v)/([A-Za-z0-9_-]{11})~', $path, $m)) $id = $m[2];
+        elseif (rtrim($path, '/') === '/watch') { parse_str($p['query'] ?? '', $qs); $id = (string)($qs['v'] ?? ''); }
+    }
+    return preg_match('~^[A-Za-z0-9_-]{11}$~', $id) ? $id : '';
+}
+function active_videos() { return q('SELECT * FROM videos WHERE is_active=1 ORDER BY sort_order, id LIMIT 8')->fetchAll(); }

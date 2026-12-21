@@ -1,6 +1,17 @@
 <?php
 require __DIR__ . '/lib.php';
-$who = ($_GET['who'] ?? '') === 'ahsan' ? 'ahsan' : 'siam';
+$reqPath = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if (strpos($reqPath, '/blog/author') === 0) { // old address: /blog/author and /blog/author?who=ahsan
+    header('Location: ' . author(($_GET['who'] ?? '') === 'ahsan' ? 'ahsan' : 'siam')['page'], true, 301); exit;
+}
+$slug = strtolower((string)($_GET['slug'] ?? ''));
+$who = null;
+foreach (['ahsan' => 'ahsan_', 'siam' => 'author_'] as $k => $p) {
+    if (author($k)['slug'] === $slug) { $who = $k; break; }
+    if (in_array($slug, preg_split('~\s+~', trim((string)cfg($p . 'old_slugs'))), true)) { header('Location: ' . author($k)['page'], true, 301); exit; }
+}
+if ($who === null) { $_GET['slug'] = '__not-found__'; require dirname(__DIR__) . '/page.php'; exit; } // shows the normal 404 page
+if (substr($reqPath, -1) === '/') { header('Location: ' . author($who)['page'], true, 301); exit; }
 $otherWho = $who === 'ahsan' ? 'siam' : 'ahsan';
 $a = author($who);
 $other = author($otherWho);

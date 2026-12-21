@@ -37,6 +37,7 @@ function db() {
     seed_pages($db);
     seed_averpeak_content($db);
     run_migrations($db);
+    ensure_videos($db);
     return $db;
 }
 
@@ -503,7 +504,9 @@ function author($key) {
     }
     $a['key'] = $who;
     $a['expertise_line'] = $a['job'];
-    $a['page'] = '/blog/author' . ($who === 'ahsan' ? '?who=ahsan' : '');
+    $slug = trim((string)cfg($pre . 'slug'));
+    $a['slug'] = $slug !== '' ? $slug : ($who === 'ahsan' ? 'ahsan-jannat' : 'siam-samin');
+    $a['page'] = '/about/' . $a['slug'];
     if (preg_match('~^(/assets/img/[\w.-]+)\.png$~', (string)$a['photo'], $m) && is_file(__DIR__ . '/..' . $m[1] . '.webp')) $a['photo'] = $m[1] . '.webp';
     return $a;
 }

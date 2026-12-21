@@ -30,8 +30,8 @@ function discovery_sitemap_xml(bool $blogOnly = false): string {
         }
     }
     $out .= '  <url><loc>' . SITE . '/blog/</loc></url>' . "\n";
-    $out .= '  <url><loc>' . SITE . '/blog/author</loc></url>' . "\n";
-    $out .= '  <url><loc>' . SITE . '/blog/author?who=ahsan</loc></url>' . "\n";
+    $out .= '  <url><loc>' . SITE . author('siam')['page'] . '</loc></url>' . "\n";
+    $out .= '  <url><loc>' . SITE . author('ahsan')['page'] . '</loc></url>' . "\n";
     foreach (live() as $p) {
         if (!empty($p['noindex']) || !empty($p['canonical'])) continue;
         $out .= '  <url><loc>' . SITE . '/blog/' . h($p['slug']) . '</loc>'
@@ -67,8 +67,8 @@ function discovery_llms_txt(): string {
         '',
         '## Specialists',
         '',
-        '- [' . $ahsan['name'] . '](' . SITE . '/blog/author?who=ahsan): ' . discovery_clean_line($ahsan['job'] . '. ' . $ahsan['bio']) . ($ahsan['url'] ? ' Personal portfolio: ' . $ahsan['url'] : ''),
-        '- [' . $siam['name'] . '](' . SITE . '/blog/author): ' . discovery_clean_line($siam['job'] . '. ' . $siam['bio']) . ($siam['url'] ? ' Personal portfolio: ' . $siam['url'] : ''),
+        '- [' . $ahsan['name'] . '](' . SITE . $ahsan['page'] . '): ' . discovery_clean_line($ahsan['job'] . '. ' . $ahsan['bio']) . ($ahsan['url'] ? ' Personal portfolio: ' . $ahsan['url'] : ''),
+        '- [' . $siam['name'] . '](' . SITE . $siam['page'] . '): ' . discovery_clean_line($siam['job'] . '. ' . $siam['bio']) . ($siam['url'] ? ' Personal portfolio: ' . $siam['url'] : ''),
         '',
         '## Core Pages & Feeds',
         '',

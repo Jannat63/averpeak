@@ -8,8 +8,8 @@ Pricing: Full SEO/AEO/GEO packages start from `$299` (Starter), `$599` (Growth),
 
 ## Specialists
 
-- [Ahsan Jannat](https://averpeak.com/blog/author?who=ahsan): Officer of Digital Marketing at HATIL Complex Ltd, B.Sc. in Computer Science & Engineering (NUBT Khulna), 3+ years of hands-on experience in Technical SEO, AEO, GEO, Meta Ads & Conversions API, and Security-Aware SEO. Personal portfolio: https://ahsan-jannat.netlify.app/
-- [Siam Samin](https://averpeak.com/blog/author): AI SEO, AEO, GEO, and Local SEO consultant based in Satkhira, Bangladesh, with 3+ years of experience improving organic visibility, Google Map Pack rankings, and qualified enquiries. Personal portfolio: https://siamsamin.com/
+- [Ahsan Jannat](https://averpeak.com/about/ahsan-jannat): Officer of Digital Marketing at HATIL Complex Ltd, B.Sc. in Computer Science & Engineering (NUBT Khulna), 3+ years of hands-on experience in Technical SEO, AEO, GEO, Meta Ads & Conversions API, and Security-Aware SEO. Personal portfolio: https://ahsan-jannat.netlify.app/
+- [Siam Samin](https://averpeak.com/about/siam-samin): AI SEO, AEO, GEO, and Local SEO consultant based in Satkhira, Bangladesh, with 3+ years of experience improving organic visibility, Google Map Pack rankings, and qualified enquiries. Personal portfolio: https://siamsamin.com/
 
 ## Core Pages & Feeds
 

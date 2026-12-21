@@ -480,6 +480,7 @@ $renderCaseVisual = function (array $cs): string {
   </div>
 </section>
 
+<?php $promoReels = []; foreach (active_videos() as $v) $promoReels[] = [$v['youtube_id'], $v['tag'], $v['title']]; if ($promoReels): ?>
 <section class="section-band reels-band" id="reels" aria-labelledby="reels-heading">
   <div class="wrap">
     <div class="section-head-split">
@@ -490,14 +491,6 @@ $renderCaseVisual = function (array $cs): string {
       <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Hover to preview or click to watch with sound.</p>
     </div>
 
-    <?php
-    $promoReels = [
-        ['nTcu8Lt_CzA', 'SEO & Growth Strategy', 'Search Visibility Reel'],
-        ['SLy7f77W6Fc', 'AEO & AI Discovery', 'Answer Engine Reel'],
-        ['61t2fzGXd4U', 'Technical & Local SEO', 'Organic Growth Reel'],
-        ['_oNt4w8W_oI', 'Paid Social & Attribution', 'Performance Marketing Reel'],
-    ];
-    ?>
     <div class="reels-grid">
       <?php foreach ($promoReels as $idx => [$ytId, $reelTag, $reelTitle]): ?>
         <article class="reel-card" data-yt-id="<?= h($ytId) ?>">
@@ -523,6 +516,7 @@ $renderCaseVisual = function (array $cs): string {
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <script>
 (function () {

@@ -12,6 +12,7 @@ if ($u === '/case-studies/') { require __DIR__ . '/case-studies/index.php'; retu
 if (preg_match('~^/case-studies/([a-z0-9-]+)$~', $u, $m)) { $_GET['slug'] = $m[1]; require __DIR__ . '/case-studies/index.php'; return true; }
 if ($u === '/blog' || preg_match('~^/blog/([a-z0-9-]+)/$~', $u, $m)) { header('Location: ' . ($u === '/blog' ? '/blog/' : '/blog/' . $m[1]), true, 301); return true; }
 if ($u === '/blog/sitemap.xml') { require __DIR__ . '/blog/sitemap.php'; return true; }
+if (preg_match('~^/about/([a-z0-9-]+)/?$~', $u, $m)) { $_GET['slug'] = $m[1]; require __DIR__ . '/blog/author.php'; return true; }
 if ($u === '/blog/author') { require __DIR__ . '/blog/author.php'; return true; }
 if ($u === '/admin' || $u === '/admin/') { require __DIR__ . '/blog/admin.php'; return true; }
 if ($u === '/blog/feed.xml') { require __DIR__ . '/blog/feed.php'; return true; }

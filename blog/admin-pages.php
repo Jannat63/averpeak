@@ -26,6 +26,7 @@ function handle_page_actions(&$msg, $post) {
     if (!$post) return;
     if (isset($_POST['delete_msg'])) { q('DELETE FROM messages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'message', (int)$_POST['id']); $msg = 'Message deleted.'; }
     if (isset($_POST['delete_page'])) { q('DELETE FROM pages WHERE id=?', [(int)$_POST['id']]); audit_log('delete', 'page', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=pages'); exit; }
+    if (isset($_POST['video_action'])) { handle_video_action($msg); }
     if (!isset($_POST['save_page'])) return;
     $v = []; foreach (['title', 'slug', 'intro', 'body', 'seo_title', 'meta_description', 'status'] as $k) $v[$k] = trim((string)($_POST[$k] ?? ''));
     $id = (int)($_POST['id'] ?? 0);
@@ -441,4 +442,48 @@ function render_messages_view($token) {
 })();
 </script>
 JS;
+}
+
+function handle_video_action(&$msg) {
+    $act = (string)$_POST['video_action']; $id = (int)($_POST['video_id'] ?? 0);
+    $flash = function ($text) { $_SESSION['flash'] = $text; header('Location: /admin?view=videos&saved=1'); exit; };
+    if ($act === 'save') {
+        $yt = youtube_id($_POST['video_url'] ?? '');
+        $tag = trim(preg_replace('~\s+~', ' ', (string)($_POST['video_tag'] ?? ''))); $title = trim(preg_replace('~\s+~', ' ', (string)($_POST['video_title'] ?? '')));
+        if ($yt === '') { $msg = 'That does not look like a YouTube link. Paste a Shorts, watch or youtu.be link.'; return; }
+        if ($title === '') { $msg = 'Add a title for the video.'; return; }
+        $tag = str_cut($tag !== '' ? $tag : 'Growth Reel', 120); $title = str_cut($title, 200);
+        if (q('SELECT 1 FROM videos WHERE youtube_id=? AND id<>?', [$yt, $id])->fetch()) { $msg = 'That video is already in the list.'; return; }
+        if ($id) { q('UPDATE videos SET youtube_id=?, tag=?, title=? WHERE id=?', [$yt, $tag, $title, $id]); audit_log('update', 'video', $id, $title); $flash('Video saved.'); }
+        if ((int)q('SELECT COUNT(*) FROM videos')->fetchColumn() >= 24) { $msg = 'You can keep up to 24 videos. Delete one first.'; return; }
+        $next = (int)q('SELECT COALESCE(MAX(sort_order),0)+1 FROM videos')->fetchColumn();
+        q('INSERT INTO videos (youtube_id, tag, title, sort_order, is_active, created_at) VALUES (?,?,?,?,1,?)', [$yt, $tag, $title, $next, date('Y-m-d H:i:s')]);
+        audit_log('create', 'video', (int)db()->lastInsertId(), $title); $flash('Video added. It now appears on the homepage.');
+    }
+    if (!$id) return;
+    if ($act === 'delete') { q('DELETE FROM videos WHERE id=?', [$id]); audit_log('delete', 'video', $id); $flash('Video deleted.'); }
+    if ($act === 'toggle') { q('UPDATE videos SET is_active = 1 - is_active WHERE id=?', [$id]); $flash('Visibility updated.'); }
+    if ($act === 'up' || $act === 'down') {
+        $ids = array_map('intval', array_column(q('SELECT id FROM videos ORDER BY sort_order, id')->fetchAll(), 'id')); $i = array_search($id, $ids, true);
+        $j = $act === 'up' ? $i - 1 : $i + 1;
+        if ($i !== false && isset($ids[$j])) { [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]]; foreach ($ids as $n => $vid) q('UPDATE videos SET sort_order=? WHERE id=?', [$n + 1, $vid]); }
+        $flash('Order updated.');
+    }
+}
+function render_videos_view($token) {
+    $rows = q('SELECT * FROM videos ORDER BY sort_order, id')->fetchAll(); $shown = 0;
+    echo '<section><h2>Add a YouTube video</h2><p class="hint">Paste a YouTube Shorts, watch or youtu.be link. The thumbnail loads automatically. The homepage shows the first 8 visible videos, in the order below.</p>';
+    echo '<form method="post" action="/admin?view=videos" class="video-add">' . $token . '<input type="hidden" name="video_action" value="save"><input type="hidden" name="video_id" value="0">';
+    echo '<label>YouTube link<input name="video_url" placeholder="https://www.youtube.com/shorts/…" required></label><label>Label (small tag on the video)<input name="video_tag" maxlength="120" placeholder="e.g. SEO &amp; Growth Strategy"></label><label>Title<input name="video_title" maxlength="200" required placeholder="e.g. Search Visibility Reel"></label><button class="btn">Add video</button></form></section>';
+    echo '<section><h2>Videos (' . count($rows) . ')</h2>';
+    if (!$rows) echo '<div class="none"><p>No videos yet. The videos section is hidden on the homepage until you add one.</p></div>';
+    foreach ($rows as $v) {
+        if ($v['is_active'] && $shown < 8) $shown++;
+        $live = $v['is_active'] ? 'Visible' : 'Hidden';
+        echo '<form method="post" action="/admin?view=videos" class="video-row' . ($v['is_active'] ? '' : ' is-off') . '">' . $token . '<input type="hidden" name="video_id" value="' . (int)$v['id'] . '">';
+        echo '<a class="video-thumb" href="https://www.youtube.com/watch?v=' . h($v['youtube_id']) . '" target="_blank" rel="noopener" aria-label="Watch on YouTube"><img src="https://i.ytimg.com/vi/' . h($v['youtube_id']) . '/mqdefault.jpg" alt="" loading="lazy" width="90" height="160"></a>';
+        echo '<div class="video-fields"><label>YouTube link<input name="video_url" value="https://www.youtube.com/shorts/' . h($v['youtube_id']) . '"></label><label>Label<input name="video_tag" value="' . h($v['tag']) . '" maxlength="120"></label><label>Title<input name="video_title" value="' . h($v['title']) . '" maxlength="200"></label>';
+        echo '<div class="video-actions"><span class="tag ' . ($v['is_active'] ? 'Published' : '') . '">' . $live . '</span><button class="btn-sm" name="video_action" value="save">Save</button><button type="submit" class="btn-sm" name="video_action" value="up" formnovalidate aria-label="Move up">↑</button><button type="submit" class="btn-sm" name="video_action" value="down" formnovalidate aria-label="Move down">↓</button><button type="submit" class="btn-sm" name="video_action" value="toggle" formnovalidate>' . ($v['is_active'] ? 'Hide' : 'Show') . '</button><button type="submit" class="danger btn-sm" name="video_action" value="delete" formnovalidate onclick="return confirm(\'Delete this video?\')">Delete</button></div></div></form>';
+    }
+    echo '</section>';
 }

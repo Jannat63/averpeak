@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/blog/lib.php';
+require_once __DIR__ . '/blog/lib.php';
 $slug = (string)($_GET['slug'] ?? '');
 $p = q("SELECT * FROM pages WHERE slug=? AND status='published'", [$slug])->fetch();
 if (!$p) {

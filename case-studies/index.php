@@ -273,7 +273,7 @@ $head = '<meta property="og:type" content="article">'
     . '<meta property="og:image" content="' . h($img) . '">'
     . '<meta name="twitter:card" content="summary_large_image">'
     . '<meta name="robots" content="' . (!empty($cs['noindex']) ? 'noindex' : 'max-image-preview:large') . '">'
-    . schema_script([
+    . schema_script(schema_apply('case_studies', $cs, cs_schema_html($cs), $url, $cs['title'], [
         schema_website_node(),
         schema_org_node(),
         schema_person_node($leadKey, true),
@@ -296,7 +296,7 @@ $head = '<meta property="og:type" content="article">'
             'publisher' => ['@id' => SITE . '/#org'],
         ]),
         schema_breadcrumbs($crumbs, $url),
-    ]);
+    ]));
 
 page_top($cs['seo_title'] ?: $cs['title'] . ' | Case Study | Averpeak', $desc, $url, $head, 'case-studies');
 render_case_study_detail($cs, $all, live(), false);

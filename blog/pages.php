@@ -90,6 +90,16 @@ function run_migrations(PDO $db) {
         }
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_public_email_v3', '1']);
     }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_schema_v1'")->fetchColumn()) {
+        schema_ensure_columns($db);
+        try {
+            foreach ($db->query('SELECT id, body FROM posts WHERE schema_types IS NULL OR schema_types = \'\'')->fetchAll(PDO::FETCH_ASSOC) as $r)
+                if (schema_extract_qa(render((string)$r['body']))) $db->prepare('UPDATE posts SET schema_types=? WHERE id=?')->execute(['faq', $r['id']]);
+            foreach ($db->query('SELECT * FROM case_studies WHERE schema_types IS NULL OR schema_types = \'\'')->fetchAll(PDO::FETCH_ASSOC) as $r)
+                if (schema_extract_qa(cs_schema_html($r))) $db->prepare('UPDATE case_studies SET schema_types=? WHERE id=?')->execute(['faq', $r['id']]);
+        } catch (Throwable $e) { /* nothing to pre-tick */ }
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_schema_v1', '1']);
+    }
     if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_content_ext_v1'")->fetchColumn()) {
         require_once __DIR__ . '/content_ext_v1.php';
         apply_content_ext_v1($db); // adds longer sections once; never removes or edits existing text

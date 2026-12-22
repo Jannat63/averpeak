@@ -303,7 +303,8 @@ function handle_cs_admin_actions(&$msg, $post) {
             $id = (int)db()->lastInsertId();
             audit_log('create', 'case_study', $id, "$title ($status)");
         }
-        $_SESSION['flash'] = trim($msg . ' Case study saved.');
+        $schemaErr = schema_save_selection('case_studies', $id);
+        $_SESSION['flash'] = trim($msg . ' Case study saved. ' . $schemaErr);
         discovery_sync_static();
         header('Location: /admin?view=write-case-study&id=' . $id . '&saved=1');
         exit;
@@ -510,6 +511,7 @@ function render_cs_editor_view($token) {
         . '<label>Canonical URL (blank = default case study URL)<input type="url" name="canonical_url" value="' . h($cs['canonical_url']) . '"></label>'
         . '<label class="check"><input type="checkbox" name="noindex"' . ($cs['noindex'] ? ' checked' : '') . '> Hide from search engines (noindex)</label>'
         . '</section>';
+    echo schema_admin_box('case_studies', $cs, !empty($cs['id']) ? cs_schema_html($cs) : '', !empty($cs['id']) && !empty($cs['slug']) ? SITE . '/case-studies/' . $cs['slug'] : '');
     echo '</div>';
 
     /* Right Sidebar Column */

@@ -70,7 +70,7 @@ $postHead = '<meta property="og:type" content="article">'
     . '<meta property="og:image" content="' . h($img) . '">'
     . '<meta name="twitter:card" content="summary_large_image">'
     . '<meta name="robots" content="' . ($p['noindex'] ? 'noindex' : 'max-image-preview:large') . '">'
-    . schema_script([
+    . schema_script(schema_apply('posts', $p, render($p['body']), $url, $p['title'], [
         schema_website_node(),
         schema_org_node(),
         schema_person_node($authorKey, true),
@@ -93,7 +93,7 @@ $postHead = '<meta property="og:type" content="article">'
             'publisher' => ['@id' => SITE . '/#org'],
         ]),
         schema_breadcrumbs($postCrumbs, $url),
-    ]);
+    ]));
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $postHead, 'blog');
 $toc = [];
 $body = preg_replace_callback('~<h([23])[^>]*>(.*?)</h\1>~s', function ($m) use (&$toc) { $id = 's' . (count($toc) + 1); $toc[] = [$id, $m[1], strip_tags($m[2])]; return "<h{$m[1]} id=\"$id\">{$m[2]}</h{$m[1]}>"; }, render($p['body']));

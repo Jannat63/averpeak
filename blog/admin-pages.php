@@ -49,7 +49,9 @@ function handle_page_actions(&$msg, $post) {
     }
     if ($id) q('UPDATE pages SET ' . implode('=?,', array_keys($v)) . '=? WHERE id=?', array_merge(array_values($v), [$id]));
     else { q('INSERT INTO pages (' . implode(',', array_keys($v)) . ') VALUES (' . implode(',', array_fill(0, count($v), '?')) . ')', array_values($v)); $id = (int)db()->lastInsertId(); }
+    $schemaErr = schema_save_selection('pages', $id);
     audit_log('save', 'page', $id, $v['title']);
+    if ($schemaErr) { $_SESSION['flash'] = 'Page saved. ' . $schemaErr; discovery_sync_static(); header('Location: /admin?view=pages&id=' . $id . '&saved=1'); exit; }
     discovery_sync_static();
     header('Location: /admin?view=pages&id=' . $id . '&done=1'); exit;
 }
@@ -95,6 +97,7 @@ function render_pages_view($token) {
 </script>
 JS;
     }
+    echo schema_admin_box('pages', $p + ['id' => $id], $id ? render((string)$p['body']) : '', $id && !empty($p['slug']) ? SITE . '/' . $p['slug'] : '');
     echo '<section><h2>Search and publishing</h2>'; $in('SEO title', 'seo_title', $p['seo_title'], 'maxlength="70"'); $in('Meta description', 'meta_description', $p['meta_description'], 'maxlength="170"'); $in('Menu order', 'sort_order', $p['sort_order'], 'type="number"');
     echo '<label><input type="checkbox" name="in_menu"' . ($p['in_menu'] ? ' checked' : '') . '> Show in menu</label><label><input type="checkbox" name="in_footer"' . ($p['in_footer'] ? ' checked' : '') . '> Show in footer</label><label>Status<select name="status"><option value="draft">Draft (hidden)</option><option value="published"' . ($p['status'] === 'published' ? ' selected' : '') . '>Published</option></select></label><button class="btn" name="save_page">Save page</button> ';
     if ($id) echo '<a href="/admin?preview_page=' . $id . '">Preview saved version</a> <button class="danger" name="delete_page" formnovalidate onclick="return confirm(\'Delete this page?\')">Delete</button>';

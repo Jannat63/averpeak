@@ -111,7 +111,7 @@ $graph[] = schema_breadcrumbs([
 $head = '<meta property="og:type" content="website">'
     . '<meta property="og:image" content="' . h(SITE . '/assets/img/og-image.png') . '">'
     . '<meta name="twitter:card" content="summary_large_image">'
-    . schema_script($graph);
+    . schema_script(schema_apply('pages', $p, render((string)$p['body']), $url, $p['title'], $graph));
 
 page_top($p['seo_title'] ?: $p['title'] . ' | Averpeak', $desc, $url, $head, $slug);
 if ($slug === 'services') {

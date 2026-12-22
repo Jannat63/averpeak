@@ -9,6 +9,7 @@ function config() { static $c; if ($c === null) $c = is_file(__DIR__ . '/data/co
 require_once __DIR__ . '/pages.php';
 require_once __DIR__ . '/seed.php';
 require_once __DIR__ . '/schema.php';
+require_once __DIR__ . '/schema_templates.php';
 require_once __DIR__ . '/discovery.php';
 
 function db() {

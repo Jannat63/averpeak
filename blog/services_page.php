@@ -523,6 +523,12 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
   </div>
 </section>
 
+<?= render_enquiry_section($contactState ?: ['note' => '', 'sent' => false, 'in' => ['name' => '', 'email' => '', 'subject' => '', 'message' => '']], '/services#contact', [
+    'eyebrow' => 'Project Enquiry',
+    'heading_id' => 'svc-contact-heading',
+    'lead' => 'Tell us which service or package fits your goals — SEO, AEO, GEO, Technical SEO, or Meta Ads. We review your website personally and reply with an actionable roadmap.',
+]) ?>
+
 <section class="section-band" id="faq">
   <div class="wrap">
     <div class="svc-head svc-head--center">
@@ -541,12 +547,6 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
     </div>
   </div>
 </section>
-
-<?= render_enquiry_section($contactState ?: ['note' => '', 'sent' => false, 'in' => ['name' => '', 'email' => '', 'subject' => '', 'message' => '']], '/services#contact', [
-    'eyebrow' => 'Project Enquiry',
-    'heading_id' => 'svc-contact-heading',
-    'lead' => 'Tell us which service or package fits your goals — SEO, AEO, GEO, Technical SEO, or Meta Ads. We review your website personally and reply with an actionable roadmap.',
-]) ?>
 
 <script>
 function switchPricing(mode) {

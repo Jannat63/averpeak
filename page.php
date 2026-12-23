@@ -5,7 +5,10 @@ $p = q("SELECT * FROM pages WHERE slug=? AND status='published'", [$slug])->fetc
 if (!$p) {
     http_response_code(404);
     $footer = function_exists('site_footer') ? site_footer() : '';
-    echo preg_replace_callback('~<!--footer:start-->.*?<!--footer:end-->~s', function () use ($footer) { return $footer; }, preg_replace(['~</head>~', '~(<body[^>]*>)~', '~</body>~'], [analytics_head() . '</head>', '$1' . analytics_body(), '<script src="/assets/js/consent.js?v=1"></script></body>'], (string)file_get_contents(__DIR__ . '/404.html')));
+    $logo404 = brand_logo_inner('header');
+    $html404 = (string)file_get_contents(__DIR__ . '/404.html');
+    if ($logo404) $html404 = preg_replace_callback('~(<a class="logo" href="/">).*?(</a>)~s', function ($m) use ($logo404) { return $m[1] . $logo404 . $m[2]; }, $html404, 1);
+    echo preg_replace_callback('~<!--footer:start-->.*?<!--footer:end-->~s', function () use ($footer) { return $footer; }, preg_replace(['~<link rel="icon"[^>]*>\s*<link rel="apple-touch-icon"[^>]*>~', '~</head>~', '~(<body[^>]*>)~', '~</body>~'], [favicon_links(), analytics_head() . '</head>', '$1' . analytics_body(), '<script src="/assets/js/consent.js?v=1"></script></body>'], $html404));
     exit;
 }
 $contactState = null;

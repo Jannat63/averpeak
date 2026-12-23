@@ -94,12 +94,7 @@ function schema_org_node(): array {
         'name' => 'Averpeak',
         'url' => SITE . '/',
         'description' => 'Digital growth consultancy specializing in SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Technical SEO, Local SEO, and Paid Ads — led by Ahsan Jannat and Siam Samin.',
-        'logo' => [
-            '@type' => 'ImageObject',
-            'url' => SITE . '/assets/img/apple-touch-icon.png',
-            'width' => 180,
-            'height' => 180,
-        ],
+        'logo' => schema_logo_image(),
         'image' => SITE . '/assets/img/og-image.png',
         'areaServed' => [
             ['@type' => 'Country', 'name' => 'Bangladesh'],
@@ -322,4 +317,10 @@ function schema_script(array $graph): string {
         '@graph' => array_values(array_filter($graph)),
     ];
     return '<script type="application/ld+json">' . json_encode($payload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>';
+}
+
+function schema_logo_image() {
+    $l = cfg('site_logo');
+    if ($l && preg_match('~^/blog/uploads/[\w.-]+$~', $l) && is_file(dirname(__DIR__) . $l) && ($i = @getimagesize(dirname(__DIR__) . $l))) return ['@type' => 'ImageObject', 'url' => SITE . $l, 'width' => $i[0], 'height' => $i[1]];
+    return ['@type' => 'ImageObject', 'url' => SITE . '/assets/img/apple-touch-icon.png', 'width' => 180, 'height' => 180];
 }

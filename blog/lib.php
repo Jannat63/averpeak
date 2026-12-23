@@ -10,6 +10,7 @@ require_once __DIR__ . '/pages.php';
 require_once __DIR__ . '/seed.php';
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/schema_templates.php';
+require_once __DIR__ . '/admin-media.php';
 require_once __DIR__ . '/discovery.php';
 
 function db() {
@@ -186,11 +187,10 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <meta property="og:title" content="<?= h($title) ?>">
   <meta property="og:description" content="<?= h($desc) ?>">
   <meta property="og:url" content="<?= h($canonical) ?>">
-  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=31">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=32">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -208,13 +208,13 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   ?>
   <header class="site-header">
     <div class="wrap top">
-      <a class="logo" href="/">
+      <a class="logo" href="/" aria-label="Averpeak home"><?php if ($brandImg = brand_logo_inner('header')) { echo $brandImg; } else { ?>
         <svg class="logo-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
           <rect width="28" height="28" rx="6" fill="#202522"/>
           <path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#f6f4ee"/>
           <circle cx="14" cy="18.5" r="2" fill="#286f64"/>
         </svg>
-        <span>Averpeak</span>
+        <span>Averpeak</span><?php } ?>
       </a>
 
       <nav class="main-nav" aria-label="Main">
@@ -319,7 +319,7 @@ function site_footer($show_privacy = false) {
     $o = '<footer class="ft"><div class="wrap">';
     $o .= '<section class="ft-cta" aria-labelledby="ft-cta-h"><div><h2 id="ft-cta-h">Ready to grow your visibility?</h2><p>Tell us about your website and goals. We reply to every enquiry.</p></div>'
         . '<div class="ft-cta-actions"><a class="ft-btn" href="/contact">Start a Project <span aria-hidden="true">↗</span></a><a class="ft-mail" href="mailto:' . h($email) . '">' . h($email) . '</a></div></section>';
-    $o .= '<div class="ft-grid"><div class="ft-brand"><a class="ft-logo" href="/"><svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#f3f1e8"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#173f39"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg>Averpeak</a>'
+    $o .= '<div class="ft-grid"><div class="ft-brand"><a class="ft-logo" href="/">' . (brand_logo_inner('footer') ?: '<svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#f3f1e8"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#173f39"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg>Averpeak') . '</a>'
         . '<p>Digital growth consultancy specializing in SEO, AEO, GEO, Technical SEO and Meta Ads.</p><p class="ft-where">' . h($where) . '</p></div>';
     $o .= '<nav class="ft-col" aria-label="Explore"><h3>Explore</h3><ul>' . $li('/', 'Home') . $li('/case-studies/', 'Case Studies') . $li('/services', 'Services') . $li('/blog/', 'Blog') . $li('/about', 'About') . $li('/faq', 'FAQ') . $li('/contact', 'Contact');
     foreach ($extra as $n) $o .= $li('/' . $n['slug'], h($n['title']));

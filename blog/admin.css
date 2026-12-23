@@ -221,3 +221,13 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .schema-ok{color:var(--ok);font-size:.78rem;font-weight:600;margin-left:.4rem}.schema-miss{color:var(--muted);font-size:.78rem;margin-left:.4rem}
 .schema-box details{margin-top:.8rem}.schema-pre{max-height:320px;overflow:auto;padding:.8rem;background:var(--paper);border:1px solid var(--line);border-radius:10px;font-size:.78rem;white-space:pre-wrap;word-break:break-word}
 .schema-box textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+
+/* Media library and branding */
+.media-up{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}.media-up input[type=file]{flex:1 1 260px;margin:0}
+.media-tools{display:flex;flex-wrap:wrap;gap:.8rem 1rem;justify-content:space-between;align-items:center;margin-bottom:1.2rem}.media-tools input{max-width:260px;margin:0}
+.media-chips{display:flex;flex-wrap:wrap;gap:.5rem}.chip{min-height:38px;padding:.3rem .9rem;border-radius:99px}.chip span{color:var(--muted);font-weight:500;margin-left:.2rem}.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.chip.on span{color:inherit}
+.media-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem}.mcard{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}.mcard[hidden]{display:none}
+.mthumb{display:grid;place-items:center;aspect-ratio:4/3;background:repeating-conic-gradient(var(--paper-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px}.mthumb img{width:100%;height:100%;object-fit:contain}.mdoc{font:700 1.4rem Inter,sans-serif;color:var(--bad);border:2px solid var(--bad);border-radius:10px;padding:.5rem .9rem}
+.mbody{display:flex;flex-direction:column;gap:.35rem;padding:.8rem;flex:1}.mbody strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mmeta{font-size:.8rem;color:var(--muted)}.muse summary{font-size:.8rem;color:var(--accent);padding:0}.muse ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.8rem}
+.mact{display:flex;gap:.5rem;margin-top:auto;padding-top:.5rem;flex-wrap:wrap}.mact form{margin:0}
+.brand-card{max-width:640px}.brand-preview{display:grid;place-items:center;min-height:110px;margin-bottom:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.brand-preview img{max-height:70px;max-width:80%}.brand-preview.on-light{background:#f6f4ee}.brand-preview.on-dark{background:#12302b;color:#a6bbb3}

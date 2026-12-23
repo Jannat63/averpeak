@@ -3,6 +3,7 @@ define('NO_ANALYTICS', true); // never track the admin area
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
+require_once __DIR__ . '/admin-media.php';
 require __DIR__ . '/gemini.php';
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 @ini_set('session.use_strict_mode', '1');
@@ -46,7 +47,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=17"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=18"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#9bd6c9" fill-opacity=".11"/><circle cx="490" cy="640" r="260" fill="#286f64" fill-opacity=".28"/><polygon points="270,800 450,210 640,340 640,800" fill="#0d221c" fill-opacity=".72"/><polygon points="450,210 640,340 640,800 450,800" fill="#173830" fill-opacity=".68"/><g stroke="#f6f4ee" stroke-opacity=".12" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a>';
@@ -138,6 +139,8 @@ if ($post && isset($_POST['gemini_test'])) {
 }
 handle_cs_admin_actions($msg, $post);
 handle_page_actions($msg, $post);
+handle_media_actions($msg);
+handle_branding_actions($msg);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
 if (isset($_GET['post_saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Post saved.'; unset($_SESSION['flash']); }
 if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
@@ -177,7 +180,7 @@ if ($post && isset($_POST['logout'])) {
 if ($post && isset($_POST['remove'])) {
     $rawRem = is_string($_POST['remove'] ?? null) ? basename($_POST['remove']) : '';
     $f = __DIR__ . '/uploads/' . $rawRem;
-    if (preg_match('~^[a-z0-9._-]+\.(jpg|png|webp|avif)$~i', $rawRem) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, $rawRem); }
+    if (preg_match('~^[a-z0-9._-]+\.(jpg|jpeg|png|webp|avif|gif|pdf|ico)$~i', $rawRem) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, $rawRem); }
     header('Location: /admin?view=media'); exit;
 }
 if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=posts'); exit; }
@@ -233,7 +236,8 @@ $views = [
     'posts' => 'Blog Posts',
     'write' => 'Write Post',
     'appearance' => 'Specialist profiles',
-    'media' => 'Media',
+    'branding' => 'Branding',
+    'media' => 'Media library',
     'pages' => 'Pages',
     'videos' => 'Videos',
     'messages' => 'Messages',
@@ -252,6 +256,7 @@ function admin_ico($k) {
         'cs-categories' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg>',
         'posts' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h8l4 4v12H7V4z"/><path d="M15 4v4h4M10 13h6M10 17h4" stroke-linecap="round"/></svg>',
         'write' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'branding' => '<svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v3M12 18v3M3 12h3M18 12h3\"/></svg>',
         'appearance' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" stroke-linecap="round"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14c2.1.4 3.5 2 3.5 4.5" stroke-linecap="round"/></svg>',
         'media' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2.5 4 3.5" stroke-linejoin="round"/></svg>',
         'pages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4" stroke-linecap="round"/></svg>',
@@ -292,7 +297,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title><link rel="icon" href="/assets/img/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=17"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=18"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=8" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#286f64" fill-opacity=".22"/><circle cx="150" cy="260" r="110" stroke="#9bd6c9" stroke-opacity=".14" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -516,13 +521,9 @@ JS;
     $group('Siam Samin — Links &amp; SEO', ['author_url' => 'Website URL', 'author_linkedin' => 'LinkedIn URL', 'author_facebook' => 'Facebook URL', 'author_x' => 'X URL', 'author_seo_title' => 'SEO title', 'author_meta' => 'Meta description']);
     echo '</section><button class="btn" name="settings">Save changes</button></form>';
 } elseif ($view === 'media') {
-    echo '<section><div class="media">';
-    $files = glob(__DIR__ . '/uploads/*.{jpg,png,webp,avif}', GLOB_BRACE) ?: [];
-    foreach ($files as $file) { $n = basename($file); $u = '/blog/uploads/' . $n;
-        $refs = image_refs($n);
-        echo '<figure><img src="' . h($u) . '" alt="" loading="lazy"><input readonly aria-label="Image path" value="' . h($u) . '" onclick="this.select()"><p class="media-note">' . ($refs ? "Used in $refs item(s)" : 'Not referenced') . '</p><form method="post" action="/admin?view=media" onsubmit="return confirm(\'' . ($refs ? "Warning: this image is referenced in $refs item(s). Delete anyway?" : 'Delete this image?') . '\')">' . $token . '<button class="danger" name="remove" value="' . h($n) . '">Delete</button></form></figure>';
-    }
-    echo '</div>' . ($files ? '' : '<div class="none"><p>No images yet. Add one while writing a post or case study.</p></div>') . '</section>';
+    render_media_view($token);
+} elseif ($view === 'branding') {
+    render_branding_view($token);
 } else {
     echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
     $keySrc = gemini_key_source();

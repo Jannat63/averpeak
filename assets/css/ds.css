@@ -3955,6 +3955,16 @@ section[id]{scroll-margin-top:84px}
 .cs-featured-row .cs-featured-metrics{margin-top:auto}
 .cs-featured-row figure.cs-noimg{display:grid;place-items:center;background:#164a41;color:#fff;font:500 4rem var(--serif);border-radius:12px}
 
+/* Case Studies: each service shows its headline result and drives the card beside it */
+.mega-cards:has(.mega-result){grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:0 0 1.25rem}
+.main-nav .mega-result{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:start;gap:.55rem .7rem;padding:.8rem .9rem;border:1px solid var(--line);border-radius:12px;transition:border-color .18s,background-color .18s}
+.mega-result i{width:32px;height:32px;border-radius:8px}.mega-result i svg{width:18px;height:18px}.mega-result>span:not(.mega-figure){align-self:center}.mega-result>b{align-self:center}
+.mega-card .mega-figure{grid-column:1/-1;font-size:.78rem;font-weight:400;line-height:1.3;color:var(--muted)}.mega-figure em{margin-right:.3rem;font:500 1.6rem/1 var(--serif);color:var(--ink)}
+.main-nav .mega-result.is-on{border-color:var(--green);background:var(--tint)}.mega-result.is-on i{background:var(--green);color:var(--surface)}.mega-result.is-on .mega-figure em{color:var(--green)}
+.main-nav .mega-feat[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.mega-aside>.mega-feat:not([hidden]){animation:featIn .2s ease}@keyframes featIn{from{opacity:.35}}}
+.main-nav .mega-links .mega-by{gap:.45rem}.mega-by img{width:26px;height:26px;border-radius:99px;object-fit:cover}
+
 /* Blog topic tiles */
 .mega-tiles{flex:1;display:grid;grid-auto-rows:minmax(116px,1fr);grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-bottom:1.25rem}
 .main-nav .mega-tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:116px;padding:.75rem;border-radius:10px;background:#164a41;color:#fff}

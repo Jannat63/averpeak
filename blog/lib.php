@@ -248,16 +248,43 @@ function nav_thumb($src, $width = 480) {
     }
     return '/blog/uploads/' . $name;
 }
-// The case study picked in admin for this menu, else the newest published one.
-function nav_featured($key) {
-    $list = nav_mega_data()['cs']; if (!$list) return '';
-    $s = $list[0]; $want = (int)(nav_config()['featured'][$key] ?? 0);
-    foreach ($list as $x) if ((int)$x['id'] === $want) $s = $x;
+// One dark result card. $attr lets the Case Studies menu swap cards by category.
+function nav_case_card($s, $badge, $attr = '') {
     $m = cs_metrics($s); $card = array_values(array_filter($m, function ($x) { return $x['show_on_card']; })); $m = $card[0] ?? ($m[0] ?? null);
     $img = $s['card_image'] ?: $s['hero_image'];
-    return '<a class="mega-feat" href="/case-studies/' . h($s['slug']) . '">' . ($img ? '<img src="' . h(nav_thumb($img, 720)) . '" alt="" loading="lazy">' : '')
-        . '<span class="mega-badge">Featured case study</span>' . ($m ? '<strong>' . h($m['value']) . '</strong><em>' . h($m['label']) . '</em>' : '')
+    return '<a class="mega-feat" href="/case-studies/' . h($s['slug']) . '"' . $attr . '>' . ($img ? '<img src="' . h(nav_thumb($img, 720)) . '" alt="" loading="lazy">' : '')
+        . '<span class="mega-badge">' . h($badge) . '</span>' . ($m ? '<strong>' . h($m['value']) . '</strong><em>' . h($m['label']) . '</em>' : '')
         . '<span>' . h($s['title']) . '</span><u>View case study</u></a>';
+}
+// The case study picked in admin for this menu, else the newest published one.
+function nav_featured_row($key) {
+    $list = nav_mega_data()['cs']; if (!$list) return null;
+    $want = (int)(nav_config()['featured'][$key] ?? 0);
+    foreach ($list as $x) if ((int)$x['id'] === $want) return $x;
+    return $list[0];
+}
+// One card per category, the featured study's category showing first.
+function nav_case_cards() {
+    $feat = nav_featured_row('cases'); if (!$feat) return '';
+    $d = nav_mega_data(); $o = '';
+    if (!isset($d['cats'][$feat['cat']])) $o .= nav_case_card($feat, 'Featured case study', ' data-proof-panel="featured"');
+    foreach ($d['cats'] as $slug => $c) {
+        $on = (string)$feat['cat'] === (string)$slug;
+        $pick = $on ? $feat : null;
+        foreach ($d['cs'] as $x) { if ($pick) break; if ($x['cat'] === $slug) $pick = $x; }
+        $o .= nav_case_card($pick, $on ? 'Featured case study' : $c['name'] . ' case study', ' data-proof-panel="' . h($slug) . '"' . ($on ? '' : ' hidden'));
+    }
+    return $o;
+}
+// The newest headline figure published in a category.
+function nav_cat_metric($slug) {
+    $feat = nav_featured_row('cases');
+    foreach (array_merge($feat ? [$feat] : [], nav_mega_data()['cs']) as $s) {
+        if ($s['cat'] !== $slug || !($m = cs_metrics($s))) continue;
+        $card = array_values(array_filter($m, function ($x) { return $x['show_on_card']; }));
+        return $card[0] ?? $m[0];
+    }
+    return null;
 }
 function nav_steps() {
     $o = '<div class="mega-how"><p>How we work</p><ol>';
@@ -298,9 +325,15 @@ function nav_menu($key, $current, $cards, $links, $all, $aside = '', $body = nul
     $cfg = nav_config(); list($label, , $head, $intro) = $cfg['menus'][$key];
     $o = '<details class="nav-drop nav-mega"><summary' . ($current ? ' aria-current="page"' : '') . '><span>' . h($label) . '</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg></summary><div class="nav-mega-panel">'
         . '<div class="mega-main' . ($aside === '' ? ' mega-main--wide' : '') . '"><p class="mega-head">' . h($head) . '</p><p class="mega-intro">' . h($intro) . '</p>' . ($body ?? '') . '<div class="mega-cards">';
-    foreach ($cards as $c) $o .= '<a class="mega-card" href="' . h($c[0]) . '"><i>' . nav_icon($c[4]) . '</i><span><strong>' . h($c[1]) . '</strong>' . ($c[2] !== '' ? '<small>' . h($c[2]) . '</small>' : '') . '</span>' . ($c[3] === null ? '' : '<b>' . (int)$c[3] . '<span class="sr-only"> case studies</span></b>') . '</a>';
+    foreach ($cards as $c) {
+        $result = isset($c[5]);
+        $on = $result && (string)(nav_featured_row('cases')['cat'] ?? '') === $c[5];
+        $o .= '<a class="mega-card' . ($result ? ' mega-result' . ($on ? ' is-on' : '') : '') . '" href="' . h($c[0]) . '"' . ($result ? ' data-proof="' . h($c[5]) . '"' : '') . '><i>' . nav_icon($c[4]) . '</i><span><strong>' . h($c[1]) . '</strong>' . ($c[2] !== '' ? '<small>' . h($c[2]) . '</small>' : '') . '</span>'
+            . ($c[3] === null ? '' : '<b>' . (int)$c[3] . '<span class="sr-only"> case studies</span></b>')
+            . (!empty($c[6]) ? '<span class="mega-figure"><em>' . h($c[6]['value']) . '</em> ' . h($c[6]['label']) . '</span>' : '') . '</a>';
+    }
     $o .= '</div><div class="mega-links">';
-    foreach ($links as $l) if ($l[1] !== $all[1]) $o .= '<a href="' . h($l[1]) . '">' . h($l[0]) . '</a>';
+    foreach ($links as $l) if ($l[1] !== $all[1]) $o .= '<a' . (isset($l[2]) ? ' class="mega-by"' : '') . ' href="' . h($l[1]) . '">' . (!empty($l[2]) ? '<img src="' . h(nav_thumb($l[2], 96)) . '" alt="" loading="lazy">' : '') . h($l[0]) . '</a>';
     $o .= '<a class="mega-all" href="' . h($all[1]) . '">' . h($all[0]) . '</a></div></div>' . ($aside === '' ? '' : '<div class="mega-aside">' . $aside . '</div>');
     list($line, $cta, $url) = $cfg['strip'];
     $strip = $url === $all[1] ? '' : '<div class="mega-strip"><span>' . h($line) . '</span><a href="' . h($url) . '">' . h($cta) . '</a></div>';
@@ -310,14 +343,14 @@ function site_main_nav($active, $ahsanNav, $siamNav, $extraNav) {
     $d = nav_mega_data(); $cfg = nav_config();
     $total = count($d['cs']); $postCount = count($d['posts']);
     $services = []; foreach ($cfg['services'] as $s) if (empty($s['hidden'])) $services[] = [$s['url'], $s['title'], $s['desc'], null, $s['icon']];
-    $cases = []; foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], ['seo' => 'search', 'technical-seo' => 'code', 'aeo' => 'question', 'geo' => 'spark', 'meta-ads' => 'target', 'local-seo' => 'pin'][$c['slug']] ?? 'chart'];
-    $specs = [['/case-studies/?specialist=ahsan', $ahsanNav['name'] . ' (' . $d['spec']['ahsan'] . ')'], ['/case-studies/?specialist=siam', $siamNav['name'] . ' (' . $d['spec']['siam'] . ')']];
+    $cases = []; foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], ['seo' => 'search', 'technical-seo' => 'code', 'aeo' => 'question', 'geo' => 'spark', 'meta-ads' => 'target', 'local-seo' => 'pin'][$c['slug']] ?? 'chart', $c['slug'], nav_cat_metric($c['slug'])];
+    $specs = [[$ahsanNav['name'] . ' (' . $d['spec']['ahsan'] . ')', '/case-studies/?specialist=ahsan', $ahsanNav['photo']], [$siamNav['name'] . ' (' . $d['spec']['siam'] . ')', '/case-studies/?specialist=siam', $siamNav['photo']]];
     $more = []; $extraOn = false;
     foreach ($extraNav as $n) { $more[] = [$n['title'], '/' . $n['slug']]; if ($active === $n['slug']) $extraOn = true; }
     $people = ['ahsan' => $ahsanNav, 'siam' => $siamNav];
     $menus = [
         'services' => function () use ($active, $services, $cfg) { return nav_menu('services', $active === 'services', $services, $cfg['links'], ['All services', '/services'], nav_steps()); },
-        'cases' => function () use ($active, $cases, $specs, $total) { return nav_menu('cases', $active === 'case-studies', $cases, array_map(function ($l) { return [$l[1], $l[0]]; }, $specs), ['All case studies (' . $total . ')', '/case-studies/'], nav_featured('cases')); },
+        'cases' => function () use ($active, $cases, $specs, $total) { return nav_menu('cases', $active === 'case-studies', $cases, $specs, ['All case studies (' . $total . ')', '/case-studies/'], nav_case_cards()); },
         'blog' => function () use ($active, $extraOn, $more, $postCount) { return nav_menu('blog', in_array($active, ['blog', 'faq'], true) || $extraOn, [], $more, ['All ' . $postCount . ' posts', '/blog/'], nav_blog_feature(), nav_topic_tiles()); },
         'about' => function () use ($active, $people, $d) { return nav_menu('about', $active === 'about' || $active === 'author', [], [['Contact', '/contact']], ['About Averpeak', '/about'], '', nav_profiles($people, $d['spec'])); },
     ];
@@ -367,7 +400,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=39">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=40">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>

@@ -4,6 +4,7 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
 require_once __DIR__ . '/admin-media.php';
+require_once __DIR__ . '/admin-menu.php';
 require __DIR__ . '/gemini.php';
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 @ini_set('session.use_strict_mode', '1');
@@ -141,6 +142,7 @@ handle_cs_admin_actions($msg, $post);
 handle_page_actions($msg, $post);
 handle_media_actions($msg);
 handle_branding_actions($msg);
+handle_menu_actions($msg);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
 if (isset($_GET['post_saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Post saved.'; unset($_SESSION['flash']); }
 if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
@@ -237,6 +239,7 @@ $views = [
     'write' => 'Write Post',
     'appearance' => 'Specialist profiles',
     'branding' => 'Branding',
+    'menu' => 'Mega menu',
     'media' => 'Media library',
     'pages' => 'Pages',
     'videos' => 'Videos',
@@ -511,6 +514,8 @@ update();
 })();
 </script>
 JS;
+} elseif ($view === 'menu') {
+    render_menu_view($token);
 } elseif ($view === 'appearance') {
     echo '<form method="post" action="/admin?view=appearance" enctype="multipart/form-data">' . $token;
     $group = function ($title, $items) { echo "<section><h2>$title</h2>"; foreach ($items as $k => $l) echo "<label>$l<input name=\"$k\" value=\"" . h(cfg($k)) . '"></label>'; };

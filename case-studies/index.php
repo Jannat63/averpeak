@@ -36,20 +36,13 @@ if ($slug === '') {
 
     $page = max(1, (int)($_GET['page'] ?? 1));
     $perPage = 12;
-    $featured = null;
+    // Two featured cards: the ones ticked in admin, topped up with the next in order if fewer than two.
+    $featured = [];
     $gridItems = $items;
     if (!$filtered && $page === 1 && $items) {
-        foreach ($items as $idx => $it) {
-            if (!empty($it['is_featured'])) {
-                $featured = $it;
-                unset($gridItems[$idx]);
-                $gridItems = array_values($gridItems);
-                break;
-            }
-        }
-        if (!$featured) {
-            $featured = array_shift($gridItems);
-        }
+        $picked = array_filter($items, function ($it) { return !empty($it['is_featured']); });
+        $featured = array_slice($picked + $items, 0, 2, true);
+        $gridItems = array_values(array_diff_key($items, $featured));
     }
     $shown = array_slice($gridItems, ($page - 1) * $perPage, $perPage);
 
@@ -130,26 +123,31 @@ if ($slug === '') {
     }
 
     if ($featured) {
-        $fMetrics = array_slice(cs_metrics($featured), 0, 2);
-        $fImg = $featured['hero_image'] ?: $featured['card_image'];
-        $fAlt = $featured['hero_image'] ? $featured['hero_image_alt'] : $featured['card_image_alt'];
-        echo '<article class="cs-featured"><div>';
-        echo '<div class="cs-featured-badges">';
-        if (!empty($featured['category_name'])) echo '<span class="pill">' . h($featured['category_name']) . '</span>';
-        echo render_cs_owner_chip($featured, true);
-        echo '</div>';
-        echo '<h2><a href="/case-studies/' . h($featured['slug']) . '">' . h($featured['title']) . '</a></h2>';
-        if (!empty($featured['summary'])) echo '<p>' . h($featured['summary']) . '</p>';
-        if ($fMetrics) {
-            echo '<div class="cs-featured-metrics">';
-            foreach ($fMetrics as $fm) {
-                echo '<div><strong>' . h($fm['value']) . '</strong><span>' . h($fm['label']) . '</span></div>';
+        echo '<div class="cs-featured-row">';
+        foreach ($featured as $f) {
+            $fMetrics = array_slice(cs_metrics($f), 0, 2);
+            $fImg = $f['hero_image'] ?: $f['card_image'];
+            $fAlt = $f['hero_image'] ? $f['hero_image_alt'] : $f['card_image_alt'];
+            echo '<article class="cs-featured"><div>';
+            echo '<div class="cs-featured-badges">';
+            if (!empty($f['category_name'])) echo '<span class="pill">' . h($f['category_name']) . '</span>';
+            echo render_cs_owner_chip($f, true);
+            echo '</div>';
+            echo '<h2><a href="/case-studies/' . h($f['slug']) . '">' . h($f['title']) . '</a></h2>';
+            if (!empty($f['summary'])) echo '<p>' . h($f['summary']) . '</p>';
+            if ($fMetrics) {
+                echo '<div class="cs-featured-metrics">';
+                foreach ($fMetrics as $fm) {
+                    echo '<div><strong>' . h($fm['value']) . '</strong><span>' . h($fm['label']) . '</span></div>';
+                }
+                echo '</div>';
             }
             echo '</div>';
+            if ($fImg) echo '<figure>' . img($fImg, (string)$fAlt, 'fetchpriority="high"') . '</figure>';
+            else echo '<figure class="cs-noimg" aria-hidden="true">' . h($fMetrics[0]['value'] ?? '') . '</figure>';
+            echo '</article>';
         }
         echo '</div>';
-        if ($fImg) echo '<figure>' . img($fImg, (string)$fAlt, 'fetchpriority="high"') . '</figure>';
-        echo '</article>';
     }
 
     if ($activeSpec === '' && $page === 1) {

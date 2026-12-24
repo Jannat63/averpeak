@@ -254,6 +254,17 @@ function handle_cs_admin_actions(&$msg, $post) {
         $relCs = implode(',', array_unique(array_filter(array_map('intval', (array)($_POST['related_cs'] ?? [])))));
         $relPosts = implode(',', array_unique(array_filter(array_map('intval', (array)($_POST['related_posts'] ?? [])))));
 
+        // Only two case studies can be featured on the Case Studies page.
+        $isFeatured = isset($_POST['is_featured']) ? 1 : 0;
+        if ($isFeatured) {
+            $others = q('SELECT title FROM case_studies WHERE is_featured=1 AND id<>?', [(int)$id])->fetchAll();
+            $was = $id ? (int)q('SELECT is_featured FROM case_studies WHERE id=?', [$id])->fetchColumn() : 0;
+            if (!$was && count($others) >= 2) {
+                $isFeatured = 0;
+                $msg .= ' Not featured: two already are (' . implode('; ', array_column($others, 'title')) . '). Untick one first.';
+            }
+        }
+
         $data = [
             $title,
             $slug,
@@ -284,7 +295,7 @@ function handle_cs_admin_actions(&$msg, $post) {
             $ogImg,
             safe_url($_POST['canonical_url'] ?? ''),
             isset($_POST['noindex']) ? 1 : 0,
-            isset($_POST['is_featured']) ? 1 : 0,
+            $isFeatured,
             isset($_POST['is_homepage_featured']) ? 1 : 0,
             (int)($_POST['display_order'] ?? 0),
             $status,
@@ -533,7 +544,7 @@ function render_cs_editor_view($token) {
         . '</select></label>'
         . '<label>Publish Date (Dhaka time; future = Scheduled)<input type="datetime-local" name="published_at" value="' . h(str_replace(' ', 'T', (string)$cs['published_at'])) . '"></label>'
         . '<label>Manual Display Order<input type="number" name="display_order" value="' . (int)$cs['display_order'] . '"></label>'
-        . '<label class="check"><input type="checkbox" name="is_featured"' . ($cs['is_featured'] ? ' checked' : '') . '> Featured on Case Studies Hub</label>'
+        . '<label class="check"><input type="checkbox" name="is_featured"' . ($cs['is_featured'] ? ' checked' : '') . '> Featured on Case Studies page (maximum 2)</label>'
         . '<label class="check"><input type="checkbox" name="is_homepage_featured"' . ($cs['is_homepage_featured'] ? ' checked' : '') . '> Show in Homepage Selected Work</label>'
         . '<button class="btn" name="save_cs" style="margin-top:1rem;width:100%">Save Case Study</button>'
         . ($cs['id'] ? '<p style="margin-bottom:0"><a href="/admin?preview_cs=' . (int)$cs['id'] . '" target="_blank">Preview saved draft ↗</a></p>' : '')

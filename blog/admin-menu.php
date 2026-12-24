@@ -38,8 +38,9 @@ function render_menu_view($token) {
     foreach ($c['menus'] as $k => $m) {
         echo '<div class="card brand-card"><h2>' . h($m[0]) . ' menu</h2>' . $check('show[' . $k . ']', !in_array($k, $c['hidden'], true)) . $in('order[' . $k . ']', $c['order'][$k], 'Position', 'number');
         foreach (['Menu name', 'Small label', 'Heading', 'Intro'] as $i => $label) echo $in('menu[' . $k . '][' . $i . ']', $m[$i], $label);
-        echo '<label>Featured case study<select name="featured[' . $k . ']"><option value="0">Newest published</option>';
-        foreach ($list as $s) echo '<option value="' . (int)$s['id'] . '"' . ((int)($c['featured'][$k] ?? 0) === (int)$s['id'] ? ' selected' : '') . '>' . h($s['title']) . '</option>';
+        if ($k !== 'cases' && $k !== 'blog') { echo '</div>'; continue; }
+        echo '<label>Featured ' . ($k === 'blog' ? 'post' : 'case study') . '<select name="featured[' . $k . ']"><option value="0">Automatic</option>';
+        foreach ($k === 'blog' ? nav_mega_data()['posts'] : $list as $s) echo '<option value="' . (int)$s['id'] . '"' . ((int)($c['featured'][$k] ?? 0) === (int)$s['id'] ? ' selected' : '') . '>' . h($s['title']) . '</option>';
         echo '</select></label></div>';
     }
     $rows = array_merge($c['services'], [[], []]);

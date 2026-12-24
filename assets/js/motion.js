@@ -80,6 +80,15 @@
   drops.forEach(function (d) {
     d.addEventListener('toggle', function () { if (d.open) closeDrops(d); });
   });
+  // Mega menus: the result panel follows the row under the pointer or keyboard focus.
+  function showProof(e) {
+    var row = e.target.closest('[data-proof]'); if (!row) return;
+    var panel = row.closest('.nav-mega-panel'), id = row.getAttribute('data-proof');
+    panel.querySelectorAll('[data-proof]').forEach(function (r) { r.classList.toggle('is-on', r === row); });
+    panel.querySelectorAll('[data-proof-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-proof-panel') !== id; });
+  }
+  document.addEventListener('mouseover', showProof);
+  document.addEventListener('focusin', showProof);
   function setDrawer(open) {
     if (!toggleBtn || !drawer) return;
     drawer.hidden = !open;

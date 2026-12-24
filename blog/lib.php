@@ -173,98 +173,101 @@ function analytics_body() {
     return '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' . GTM_ID . '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>';
 }
 // Main header navigation. Used by every page and by the "Page not found" page.
+// Everything here is read from the database, so counts and results update when something is published.
 function nav_mega_data() {
     static $d = null; if ($d !== null) return $d;
-    $now = date('Y-m-d H:i');
-    try { $cats = q("SELECT c.name, c.slug, COUNT(s.id) AS n FROM case_study_categories c INNER JOIN case_studies s ON s.category_id=c.id WHERE c.is_active=1 AND s.status='published' AND s.published_at<=? GROUP BY c.id, c.name, c.slug, c.display_order ORDER BY c.display_order ASC, c.name ASC", [$now])->fetchAll(); } catch (Throwable $e) { $cats = []; }
-    $posts = array_slice(live(), 0, 3);
-    return $d = ['cats' => $cats, 'posts' => $posts];
+    try { $cs = q("SELECT s.title, s.slug, s.lead_specialist, s.metrics_json, c.slug AS cat, c.name AS cat_name, c.display_order FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id AND c.is_active=1 WHERE s.status='published' AND s.published_at<=? ORDER BY s.published_at DESC", [date('Y-m-d H:i')])->fetchAll(); } catch (Throwable $e) { $cs = []; }
+    $cats = []; $spec = ['ahsan' => 0, 'siam' => 0];
+    foreach ($cs as $s) {
+        $spec[$s['lead_specialist'] === 'siam' ? 'siam' : 'ahsan']++;
+        if (!$s['cat']) continue;
+        if (!isset($cats[$s['cat']])) $cats[$s['cat']] = ['slug' => $s['cat'], 'name' => $s['cat_name'], 'order' => (int)$s['display_order'], 'n' => 0];
+        $cats[$s['cat']]['n']++;
+    }
+    uasort($cats, function ($a, $b) { return [$a['order'], $a['name']] <=> [$b['order'], $b['name']]; });
+    $posts = live(); $topics = array_count_values(array_filter(array_column($posts, 'category'))); arsort($topics);
+    return $d = ['cs' => $cs, 'cats' => $cats, 'spec' => $spec, 'posts' => $posts, 'topics' => array_slice($topics, 0, 5, true)];
+}
+// Newest published case study with a headline figure that matches, else the newest one of any kind.
+function nav_proof($match = null) {
+    $any = null;
+    foreach (nav_mega_data()['cs'] as $s) {
+        if (!($m = cs_metrics($s))) continue;
+        $card = array_values(array_filter($m, function ($x) { return $x['show_on_card']; }));
+        $p = ['metric' => $card[0] ?? $m[0], 'title' => $s['title'], 'slug' => $s['slug']];
+        if (!$match || $match($s)) return $p;
+        $any = $any ?: $p;
+    }
+    return $any;
+}
+// One layout for every menu: choices, supporting links, proof. A row is [href, title, note, count, proof].
+function nav_menu($label, $current, $rows, $sideTitle, $side, $all, $compact = false) {
+    $count = function ($n) { return $n === null ? '' : '<em>' . (int)$n . '</em>'; };
+    $o = '<details class="nav-drop nav-mega"><summary' . ($current ? ' aria-current="page"' : '') . '><span>' . h($label) . '</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg></summary><div class="nav-mega-panel"><div class="mega-rows' . ($compact ? ' mega-rows--two' : '') . '">';
+    $proofs = [];
+    foreach ($rows as $i => $r) {
+        $proofs[] = $r[4] ?? nav_proof();
+        $o .= '<a class="mega-row" data-proof="' . $i . '" href="' . h($r[0]) . '"><strong>' . h($r[1]) . $count($r[3] ?? null) . '</strong>' . (empty($r[2]) ? '' : '<small>' . h($r[2]) . '</small>') . '</a>';
+    }
+    $o .= '</div><div class="mega-side"><p>' . h($sideTitle) . '</p>';
+    foreach ($side as $s) $o .= '<a href="' . h($s[0]) . '"><span>' . h($s[1]) . '</span>' . $count($s[2] ?? null) . '</a>';
+    $o .= '<a class="mega-all" href="' . h($all[0]) . '">' . h($all[1]) . '</a></div><div class="mega-proof">';
+    foreach ($proofs as $i => $p) {
+        if (!$p) continue;
+        $o .= '<div data-proof-panel="' . $i . '"' . ($i ? ' hidden' : '') . '><p>A result from our case studies</p><strong>' . h($p['metric']['value']) . '</strong><span>' . h($p['metric']['label']) . '</span><a href="/case-studies/' . h($p['slug']) . '">' . h($p['title']) . '</a></div>';
+    }
+    return $o . '</div></div></details>';
 }
 function site_main_nav($active, $ahsanNav, $siamNav, $extraNav) {
-    $ctaHref = $active === 'home' ? '#contact' : '/contact'; $mega = nav_mega_data();
-    ob_start(); ?>
-      <nav class="main-nav" aria-label="Main">
-        <a href="/"<?= $active === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
+    $d = nav_mega_data(); $ctaHref = $active === 'home' ? '#contact' : '/contact';
+    $byCat = function ($slugs) { return nav_proof(function ($s) use ($slugs) { return in_array($s['cat'], $slugs, true); }); };
+    $bySpec = function ($k) { return nav_proof(function ($s) use ($k) { return ($s['lead_specialist'] === 'siam') === ($k === 'siam'); }); };
+    $total = count($d['cs']); $postCount = count($d['posts']);
 
-        <details class="nav-drop">
-          <summary<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>
-            <span>Case Studies</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-drop-panel">
-            <a href="/case-studies/"><strong>All Case Studies</strong><small>Browse full verified archive</small></a>
-            <a href="/case-studies/?specialist=ahsan"><strong>By <?= h($ahsanNav['name']) ?></strong><small>Technical SEO, AEO, GEO &amp; Meta Ads</small></a>
-            <a href="/case-studies/?specialist=siam"><strong>By <?= h($siamNav['name']) ?></strong><small>Organic &amp; Local Map Pack growth</small></a>
-            <div class="nav-drop-divider"></div>
-            <a href="/case-studies/?category=technical-seo"><span>Technical SEO</span></a>
-            <a href="/case-studies/?category=aeo"><span>AEO &amp; Snippets</span></a>
-            <a href="/case-studies/?category=local-seo"><span>Local SEO &amp; GBP</span></a>
-            <a href="/case-studies/?category=meta-ads"><span>Meta Ads &amp; ROAS</span></a>
-          </div>
-        </details>
+    $services = [
+        ['/services#seo', 'SEO, AEO & GEO', 'Be found in search and AI answers', null, $byCat(['seo', 'aeo', 'geo'])],
+        ['/services#meta', 'Meta Ads & Attribution', 'Paid social you can measure', null, $byCat(['meta-ads'])],
+        ['/services#technical', 'Technical & Security SEO', 'Crawling, speed and safety', null, $byCat(['technical-seo'])],
+        ['/services#pricing', 'Consulting Packages', 'Clear scopes, pricing and next steps'],
+    ];
+    $cases = [];
+    foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], $byCat([$c['slug']])];
+    if (!$cases) $cases[] = ['/case-studies/', 'All case studies'];
+    $resources = [['/blog/', 'Guides', 'Practical playbooks from the blog', $postCount], ['/faq', 'FAQ', 'Answers before you get in touch']];
+    $extraOn = false;
+    foreach ($extraNav as $n) { $resources[] = ['/' . $n['slug'], $n['title'], '']; if ($active === $n['slug']) $extraOn = true; }
+    $topics = [];
+    foreach ($d['topics'] as $name => $n) $topics[] = ['/blog/?category=' . urlencode($name), $name, $n];
+    $about = [['/about', 'About Averpeak', 'Agency methodology and proof']];
+    foreach (['ahsan' => $ahsanNav, 'siam' => $siamNav] as $k => $a) $about[] = [$a['page'], $a['name'], $a['expertise_line'], null, $bySpec($k)];
 
-        <details class="nav-drop nav-mega">
-          <summary<?= $active === 'services' ? ' aria-current="page"' : '' ?>>
-            <span>Services</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-mega-panel">
-            <div class="mega-col">
-              <p class="mega-eyebrow">Services</p>
-              <a class="mega-item" href="/services#seo"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><span><strong>SEO, AEO &amp; GEO</strong><small>Be found in search, answer boxes and AI answers</small></span></a>
-              <a class="mega-item" href="/services#meta"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4l11-5v14L4 14z"/><path d="M15 9a4 4 0 010 6M7 15l1 5"/></svg></span><span><strong>Meta Ads &amp; Attribution</strong><small>Paid social with tracking you can trust</small></span></a>
-              <a class="mega-item" href="/services#technical"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Technical &amp; Security SEO</strong><small>Crawling, speed and a safe website</small></span></a>
-              <a class="mega-item" href="/services#pricing"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><strong>Consulting Packages</strong><small>Clear scopes, pricing and next steps</small></span></a>
-            </div>
-            <div class="mega-col">
-              <p class="mega-eyebrow">Results by service</p>
-              <ul class="mega-list">
-                <?php foreach ($mega['cats'] as $c): ?><li><a href="/case-studies/?category=<?= h(urlencode($c['slug'])) ?>"><span><?= h($c['name']) ?></span><em><?= (int)$c['n'] ?></em></a></li><?php endforeach; ?>
-              </ul>
-              <a class="mega-more" href="/case-studies/">View all case studies <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="mega-col">
-              <p class="mega-eyebrow">Latest guides</p>
-              <ul class="mega-list mega-posts">
-                <?php foreach ($mega['posts'] as $p): ?><li><a href="/blog/<?= h($p['slug']) ?>"><span><?= h($p['title']) ?></span></a></li><?php endforeach; ?>
-              </ul>
-              <a class="mega-more" href="/blog/">Browse the blog <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="mega-feature">
-              <p class="mega-eyebrow">Not sure where to start?</p>
-              <h3>Tell us about your site and goals.</h3>
-              <a class="mega-btn" href="<?= h($ctaHref) ?>">Start a Project <span aria-hidden="true">↗</span></a>
-              <a class="mega-mail" href="mailto:<?= h(public_email()) ?>"><?= h(public_email()) ?></a>
-            </div>
-            <div class="mega-foot">
-              <a href="/services"><strong>All Services &amp; Packages</strong> <span aria-hidden="true">→</span></a>
-              <a href="/faq">Common questions</a>
-            </div>
-          </div>
-        </details>
-
-        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
-
-        <details class="nav-drop nav-drop--end">
-          <summary<?= ($active === 'about' || $active === 'author') ? ' aria-current="page"' : '' ?>>
-            <span>About</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-drop-panel">
-            <a href="/about"><strong>About Averpeak</strong><small>Agency methodology &amp; proof</small></a>
-            <div class="nav-drop-divider"></div>
-            <a href="<?= h($ahsanNav['page']) ?>"><strong><?= h($ahsanNav['name']) ?></strong><small><?= h($ahsanNav['expertise_line']) ?></small></a>
-            <a href="<?= h($siamNav['page']) ?>"><strong><?= h($siamNav['name']) ?></strong><small><?= h($siamNav['expertise_line']) ?></small></a>
-          </div>
-        </details>
-
-        <a href="/contact"<?= $active === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a>
-        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
-        <?php foreach ($extraNav as $n): ?>
-          <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
-        <?php endforeach; ?>
-      </nav>
-<?php return ob_get_clean();
+    return '<nav class="main-nav" aria-label="Main">'
+        . nav_menu('Services', $active === 'services', $services, 'Ways to work', [['/services#pricing', 'Pricing'], ['/faq', 'Common questions']], ['/services', 'All services and packages'])
+        . nav_menu('Case Studies', $active === 'case-studies', $cases, 'By specialist', [['/case-studies/?specialist=ahsan', $ahsanNav['name'], $d['spec']['ahsan']], ['/case-studies/?specialist=siam', $siamNav['name'], $d['spec']['siam']]], ['/case-studies/', 'All case studies (' . $total . ')'], count($cases) > 4)
+        . nav_menu('Resources', in_array($active, ['blog', 'faq'], true) || $extraOn, $resources, 'Popular topics', $topics, ['/blog/', 'Browse all ' . $postCount . ' posts'], count($resources) > 4)
+        . nav_menu('About', $active === 'about' || $active === 'author', $about, 'Talk to us', [['/contact', 'Contact'], [$ctaHref, 'Start a Project'], ['mailto:' . public_email(), public_email()]], ['/about', 'About the agency'])
+        . '<a href="/contact"' . ($active === 'contact' ? ' aria-current="page"' : '') . '>Contact</a></nav>';
+}
+// Mobile: the same four groups as expandable sections.
+function site_mobile_groups($ahsanNav, $siamNav, $extraNav) {
+    $d = nav_mega_data();
+    $cases = [['/case-studies/', 'All case studies', count($d['cs'])]];
+    foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], $c['n']];
+    foreach (['ahsan' => $ahsanNav, 'siam' => $siamNav] as $k => $a) $cases[] = ['/case-studies/?specialist=' . $k, 'By ' . $a['name'], $d['spec'][$k]];
+    $res = [['/blog/', 'Blog', count($d['posts'])], ['/faq', 'FAQ']];
+    foreach ($extraNav as $n) $res[] = ['/' . $n['slug'], $n['title']];
+    $groups = [
+        'Services' => [['/services', 'All services'], ['/services#seo', 'SEO, AEO & GEO'], ['/services#meta', 'Meta Ads & Attribution'], ['/services#technical', 'Technical & Security SEO'], ['/services#pricing', 'Consulting Packages']],
+        'Case Studies' => $cases, 'Resources' => $res,
+        'About' => [['/about', 'About Averpeak'], [$ahsanNav['page'], $ahsanNav['name']], [$siamNav['page'], $siamNav['name']]],
+    ];
+    $o = '';
+    foreach ($groups as $title => $links) {
+        $o .= '<details class="mobile-acc"><summary>' . h($title) . '</summary><div class="mobile-group">';
+        foreach ($links as $l) $o .= '<a href="' . h($l[0]) . '">' . h($l[1]) . (isset($l[2]) ? ' (' . (int)$l[2] . ')' : '') . '</a>';
+        $o .= '</div></details>';
+    }
+    return $o . '<div class="mobile-group"><a href="/">Home</a><a href="/contact">Contact</a></div>';
 }
 
 function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
@@ -285,7 +288,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=33">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=34">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -325,31 +328,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
 
     <div class="mobile-drawer" id="mobile-nav" hidden>
       <div class="wrap mobile-drawer-inner">
-        <div class="mobile-group">
-          <p class="eyebrow">Navigation</p>
-          <a href="/">Home</a>
-          <a href="/case-studies/">All Case Studies</a>
-          <a href="/services">Services</a>
-          <a href="/blog/">Blog</a>
-          <a href="/about">About</a>
-          <a href="/contact">Contact</a>
-          <a href="/faq">FAQ</a>
-          <?php foreach ($extraNav as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
-        </div>
-        <div class="mobile-group">
-          <p class="eyebrow">Services</p>
-          <a href="/services#seo">SEO, AEO &amp; GEO</a>
-          <a href="/services#meta">Meta Ads &amp; Attribution</a>
-          <a href="/services#technical">Technical &amp; Security SEO</a>
-          <a href="/services#pricing">Consulting Packages</a>
-        </div>
-        <div class="mobile-group">
-          <p class="eyebrow">Specialists &amp; Case Studies</p>
-          <a href="/case-studies/?specialist=ahsan">Case Studies by <?= h($ahsanNav['name']) ?></a>
-          <a href="/case-studies/?specialist=siam">Case Studies by <?= h($siamNav['name']) ?></a>
-          <a href="<?= h($ahsanNav['page']) ?>"><?= h($ahsanNav['name']) ?> — Profile</a>
-          <a href="<?= h($siamNav['page']) ?>"><?= h($siamNav['name']) ?> — Profile</a>
-        </div>
+        <?= site_mobile_groups($ahsanNav, $siamNav, $extraNav) ?>
         <a class="btn btn-primary" style="width:100%" href="<?= h($ctaHref) ?>">Start a Project ↗</a>
       </div>
     </div>
@@ -396,7 +375,7 @@ function site_footer($show_privacy = false) {
 function page_end($show_privacy = false) {
     echo '</main>' . site_footer($show_privacy)
         . '<script src="/assets/js/consent.js?v=1"></script>'
-        . '<script src="/assets/js/motion.js?v=8"></script>'
+        . '<script src="/assets/js/motion.js?v=9"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }

@@ -264,6 +264,16 @@ function nav_profiles($people, $counts) {
     }
     return $o . '</div>';
 }
+// Blog topics as picture tiles: each takes the image of its newest post. The last tile is the FAQ.
+function nav_topic_tiles() {
+    $d = nav_mega_data(); $o = '<div class="mega-tiles">';
+    foreach (array_slice($d['topics'], 0, 5, true) as $name => $n) {
+        $img = '';
+        foreach ($d['posts'] as $p) if ($p['category'] === (string)$name && !empty($p['image'])) { $img = $p['image']; break; }
+        $o .= '<a class="mega-tile" href="/blog/?category=' . urlencode($name) . '">' . ($img !== '' ? '<img src="' . h($img) . '" alt="" loading="lazy">' : '') . '<strong>' . h($name) . '</strong><small>' . (int)$n . ($n == 1 ? ' post' : ' posts') . '</small></a>';
+    }
+    return $o . '<a class="mega-tile mega-tile--faq" href="/faq"><strong>Have a question?</strong><small>Read the FAQ →</small></a></div>';
+}
 // One layout for every menu. A card is [href, title, note, count, icon].
 function nav_menu($key, $current, $cards, $links, $all, $aside = '', $body = null) {
     $cfg = nav_config(); list($label, $badge, $head, $intro) = $cfg['menus'][$key];
@@ -282,14 +292,13 @@ function site_main_nav($active, $ahsanNav, $siamNav, $extraNav) {
     $services = []; foreach ($cfg['services'] as $s) if (empty($s['hidden'])) $services[] = [$s['url'], $s['title'], $s['desc'], null, $s['icon']];
     $cases = []; foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], 'chart'];
     $specs = [['/case-studies/?specialist=ahsan', $ahsanNav['name'] . ' (' . $d['spec']['ahsan'] . ')'], ['/case-studies/?specialist=siam', $siamNav['name'] . ' (' . $d['spec']['siam'] . ')']];
-    $posts = []; foreach ($d['topics'] as $name => $n) $posts[] = ['/blog/?category=' . urlencode($name), $name, '', $n, 'page'];
-    $more = [['FAQ', '/faq']]; $extraOn = false;
+    $more = []; $extraOn = false;
     foreach ($extraNav as $n) { $more[] = [$n['title'], '/' . $n['slug']]; if ($active === $n['slug']) $extraOn = true; }
     $people = ['ahsan' => $ahsanNav, 'siam' => $siamNav];
     $menus = [
         'services' => function () use ($active, $services, $cfg) { return nav_menu('services', $active === 'services', $services, $cfg['links'], ['All services', '/services'], nav_steps()); },
         'cases' => function () use ($active, $cases, $specs, $total) { return nav_menu('cases', $active === 'case-studies', $cases, array_map(function ($l) { return [$l[1], $l[0]]; }, $specs), ['All case studies (' . $total . ')', '/case-studies/'], nav_featured('cases')); },
-        'blog' => function () use ($active, $extraOn, $posts, $more, $postCount) { return nav_menu('blog', in_array($active, ['blog', 'faq'], true) || $extraOn, $posts, $more, ['All ' . $postCount . ' posts', '/blog/'], nav_blog_feature()); },
+        'blog' => function () use ($active, $extraOn, $more, $postCount) { return nav_menu('blog', in_array($active, ['blog', 'faq'], true) || $extraOn, [], $more, ['All ' . $postCount . ' posts', '/blog/'], nav_blog_feature(), nav_topic_tiles()); },
         'about' => function () use ($active, $people, $d) { return nav_menu('about', $active === 'about' || $active === 'author', [], [['Contact', '/contact']], ['About Averpeak', '/about'], '', nav_profiles($people, $d['spec'])); },
     ];
     $order = $cfg['order']; asort($order);
@@ -337,7 +346,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=37">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=38">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>

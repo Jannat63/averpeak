@@ -172,6 +172,101 @@ function analytics_body() {
     if (defined('NO_ANALYTICS') || !GTM_ID) return '';
     return '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' . GTM_ID . '" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>';
 }
+// Main header navigation. Used by every page and by the "Page not found" page.
+function nav_mega_data() {
+    static $d = null; if ($d !== null) return $d;
+    $now = date('Y-m-d H:i');
+    try { $cats = q("SELECT c.name, c.slug, COUNT(s.id) AS n FROM case_study_categories c INNER JOIN case_studies s ON s.category_id=c.id WHERE c.is_active=1 AND s.status='published' AND s.published_at<=? GROUP BY c.id, c.name, c.slug, c.display_order ORDER BY c.display_order ASC, c.name ASC", [$now])->fetchAll(); } catch (Throwable $e) { $cats = []; }
+    $posts = array_slice(live(), 0, 3);
+    return $d = ['cats' => $cats, 'posts' => $posts];
+}
+function site_main_nav($active, $ahsanNav, $siamNav, $extraNav) {
+    $ctaHref = $active === 'home' ? '#contact' : '/contact'; $mega = nav_mega_data();
+    ob_start(); ?>
+      <nav class="main-nav" aria-label="Main">
+        <a href="/"<?= $active === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
+
+        <details class="nav-drop">
+          <summary<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>
+            <span>Case Studies</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-drop-panel">
+            <a href="/case-studies/"><strong>All Case Studies</strong><small>Browse full verified archive</small></a>
+            <a href="/case-studies/?specialist=ahsan"><strong>By <?= h($ahsanNav['name']) ?></strong><small>Technical SEO, AEO, GEO &amp; Meta Ads</small></a>
+            <a href="/case-studies/?specialist=siam"><strong>By <?= h($siamNav['name']) ?></strong><small>Organic &amp; Local Map Pack growth</small></a>
+            <div class="nav-drop-divider"></div>
+            <a href="/case-studies/?category=technical-seo"><span>Technical SEO</span></a>
+            <a href="/case-studies/?category=aeo"><span>AEO &amp; Snippets</span></a>
+            <a href="/case-studies/?category=local-seo"><span>Local SEO &amp; GBP</span></a>
+            <a href="/case-studies/?category=meta-ads"><span>Meta Ads &amp; ROAS</span></a>
+          </div>
+        </details>
+
+        <details class="nav-drop nav-mega">
+          <summary<?= $active === 'services' ? ' aria-current="page"' : '' ?>>
+            <span>Services</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-mega-panel">
+            <div class="mega-col">
+              <p class="mega-eyebrow">Services</p>
+              <a class="mega-item" href="/services#seo"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><span><strong>SEO, AEO &amp; GEO</strong><small>Be found in search, answer boxes and AI answers</small></span></a>
+              <a class="mega-item" href="/services#meta"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4l11-5v14L4 14z"/><path d="M15 9a4 4 0 010 6M7 15l1 5"/></svg></span><span><strong>Meta Ads &amp; Attribution</strong><small>Paid social with tracking you can trust</small></span></a>
+              <a class="mega-item" href="/services#technical"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><span><strong>Technical &amp; Security SEO</strong><small>Crawling, speed and a safe website</small></span></a>
+              <a class="mega-item" href="/services#pricing"><span class="mega-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><strong>Consulting Packages</strong><small>Clear scopes, pricing and next steps</small></span></a>
+            </div>
+            <div class="mega-col">
+              <p class="mega-eyebrow">Results by service</p>
+              <ul class="mega-list">
+                <?php foreach ($mega['cats'] as $c): ?><li><a href="/case-studies/?category=<?= h(urlencode($c['slug'])) ?>"><span><?= h($c['name']) ?></span><em><?= (int)$c['n'] ?></em></a></li><?php endforeach; ?>
+              </ul>
+              <a class="mega-more" href="/case-studies/">View all case studies <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="mega-col">
+              <p class="mega-eyebrow">Latest guides</p>
+              <ul class="mega-list mega-posts">
+                <?php foreach ($mega['posts'] as $p): ?><li><a href="/blog/<?= h($p['slug']) ?>"><span><?= h($p['title']) ?></span></a></li><?php endforeach; ?>
+              </ul>
+              <a class="mega-more" href="/blog/">Browse the blog <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="mega-feature">
+              <p class="mega-eyebrow">Not sure where to start?</p>
+              <h3>Tell us about your site and goals.</h3>
+              <a class="mega-btn" href="<?= h($ctaHref) ?>">Start a Project <span aria-hidden="true">↗</span></a>
+              <a class="mega-mail" href="mailto:<?= h(public_email()) ?>"><?= h(public_email()) ?></a>
+            </div>
+            <div class="mega-foot">
+              <a href="/services"><strong>All Services &amp; Packages</strong> <span aria-hidden="true">→</span></a>
+              <a href="/faq">Common questions</a>
+            </div>
+          </div>
+        </details>
+
+        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
+
+        <details class="nav-drop nav-drop--end">
+          <summary<?= ($active === 'about' || $active === 'author') ? ' aria-current="page"' : '' ?>>
+            <span>About</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
+          </summary>
+          <div class="nav-drop-panel">
+            <a href="/about"><strong>About Averpeak</strong><small>Agency methodology &amp; proof</small></a>
+            <div class="nav-drop-divider"></div>
+            <a href="<?= h($ahsanNav['page']) ?>"><strong><?= h($ahsanNav['name']) ?></strong><small><?= h($ahsanNav['expertise_line']) ?></small></a>
+            <a href="<?= h($siamNav['page']) ?>"><strong><?= h($siamNav['name']) ?></strong><small><?= h($siamNav['expertise_line']) ?></small></a>
+          </div>
+        </details>
+
+        <a href="/contact"<?= $active === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a>
+        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
+        <?php foreach ($extraNav as $n): ?>
+          <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
+        <?php endforeach; ?>
+      </nav>
+<?php return ob_get_clean();
+}
+
 function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
 <!doctype html>
 <html lang="en">
@@ -190,7 +285,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=32">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=33">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -217,62 +312,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
         <span>Averpeak</span><?php } ?>
       </a>
 
-      <nav class="main-nav" aria-label="Main">
-        <a href="/"<?= $active === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
-
-        <details class="nav-drop">
-          <summary<?= $active === 'case-studies' ? ' aria-current="page"' : '' ?>>
-            <span>Case Studies</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-drop-panel">
-            <a href="/case-studies/"><strong>All Case Studies</strong><small>Browse full verified archive</small></a>
-            <a href="/case-studies/?specialist=ahsan"><strong>By <?= h($ahsanNav['name']) ?></strong><small>Technical SEO, AEO, GEO &amp; Meta Ads</small></a>
-            <a href="/case-studies/?specialist=siam"><strong>By <?= h($siamNav['name']) ?></strong><small>Organic &amp; Local Map Pack growth</small></a>
-            <div class="nav-drop-divider"></div>
-            <a href="/case-studies/?category=technical-seo"><span>Technical SEO</span></a>
-            <a href="/case-studies/?category=aeo"><span>AEO &amp; Snippets</span></a>
-            <a href="/case-studies/?category=local-seo"><span>Local SEO &amp; GBP</span></a>
-            <a href="/case-studies/?category=meta-ads"><span>Meta Ads &amp; ROAS</span></a>
-          </div>
-        </details>
-
-        <details class="nav-drop">
-          <summary<?= $active === 'services' ? ' aria-current="page"' : '' ?>>
-            <span>Services</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-drop-panel">
-            <a href="/services"><strong>All Services &amp; Packages</strong><small>Full-stack SEO, AEO, GEO &amp; Paid Ads</small></a>
-            <div class="nav-drop-divider"></div>
-            <a href="/services#seo-ai"><span>SEO, AEO &amp; GEO</span></a>
-            <a href="/services#paid-social"><span>Meta Ads &amp; Attribution</span></a>
-            <a href="/services#tech-sec"><span>Technical &amp; Security SEO</span></a>
-            <a href="/services#pricing"><span>Consulting Packages</span></a>
-          </div>
-        </details>
-
-        <a href="/blog/"<?= $active === 'blog' ? ' aria-current="page"' : '' ?>>Blog</a>
-
-        <details class="nav-drop">
-          <summary<?= ($active === 'about' || $active === 'author') ? ' aria-current="page"' : '' ?>>
-            <span>About</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg>
-          </summary>
-          <div class="nav-drop-panel">
-            <a href="/about"><strong>About Averpeak</strong><small>Agency methodology &amp; proof</small></a>
-            <div class="nav-drop-divider"></div>
-            <a href="<?= h($ahsanNav['page']) ?>"><strong><?= h($ahsanNav['name']) ?></strong><small><?= h($ahsanNav['expertise_line']) ?></small></a>
-            <a href="<?= h($siamNav['page']) ?>"><strong><?= h($siamNav['name']) ?></strong><small><?= h($siamNav['expertise_line']) ?></small></a>
-          </div>
-        </details>
-
-        <a href="/contact"<?= $active === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a>
-        <a href="/faq"<?= $active === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
-        <?php foreach ($extraNav as $n): ?>
-          <a href="/<?= h($n['slug']) ?>"<?= $active === $n['slug'] ? ' aria-current="page"' : '' ?>><?= h($n['title']) ?></a>
-        <?php endforeach; ?>
-      </nav>
+      <?= site_main_nav($active, $ahsanNav, $siamNav, $extraNav) ?>
 
       <div class="header-actions">
         <a class="btn btn-primary header-cta" href="<?= h($ctaHref) ?>">Start a Project ↗</a>
@@ -295,6 +335,13 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
           <a href="/contact">Contact</a>
           <a href="/faq">FAQ</a>
           <?php foreach ($extraNav as $n): ?><a href="/<?= h($n['slug']) ?>"><?= h($n['title']) ?></a><?php endforeach; ?>
+        </div>
+        <div class="mobile-group">
+          <p class="eyebrow">Services</p>
+          <a href="/services#seo">SEO, AEO &amp; GEO</a>
+          <a href="/services#meta">Meta Ads &amp; Attribution</a>
+          <a href="/services#technical">Technical &amp; Security SEO</a>
+          <a href="/services#pricing">Consulting Packages</a>
         </div>
         <div class="mobile-group">
           <p class="eyebrow">Specialists &amp; Case Studies</p>

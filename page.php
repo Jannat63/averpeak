@@ -7,6 +7,9 @@ if (!$p) {
     $footer = function_exists('site_footer') ? site_footer() : '';
     $logo404 = brand_logo_inner('header');
     $html404 = (string)file_get_contents(__DIR__ . '/404.html');
+    $navArgs = ['', author('ahsan'), author('siam'), array_filter(nav_pages('in_menu'), function ($n) { return !in_array($n['slug'], ['about', 'services', 'contact', 'faq'], true); })];
+    $navHtml = site_main_nav(...$navArgs);
+    $html404 = preg_replace_callback('~<nav class="main-nav".*?</nav>~s', function () use ($navHtml) { return $navHtml; }, $html404, 1);
     if ($logo404) $html404 = preg_replace_callback('~(<a class="logo" href="/">).*?(</a>)~s', function ($m) use ($logo404) { return $m[1] . $logo404 . $m[2]; }, $html404, 1);
     echo preg_replace_callback('~<!--footer:start-->.*?<!--footer:end-->~s', function () use ($footer) { return $footer; }, preg_replace(['~<link rel="icon"[^>]*>\s*<link rel="apple-touch-icon"[^>]*>~', '~</head>~', '~(<body[^>]*>)~', '~</body>~'], [favicon_links(), analytics_head() . '</head>', '$1' . analytics_body(), '<script src="/assets/js/consent.js?v=1"></script></body>'], $html404));
     exit;

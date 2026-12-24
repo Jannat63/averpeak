@@ -226,8 +226,27 @@ function nav_config() {
     return $c;
 }
 function nav_icon($k) {
-    $p = ['search' => 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4', 'chart' => 'M5 20v-6M12 20V9M19 20V4', 'code' => 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14', 'people' => 'M12 5a3 3 0 100 6 3 3 0 000-6zM6 20c0-4 2.5-6 6-6s6 2 6 6M4 9v3M20 9v3', 'page' => 'M7 4h7l4 4v12H7zM10 13h5M10 17h5', 'question' => 'M9 9a3 3 0 115 2c-1 1-2 1.500-2 3M12 18h0'];
+    $p = ['search' => 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4', 'chart' => 'M5 20v-6M12 20V9M19 20V4', 'code' => 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14', 'people' => 'M12 5a3 3 0 100 6 3 3 0 000-6zM6 20c0-4 2.5-6 6-6s6 2 6 6M4 9v3M20 9v3', 'page' => 'M7 4h7l4 4v12H7zM10 13h5M10 17h5', 'question' => 'M9 9a3 3 0 115 2c-1 1-2 1.500-2 3M12 18h0', 'spark' => 'M12 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', 'pin' => 'M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11zM12 8a2 2 0 100 4 2 2 0 000-4z', 'target' => 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z'];
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . ($p[$k] ?? $p['page']) . '"/></svg>';
+}
+// A resized copy for menu images, made once and cached in uploads. Falls back to the original.
+function nav_thumb($src, $width = 480) {
+    $path = (string)parse_url((string)$src, PHP_URL_PATH);
+    if (!function_exists('imagewebp') || !preg_match('~^/(assets/img|blog/uploads)/[^?#]+\.(jpe?g|png|webp)$~i', $path) || strpos($path, '..') !== false) return $src;
+    $file = dirname(__DIR__) . $path;
+    if (!is_file($file)) return $src;
+    $name = 'thumbs/' . md5($path . filemtime($file) . $width) . '.webp';
+    $out = __DIR__ . '/uploads/' . $name;
+    if (!is_file($out)) {
+        $size = @getimagesize($file);
+        // Skip small images, and very large ones that could exhaust memory.
+        if (!$size || $size[0] <= $width || $size[0] * $size[1] > 12000000) return $src;
+        if (!is_dir(dirname($out)) && !@mkdir(dirname($out), 0755, true)) return $src;
+        $im = @imagecreatefromstring((string)file_get_contents($file));
+        $small = $im ? imagescale($im, $width) : false;
+        if (!$small || !@imagewebp($small, $out, 80)) return $src;
+    }
+    return '/blog/uploads/' . $name;
 }
 // The case study picked in admin for this menu, else the newest published one.
 function nav_featured($key) {
@@ -235,15 +254,15 @@ function nav_featured($key) {
     $s = $list[0]; $want = (int)(nav_config()['featured'][$key] ?? 0);
     foreach ($list as $x) if ((int)$x['id'] === $want) $s = $x;
     $m = cs_metrics($s); $card = array_values(array_filter($m, function ($x) { return $x['show_on_card']; })); $m = $card[0] ?? ($m[0] ?? null);
-    $img = $s['card_image'] ?: $s['hero_image']; $alt = $s['card_image'] ? $s['card_image_alt'] : $s['hero_image_alt'];
-    return '<a class="mega-feat" href="/case-studies/' . h($s['slug']) . '">' . ($img ? '<img src="' . h($img) . '" alt="' . h($alt) . '" loading="lazy">' : '')
+    $img = $s['card_image'] ?: $s['hero_image'];
+    return '<a class="mega-feat" href="/case-studies/' . h($s['slug']) . '">' . ($img ? '<img src="' . h(nav_thumb($img, 720)) . '" alt="" loading="lazy">' : '')
         . '<span class="mega-badge">Featured case study</span>' . ($m ? '<strong>' . h($m['value']) . '</strong><em>' . h($m['label']) . '</em>' : '')
-        . '<span>' . h($s['title']) . '</span><u>View case study →</u></a>';
+        . '<span>' . h($s['title']) . '</span><u>View case study</u></a>';
 }
 function nav_steps() {
     $o = '<div class="mega-how"><p>How we work</p><ol>';
     foreach (nav_config()['steps'] as $t) $o .= '<li><strong>' . h($t[0]) . '</strong><small>' . h($t[1]) . '</small></li>';
-    return $o . '</ol><a href="/contact">Start with a discovery call →</a></div>';
+    return $o . '</ol><a href="/contact">Start with a discovery call</a></div>';
 }
 // The post picked in admin, else one marked featured, else the newest.
 function nav_blog_feature() {
@@ -252,15 +271,15 @@ function nav_blog_feature() {
     foreach ($posts as $p) if ((int)$p['id'] === $want) $f = $p;
     if (!$f) foreach ($posts as $p) if (!empty($p['featured'])) { $f = $p; break; }
     $f = $f ?: $posts[0];
-    $o = '<a class="mega-post" href="/blog/' . h($f['slug']) . '">' . (!empty($f['image']) ? '<img src="' . h($f['image']) . '" alt="" loading="lazy">' : '') . '<small>Featured post</small><strong>' . h($f['title']) . '</strong></a><p>Latest</p>';
+    $o = '<a class="mega-post" href="/blog/' . h($f['slug']) . '">' . (!empty($f['image']) ? '<img src="' . h(nav_thumb($f['image'], 720)) . '" alt="" loading="lazy">' : '') . '<small>Featured post</small><strong>' . h($f['title']) . '</strong></a><p>Latest</p>';
     foreach (array_slice(array_values(array_filter($posts, function ($p) use ($f) { return $p['id'] !== $f['id']; })), 0, 3) as $p) $o .= '<a class="mega-latest" href="/blog/' . h($p['slug']) . '">' . h($p['title']) . '</a>';
     return $o;
 }
 function nav_profiles($people, $counts) {
     $o = '<div class="mega-people">';
     foreach ($people as $k => $a) {
-        $o .= '<a class="mega-person" href="' . h($a['page']) . '">' . ($a['photo'] !== '' ? '<img src="' . h($a['photo']) . '" alt="" loading="lazy">' : '<i aria-hidden="true">' . h(substr($a['name'], 0, 1)) . '</i>')
-            . '<span><strong>' . h($a['name']) . '</strong><small>' . h($a['job']) . '</small>' . ($a['bio'] !== '' ? '<em>' . h($a['bio']) . '</em>' : '') . '<b>' . (int)$counts[$k] . ' case studies · View profile →</b></span></a>';
+        $o .= '<a class="mega-person" href="' . h($a['page']) . '">' . ($a['photo'] !== '' ? '<img src="' . h(nav_thumb($a['photo'], 240)) . '" alt="" loading="lazy">' : '<i aria-hidden="true">' . h(substr($a['name'], 0, 1)) . '</i>')
+            . '<span><strong>' . h($a['name']) . '</strong><small>' . h($a['job']) . '</small>' . ($a['bio'] !== '' ? '<em>' . h($a['bio']) . '</em>' : '') . '<b>' . (int)$counts[$k] . ' case studies</b></span></a>';
     }
     return $o . '</div>';
 }
@@ -270,27 +289,28 @@ function nav_topic_tiles() {
     foreach (array_slice($d['topics'], 0, 5, true) as $name => $n) {
         $img = '';
         foreach ($d['posts'] as $p) if ($p['category'] === (string)$name && !empty($p['image'])) { $img = $p['image']; break; }
-        $o .= '<a class="mega-tile" href="/blog/?category=' . urlencode($name) . '">' . ($img !== '' ? '<img src="' . h($img) . '" alt="" loading="lazy">' : '') . '<strong>' . h($name) . '</strong><small>' . (int)$n . ($n == 1 ? ' post' : ' posts') . '</small></a>';
+        $o .= '<a class="mega-tile" href="/blog/?category=' . urlencode($name) . '">' . ($img !== '' ? '<img src="' . h(nav_thumb($img)) . '" alt="" loading="lazy">' : '') . '<strong>' . h($name) . '</strong><small>' . (int)$n . ($n == 1 ? ' post' : ' posts') . '</small></a>';
     }
-    return $o . '<a class="mega-tile mega-tile--faq" href="/faq"><strong>Have a question?</strong><small>Read the FAQ →</small></a></div>';
+    return $o . '<a class="mega-tile mega-tile--faq" href="/faq"><strong>Have a question?</strong><small>Read the FAQ</small></a></div>';
 }
 // One layout for every menu. A card is [href, title, note, count, icon].
 function nav_menu($key, $current, $cards, $links, $all, $aside = '', $body = null) {
-    $cfg = nav_config(); list($label, $badge, $head, $intro) = $cfg['menus'][$key];
+    $cfg = nav_config(); list($label, , $head, $intro) = $cfg['menus'][$key];
     $o = '<details class="nav-drop nav-mega"><summary' . ($current ? ' aria-current="page"' : '') . '><span>' . h($label) . '</span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 6l4 4 4-4"/></svg></summary><div class="nav-mega-panel">'
-        . '<div class="mega-main' . ($aside === '' ? ' mega-main--wide' : '') . '"><span class="mega-pill">' . h($badge) . '</span><p class="mega-head">' . h($head) . '</p><p class="mega-intro">' . h($intro) . '</p>' . ($body ?? '') . '<div class="mega-cards">';
-    foreach ($cards as $c) $o .= '<a class="mega-card" href="' . h($c[0]) . '"><i>' . nav_icon($c[4]) . '</i><span><strong>' . h($c[1]) . '</strong>' . ($c[2] !== '' ? '<small>' . h($c[2]) . '</small>' : '') . '</span><b>' . ($c[3] === null ? '→' : (int)$c[3]) . '</b></a>';
+        . '<div class="mega-main' . ($aside === '' ? ' mega-main--wide' : '') . '"><p class="mega-head">' . h($head) . '</p><p class="mega-intro">' . h($intro) . '</p>' . ($body ?? '') . '<div class="mega-cards">';
+    foreach ($cards as $c) $o .= '<a class="mega-card" href="' . h($c[0]) . '"><i>' . nav_icon($c[4]) . '</i><span><strong>' . h($c[1]) . '</strong>' . ($c[2] !== '' ? '<small>' . h($c[2]) . '</small>' : '') . '</span>' . ($c[3] === null ? '' : '<b>' . (int)$c[3] . '<span class="sr-only"> case studies</span></b>') . '</a>';
     $o .= '</div><div class="mega-links">';
-    foreach ($links as $l) $o .= '<a href="' . h($l[1]) . '">' . h($l[0]) . '</a>';
-    $o .= '<a class="mega-all" href="' . h($all[1]) . '">' . h($all[0]) . ' →</a></div></div>' . ($aside === '' ? '' : '<div class="mega-aside">' . $aside . '</div>');
+    foreach ($links as $l) if ($l[1] !== $all[1]) $o .= '<a href="' . h($l[1]) . '">' . h($l[0]) . '</a>';
+    $o .= '<a class="mega-all" href="' . h($all[1]) . '">' . h($all[0]) . '</a></div></div>' . ($aside === '' ? '' : '<div class="mega-aside">' . $aside . '</div>');
     list($line, $cta, $url) = $cfg['strip'];
-    return $o . '<div class="mega-strip"><span>' . h($line) . '</span><a href="' . h($url) . '">' . h($cta) . ' →</a></div></div></details>';
+    $strip = $url === $all[1] ? '' : '<div class="mega-strip"><span>' . h($line) . '</span><a href="' . h($url) . '">' . h($cta) . '</a></div>';
+    return $o . $strip . '</div></details>';
 }
 function site_main_nav($active, $ahsanNav, $siamNav, $extraNav) {
     $d = nav_mega_data(); $cfg = nav_config();
     $total = count($d['cs']); $postCount = count($d['posts']);
     $services = []; foreach ($cfg['services'] as $s) if (empty($s['hidden'])) $services[] = [$s['url'], $s['title'], $s['desc'], null, $s['icon']];
-    $cases = []; foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], 'chart'];
+    $cases = []; foreach ($d['cats'] as $c) $cases[] = ['/case-studies/?category=' . urlencode($c['slug']), $c['name'], '', $c['n'], ['seo' => 'search', 'technical-seo' => 'code', 'aeo' => 'question', 'geo' => 'spark', 'meta-ads' => 'target', 'local-seo' => 'pin'][$c['slug']] ?? 'chart'];
     $specs = [['/case-studies/?specialist=ahsan', $ahsanNav['name'] . ' (' . $d['spec']['ahsan'] . ')'], ['/case-studies/?specialist=siam', $siamNav['name'] . ' (' . $d['spec']['siam'] . ')']];
     $more = []; $extraOn = false;
     foreach ($extraNav as $n) { $more[] = [$n['title'], '/' . $n['slug']]; if ($active === $n['slug']) $extraOn = true; }
@@ -322,7 +342,7 @@ function site_mobile_groups($ahsanNav, $siamNav, $extraNav) {
     foreach (array_keys($order) as $k) {
         if (!isset($groups[$k]) || in_array($k, $cfg['hidden'], true)) continue;
         $o .= '<details class="mobile-acc"><summary>' . h($cfg['menus'][$k][0]) . '</summary><div class="mobile-group">';
-        foreach ($groups[$k] as $l) $o .= '<a href="' . h($l[0]) . '">' . h($l[1]) . (isset($l[2]) ? ' (' . (int)$l[2] . ')' : '') . '</a>';
+        foreach ($groups[$k] as $l) $o .= '<a href="' . h($l[0]) . '"' . (($_SERVER['REQUEST_URI'] ?? '') === $l[0] ? ' aria-current="page"' : '') . '>' . h($l[1]) . (isset($l[2]) ? ' (' . (int)$l[2] . ')' : '') . '</a>';
         $o .= '</div></details>';
     }
     return $o . '<div class="mobile-group"><a href="/">Home</a><a href="/contact">Contact</a></div>';
@@ -338,7 +358,8 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <title><?= h($title) ?></title>
   <meta name="description" content="<?= h($desc) ?>">
   <meta name="theme-color" content="#f6f4ee">
-  <link rel="canonical" href="<?= h($canonical) ?>">
+  <?php if (strpos($head, 'noindex') === false) { ?><link rel="canonical" href="<?= h($canonical) ?>"><?php } ?>
+
   <meta property="og:site_name" content="Averpeak">
   <meta property="og:title" content="<?= h($title) ?>">
   <meta property="og:description" content="<?= h($desc) ?>">
@@ -346,7 +367,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=38">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=39">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -433,7 +454,7 @@ function site_footer($show_privacy = false) {
 function page_end($show_privacy = false) {
     echo '</main>' . site_footer($show_privacy)
         . '<script src="/assets/js/consent.js?v=1"></script>'
-        . '<script src="/assets/js/motion.js?v=9"></script>'
+        . '<script src="/assets/js/motion.js?v=10"></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }

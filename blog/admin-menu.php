@@ -37,7 +37,7 @@ function render_menu_view($token) {
     echo (isset($_GET['saved']) ? '<p role="status">Menu saved.</p>' : '') . '<form method="post" action="/admin?view=menu">' . $token;
     foreach ($c['menus'] as $k => $m) {
         echo '<div class="card brand-card"><h2>' . h($m[0]) . ' menu</h2>' . $check('show[' . $k . ']', !in_array($k, $c['hidden'], true)) . $in('order[' . $k . ']', $c['order'][$k], 'Position', 'number');
-        foreach (['Menu name', 'Small label', 'Heading', 'Intro'] as $i => $label) echo $in('menu[' . $k . '][' . $i . ']', $m[$i], $label);
+        foreach ([0 => 'Menu name', 2 => 'Heading', 3 => 'Intro'] as $i => $label) echo $in('menu[' . $k . '][' . $i . ']', $m[$i], $label);
         if ($k !== 'cases' && $k !== 'blog') { echo '</div>'; continue; }
         echo '<label>Featured ' . ($k === 'blog' ? 'post' : 'case study') . '<select name="featured[' . $k . ']"><option value="0">Automatic</option>';
         foreach ($k === 'blog' ? nav_mega_data()['posts'] : $list as $s) echo '<option value="' . (int)$s['id'] . '"' . ((int)($c['featured'][$k] ?? 0) === (int)$s['id'] ? ' selected' : '') . '>' . h($s['title']) . '</option>';
@@ -49,7 +49,7 @@ function render_menu_view($token) {
         echo '<div class="card brand-card"><h2>' . h($r['title'] ?? 'New service') . '</h2>' . $check($n . '[show]', empty($r['hidden'])) . $in($n . '[order]', $i + 1, 'Position', 'number')
             . $in($n . '[title]', $r['title'] ?? '', 'Title (leave empty to remove)') . $in($n . '[desc]', $r['desc'] ?? '', 'Short description') . $in($n . '[url]', $r['url'] ?? '', 'Link')
             . '<label>Icon<select name="' . $n . '[icon]">';
-        foreach (['search', 'chart', 'code', 'people', 'page', 'question'] as $icon) echo '<option' . (($r['icon'] ?? '') === $icon ? ' selected' : '') . '>' . $icon . '</option>';
+        foreach (['search', 'chart', 'code', 'people', 'page', 'question', 'spark', 'pin', 'target'] as $icon) echo '<option' . (($r['icon'] ?? '') === $icon ? ' selected' : '') . '>' . $icon . '</option>';
         echo '</select></label></div>';
     }
     $links = implode("\n", array_map(function ($l) { return $l[0] . ' | ' . $l[1]; }, $c['links']));

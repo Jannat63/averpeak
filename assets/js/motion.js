@@ -80,6 +80,10 @@
   drops.forEach(function (d) {
     d.addEventListener('toggle', function () { if (d.open) closeDrops(d); });
   });
+  // A panel closes when keyboard focus moves on to something outside it.
+  drops.forEach(function (d) {
+    d.addEventListener('focusout', function (e) { if (e.relatedTarget && !d.contains(e.relatedTarget)) d.open = false; });
+  });
   // Mega menus: the result panel follows the row under the pointer or keyboard focus.
   function showProof(e) {
     var row = e.target.closest('[data-proof]'); if (!row) return;
@@ -105,7 +109,12 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    drops.forEach(function (d) { if (d.open) { d.open = false; var s = d.querySelector('summary'); if (s) s.focus(); } });
+    drops.forEach(function (d) {
+      if (!d.open) return;
+      var inside = d.contains(document.activeElement), s = d.querySelector('summary');
+      d.open = false;
+      if (inside && s) s.focus();
+    });
     if (drawer && !drawer.hidden) { setDrawer(false); toggleBtn.focus(); }
   });
   document.addEventListener('submit', function (e) {

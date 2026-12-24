@@ -127,17 +127,81 @@ function run_migrations(PDO $db) {
         }
         $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_profile_urls_v1', '1']);
     }
-    if ((int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) return;
-    $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
-    $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],
-        'case_studies' => ['summary', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json', 'meta_description']];
-    foreach ($cols as $table => $list) foreach ($list as $c) {
-        try { $s = $db->prepare("UPDATE $table SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?"); $s->execute([$old, $new, "%$old%"]); } catch (Throwable $e) { /* column not present */ }
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_email_v1'")->fetchColumn()) {
+        $old = 'siam@siamsamin.com'; $new = 'siam@averpeak.com';
+        $cols = ['pages' => ['title', 'intro', 'body', 'seo_title', 'meta_description'], 'settings' => ['v'], 'posts' => ['excerpt', 'body', 'meta_description'],
+            'case_studies' => ['summary', 'challenge', 'objectives', 'strategy', 'implementation', 'results', 'takeaways', 'content_blocks_json', 'meta_description']];
+        foreach ($cols as $table => $list) foreach ($list as $c) {
+            try { $s = $db->prepare("UPDATE $table SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?"); $s->execute([$old, $new, "%$old%"]); } catch (Throwable $e) { /* column not present */ }
+        }
+        // the Contact page should hold the form, not a contact list
+        $s = $db->prepare("UPDATE pages SET body=? WHERE slug='contact' AND body LIKE ?");
+        $s->execute(['<p>Use the form below to share your website address, current challenges and target timeline.</p>', '%reach either specialist directly%']);
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_siam_email_v1', '1']);
     }
-    // the Contact page should hold the form, not a contact list
-    $s = $db->prepare("UPDATE pages SET body=? WHERE slug='contact' AND body LIKE ?");
-    $s->execute(['<p>Use the form below to share your website address, current challenges and target timeline.</p>', '%reach either specialist directly%']);
-    $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_siam_email_v1', '1']);
+    if (!(int)$db->query("SELECT COUNT(*) FROM settings WHERE k='mig_siam_featured_cs_v1'")->fetchColumn()) {
+        $metrics = json_encode([
+            ['label' => 'Organic Search Clicks', 'value' => '5.08K', 'context' => 'Google Search Console (Sep–Nov 2025)', 'period' => '3-Month Checkpoint', 'source' => 'Google Search Console', 'show_on_card' => true],
+            ['label' => 'Search Impressions', 'value' => '205K', 'context' => '2.5% Avg CTR · 9.6 Avg Position', 'period' => 'Sep–Nov 2025', 'source' => 'Google Search Console', 'show_on_card' => false],
+            ['label' => 'Organic Search Positions', 'value' => '343', 'context' => 'Non-brand Sydney & Parramatta service queries', 'period' => 'Semrush Snapshot', 'source' => 'Semrush Organic Research', 'show_on_card' => false],
+            ['label' => 'Site Health Score', 'value' => '94%', 'context' => '0 Errors · 97% AI Search Health (66 pages crawled)', 'period' => '13 Jan 2026 Audit', 'source' => 'Semrush Site Audit', 'show_on_card' => false],
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $blocks = json_encode([
+            ['id' => 'blk_tbl_siam_mig_kw', 'type' => 'table', 'payload' => [
+                'caption' => 'Page-1 Non-Brand Service Queries (Semrush Organic Research)',
+                'headers' => ['Search Query', 'Position'],
+                'rows' => [
+                    ['education consultant sydney', '#4'],
+                    ['education consultancy', '#5'],
+                    ['migration agent in parramatta', '#5'],
+                    ['education consultants', '#5'],
+                    ['education consultant in sydney', '#6'],
+                    ['free migration consultation', '#8'],
+                    ['migration agent sydney free consultation', '#9'],
+                    ['migration agent parramatta', '#9'],
+                ],
+            ]],
+            ['id' => 'blk_img_siam_audit', 'type' => 'image', 'payload' => [
+                'src' => '/assets/img/case-studies/siam-migration-semrush-audit.jpg',
+                'alt' => 'Semrush Site Audit showing 94% Site Health, 0 Errors, 97% AI Search Health, and 66 crawled pages',
+                'caption' => 'Semrush mobile crawl (13 Jan 2026): 94% Site Health, 0 Errors, and 97% AI Search Health (ChatGPT-User, OAI-SearchBot, Googlebot all green).',
+                'credit' => 'Semrush Site Audit',
+            ]],
+            ['id' => 'blk_gal_siam_tech', 'type' => 'gallery', 'payload' => [
+                'items' => [
+                    ['src' => '/assets/img/case-studies/siam-migration-thematic.jpg', 'alt' => 'Semrush Thematic Reports: Crawlability 98%, HTTPS 100%, Site Performance 100%, Internal Linking 90%, Markup 100%', 'caption' => 'Semrush Thematic Reports: Crawlability 98%, HTTPS 100%, Performance 100%, Internal Linking 90%, Markup 100%.'],
+                    ['src' => '/assets/img/case-studies/siam-migration-cwv.jpg', 'alt' => 'Google PageSpeed Insights Chrome UX Report showing Core Web Vitals Passed: LCP 1.9 s, INP 63 ms, CLS 0.05', 'caption' => 'Desktop Core Web Vitals Passed (28-day CrUX): LCP 1.9 s, INP 63 ms, CLS 0.05 (TTFB 1.2 s flagged amber).'],
+                ],
+            ]],
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        $db->exec("UPDATE case_studies SET is_featured = 0 WHERE slug NOT IN ('furniture-ecommerce-in-house-seo', 'migration-education-agency-organic-seo')");
+        $db->exec("UPDATE case_studies SET is_featured = 1 WHERE slug = 'furniture-ecommerce-in-house-seo'");
+        $upd = $db->prepare("UPDATE case_studies SET title=?, summary=?, lead_specialist='siam', industry=?, duration=?, project_date=?, services=?, hero_image=?, hero_image_alt=?, card_image=?, card_image_alt=?, metrics_json=?, challenge=?, objectives=?, strategy=?, implementation=?, results=?, takeaways=?, content_blocks_json=?, is_featured=1, is_homepage_featured=1, display_order=2, seo_title=?, meta_description=?, status='published' WHERE slug='migration-education-agency-organic-seo'");
+        $upd->execute([
+            'Migration & Education: 5.08K Clicks & 205K Impressions',
+            'A 9-month integrated SEO engagement (May 2025 – Feb 2026) for an Australian migration and education consultancy: 5.08K organic clicks, 205K impressions, 343 organic positions, 94% Semrush site health, and passed desktop Core Web Vitals.',
+            'Migration & Education Consulting (Sydney / Parramatta)',
+            '9 Months (May 2025 – Feb 2026)',
+            'May 2025 – February 2026',
+            'Demand & Strategy, Technical SEO, On-Page SEO, Content Development, Website Design & Build, Local SEO',
+            '/assets/img/case-studies/siam-migration-gsc.jpg',
+            'Google Search Console 3-month performance showing 5.08K clicks, 205K impressions, 2.5% CTR, and 9.6 average position',
+            '/assets/img/case-studies/siam-migration-gsc.jpg',
+            'Google Search Console performance screenshot for Siam Samin Migration & Education SEO case study',
+            $metrics,
+            "The migration and education consultancy needed stronger organic visibility across high-intent Sydney and Parramatta service queries without relying solely on paid acquisition. Key gaps included thin service pages, limited internal linking, and unaddressed technical crawl warnings.",
+            "- Build page-1 Google Search visibility for core Australian education consultant and migration agent queries.\n- Strengthen technical crawlability, HTTPS, structured markup, and desktop Core Web Vitals.\n- Align service pages and local authority signals with prospective student and visa applicant intent.",
+            "A nine-month integrated SEO engagement (May 2025 – February 2026) combining demand & keyword-intent mapping, technical audit remediation, service-page redesign, content development, and Google Business Profile / local authority signals.",
+            "- **Demand & Strategy:** Mapped high-intent commercial keywords across Sydney and Parramatta education and migration services.\n- **Technical & On-Page SEO:** Audited 66 pages in Semrush (reaching 94% Site Health with 0 errors and 97% AI Search Health), fixed titles, headings, and internal links.\n- **Content & UX Build:** Rebuilt service-page layouts and content architecture for clarity and conversion.\n- **Authority & Local SEO:** Strengthened off-page citations and Google Business Profile discovery.",
+            "At the Sep–Nov 2025 Google Search Console checkpoint, the site recorded **5.08K organic clicks** and **205K search impressions** (2.5% CTR, 9.6 average position). Semrush tracked **343 organic search positions** including page-1 ranks for `education consultant sydney` (#4), `education consultancy` (#5), `migration agent in parramatta` (#5), and `free migration consultation` (#8). Semrush Site Audit scored **94% Site Health** (0 errors, 100% HTTPS, 100% Markup, 98% Crawlability) and desktop Core Web Vitals **Passed** (LCP 1.9 s, INP 63 ms, CLS 0.05).",
+            "- Pair technical health (0 crawl errors, 100% markup & HTTPS) with city-specific commercial service pages to win page-1 positions.\n- Watch field metrics alongside tool scores: desktop Core Web Vitals passed while TTFB (1.2 s) flagged an amber server-response optimization opportunity.\n- Use a 90-day Diagnose -> Build -> Evaluate cadence to compound rankings and qualified enquiries.",
+            $blocks,
+            'Migration & Education SEO Case Study: 5.08K Clicks & 205K Impressions | Averpeak',
+            'How Siam Samin grew organic visibility for a Sydney/Parramatta migration & education consultancy: 5.08K clicks, 205K impressions, 343 keywords, and 94% site health.',
+        ]);
+        $db->prepare('REPLACE INTO settings (k, v) VALUES (?, ?)')->execute(['mig_siam_featured_cs_v1', '1']);
+    }
 }
 
 // ---- Homepage videos (YouTube Shorts), managed in Admin > Videos ----

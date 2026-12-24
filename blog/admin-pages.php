@@ -118,9 +118,11 @@ if (window.tinymce) tinymce.init({ skin: document.documentElement.dataset.theme 
 JS;
 }
 function render_messages_view($token) {
+    $spamBlocked = (int)cfg('spam_blocked_count');
+    $spamBadge = '<span class="gemini-badge" title="Dual honeypot, one-time HMAC nonce, rate limits, duplicate &amp; link/content filter">Spam shield active · ' . $spamBlocked . ' blocked</span>';
     $rows = q('SELECT * FROM messages ORDER BY id DESC LIMIT 200')->fetchAll();
     if (!$rows) {
-        echo '<section class="msg-empty"><p>No enquiry messages yet. Submissions from Home, Services, About, and Contact forms will appear here.</p></section>';
+        echo '<section class="msg-empty"><p>' . $spamBadge . '</p><p>No enquiry messages yet. Submissions from Home, Services, About, and Contact forms will appear here.</p></section>';
         return;
     }
     $msgIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg>';
@@ -152,7 +154,7 @@ function render_messages_view($token) {
 
     echo '<div class="msg-shell">';
     echo '<div class="msg-toolbar">'
-        . '<div class="msg-filter-group">'
+        . '<div class="msg-filter-group">' . $spamBadge
         . '<select id="msg-filter-mode" aria-label="Filter messages">'
         . '<option value="all">All Messages (' . count($prepared) . ')</option>'
         . '<option value="subject">With Subject / URL</option>'

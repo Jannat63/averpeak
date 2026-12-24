@@ -185,7 +185,7 @@ if ($post && isset($_POST['remove'])) {
     if (preg_match('~^[a-z0-9._-]+\.(jpg|jpeg|png|webp|avif|gif|pdf|ico)$~i', $rawRem) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, $rawRem); }
     header('Location: /admin?view=media'); exit;
 }
-if ($post && isset($_POST['delete'])) { q('DELETE FROM posts WHERE id=?', [$_POST['id']]); audit_log('delete', 'post', (int)$_POST['id']); discovery_sync_static(); header('Location: /admin?view=posts'); exit; }
+if ($post && isset($_POST['delete'])) { $delId = (int)($_POST['id'] ?? 0); if ($delId > 0) { q('DELETE FROM posts WHERE id=?', [$delId]); audit_log('delete', 'post', $delId); discovery_sync_static(); } header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
 $p = $id ? q('SELECT * FROM posts WHERE id=?', [$id])->fetch() : false;

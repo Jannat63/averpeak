@@ -492,49 +492,120 @@ function page_end($show_privacy = false) {
         . '</body></html>';
 }
 
+function contact_spam_reason(string $name, string $email, string $subject, string $message): string {
+    if (preg_match('~(?:https?://|www\.|<a\b|\[url\b|\[link\b)~i', $name)) {
+        return 'Please enter your name without links or HTML.';
+    }
+    if (preg_match('~^\d+$~', $name) || preg_match('~(.)\1{7,}~u', $name . ' ' . $message)) {
+        return 'Please enter a valid name and message.';
+    }
+    if (preg_match('~<(?:a|script|iframe|form|object)\b|\[(?:url|link)\b~i', $message . ' ' . $subject)) {
+        return 'HTML and BBCode links are not allowed in messages.';
+    }
+    if (preg_match_all('~https?://|www\.[^\s]+~i', $message) >= 3) {
+        return 'Please limit your message to at most two links.';
+    }
+    $len = function_exists('mb_strlen') ? mb_strlen($message) : strlen($message);
+    if ($len < 12 || str_word_count($message) < 2 || strcasecmp($name, $message) === 0) {
+        return 'Please write a brief message describing your website or enquiry.';
+    }
+    $domain = strtolower((string)substr(strrchr($email, '@') ?: '', 1));
+    $disposable = ['mailinator.com', 'guerrillamail.com', 'tempmail.com', '10minutemail.com', 'yopmail.com', 'trashmail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com', 'fakeinbox.com'];
+    if (in_array($domain, $disposable, true)) {
+        return 'Please use a real work or personal email address.';
+    }
+    if (preg_match('~\b(?:dear webmaster|dear site owner|buy backlinks|casino|viagra|cialis|porn|crypto recovery|telegram\s*@|whatsapp me at)\b~i', $subject . ' ' . $message)) {
+        return 'Your message was flagged by our spam filter. Please email hello@averpeak.com directly if this was in error.';
+    }
+    return '';
+}
+
+function contact_guard_hit(string $kind, string $hash, bool $countSpam = false): void {
+    $now = time();
+    try {
+        q('INSERT INTO contact_guard (kind, k_hash, created_at) VALUES (?,?,?)', [$kind, $hash, $now]);
+        if ($countSpam) {
+            $cur = (int)cfg('spam_blocked_count');
+            q('REPLACE INTO settings VALUES (?,?)', ['spam_blocked_count', (string)($cur + 1)]);
+        }
+        if ($now % 20 === 0) {
+            q('DELETE FROM contact_guard WHERE created_at < ?', [$now - 172800]);
+        }
+    } catch (Throwable $e) {
+        // Non-fatal if guard table is unavailable.
+    }
+}
+
 function contact_process(string $redirectTo): array {
     if (!cfg('form_secret')) {
         q('REPLACE INTO settings VALUES (?,?)', ['form_secret', bin2hex(random_bytes(16))]);
     }
-    $sign = function ($t) {
-        return hash_hmac('sha256', (string)$t, cfg('form_secret'));
+    $sign = function ($t, $nonce = '') {
+        return hash_hmac('sha256', (string)$t . '|' . (string)$nonce, cfg('form_secret'));
     };
     $note = '';
     $sent = isset($_GET['sent']);
     $prefillSvc = trim((string)($_GET['service'] ?? ''));
     $prefillPlan = trim((string)($_GET['plan'] ?? ''));
     $prefillSubject = $prefillSvc ? trim($prefillSvc . ($prefillPlan ? ' — ' . $prefillPlan . ' Package' : '')) : '';
-    $in = ['name' => '', 'email' => '', 'subject' => $prefillSubject, 'message' => '', 'website' => ''];
+    $in = ['name' => '', 'email' => '', 'subject' => $prefillSubject, 'message' => '', 'website' => '', 'company_fax' => ''];
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
         foreach ($in as $k => $v) {
             $in[$k] = is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
         }
         $t = (int)($_POST['t'] ?? 0);
+        $nonce = is_string($_POST['nonce'] ?? null) ? trim($_POST['nonce']) : '';
+        $sig = is_string($_POST['sig'] ?? null) ? $_POST['sig'] : '';
         $ip = hash('sha256', cfg('form_secret') . ($_SERVER['REMOTE_ADDR'] ?? ''));
-        if ($in['website'] !== '') {
+        $now = time();
+
+        if ($in['website'] !== '' || $in['company_fax'] !== '') {
+            contact_guard_hit('spam', $ip, true);
             header('Location: ' . $redirectTo);
             exit;
         }
-        $sig = is_string($_POST['sig'] ?? null) ? $_POST['sig'] : '';
-        if (!hash_equals($sign($t), $sig) || time() - $t < 3 || time() - $t > 86400) {
+        if ((int)q('SELECT COUNT(*) FROM contact_guard WHERE kind=? AND k_hash=? AND created_at>?', ['spam', $ip, $now - 900])->fetchColumn() >= 5) {
+            $note = 'Too many invalid attempts. Please try again later.';
+        } elseif (!preg_match('~^[a-f0-9]{16}$~', $nonce) || !hash_equals($sign($t, $nonce), $sig) || $now - $t < 4 || $now - $t > 14400) {
+            contact_guard_hit('spam', $ip, true);
             $note = 'Please wait a few seconds and send again.';
+        } elseif ((int)q('SELECT COUNT(*) FROM contact_guard WHERE kind=? AND k_hash=?', ['nonce', hash('sha256', $nonce)])->fetchColumn() > 0) {
+            contact_guard_hit('spam', $ip, true);
+            $note = 'This form was already submitted. Please reload the page to send another message.';
         } elseif (!$in['name'] || !filter_var($in['email'], FILTER_VALIDATE_EMAIL) || !$in['message']) {
             $note = 'Add your name, a valid email and a message.';
         } elseif (strlen($in['name']) > 120 || strlen($in['subject']) > 180 || strlen($in['message']) > 5000) {
             $note = 'That text is too long.';
-        } elseif ((int)q('SELECT COUNT(*) FROM messages WHERE ip=? AND created_at>?', [$ip, date('Y-m-d H:i:s', time() - 3600)])->fetchColumn() >= 3) {
-            $note = 'Too many messages. Try again in an hour.';
+        } elseif (($spamErr = contact_spam_reason($in['name'], $in['email'], $in['subject'], $in['message'])) !== '') {
+            contact_guard_hit('spam', $ip, true);
+            $note = $spamErr;
         } else {
             $cleanName = str_replace(["\r", "\n", "\0"], ' ', $in['name']);
             $cleanEmail = str_replace(["\r", "\n", "\0"], '', $in['email']);
             $cleanSubj = str_replace(["\r", "\n", "\0"], ' ', $in['subject']);
-            q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$cleanName, $cleanEmail, $cleanSubj, $in['message'], $ip, date('Y-m-d H:i:s')]);
-            if (($to = public_email()) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
-                @mail($to, 'New website message', "From: {$cleanName} <{$cleanEmail}>\nSubject: {$cleanSubj}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$cleanEmail}\r\nContent-Type: text/plain; charset=UTF-8");
+            $emailHash = hash('sha256', strtolower($cleanEmail));
+            $dupHash = hash('sha256', strtolower($cleanEmail) . '|' . preg_replace('~\s+~', ' ', strtolower($in['message'])));
+
+            if ((int)q('SELECT COUNT(*) FROM messages WHERE ip=? AND created_at>?', [$ip, date('Y-m-d H:i:s', $now - 3600)])->fetchColumn() >= 3
+                || (int)q('SELECT COUNT(*) FROM messages WHERE ip=? AND created_at>?', [$ip, date('Y-m-d H:i:s', $now - 86400)])->fetchColumn() >= 6
+                || (int)q('SELECT COUNT(*) FROM contact_guard WHERE kind=? AND k_hash=? AND created_at>?', ['email', $emailHash, $now - 3600])->fetchColumn() >= 3) {
+                contact_guard_hit('spam', $ip, true);
+                $note = 'Too many messages. Try again in an hour.';
+            } elseif ((int)q('SELECT COUNT(*) FROM contact_guard WHERE kind=? AND k_hash=? AND created_at>?', ['dup', $dupHash, $now - 86400])->fetchColumn() > 0) {
+                contact_guard_hit('spam', $ip, true);
+                $note = 'This message was already received. We will reply shortly.';
+            } else {
+                contact_guard_hit('nonce', hash('sha256', $nonce));
+                contact_guard_hit('email', $emailHash);
+                contact_guard_hit('dup', $dupHash);
+                q('INSERT INTO messages (name, email, subject, message, ip, created_at) VALUES (?,?,?,?,?,?)', [$cleanName, $cleanEmail, $cleanSubj, $in['message'], $ip, date('Y-m-d H:i:s')]);
+                if (($to = public_email()) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                    @mail($to, 'New website message', "From: {$cleanName} <{$cleanEmail}>\nSubject: {$cleanSubj}\n\n{$in['message']}", "From: no-reply@averpeak.com\r\nReply-To: {$cleanEmail}\r\nContent-Type: text/plain; charset=UTF-8");
+                }
+                header('Location: ' . $redirectTo);
+                exit;
             }
-            header('Location: ' . $redirectTo);
-            exit;
         }
     }
     return ['sent' => $sent, 'note' => $note, 'in' => $in, 'sign' => $sign];
@@ -545,6 +616,7 @@ function contact_form_html(array $state, string $action, bool $withCardHeader = 
         return '<div class="cf-sent" role="status"><span class="cf-sent-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Message sent</strong><p>Thank you. Your message has been received and we will respond shortly.</p></div></div>';
     }
     $t = time();
+    $nonce = bin2hex(random_bytes(8));
     $in = $state['in'] ?? ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
     $signFn = is_callable($state['sign'] ?? null) ? $state['sign'] : function () { return ''; };
     $out = '';
@@ -557,8 +629,10 @@ function contact_form_html(array $state, string $action, bool $withCardHeader = 
     $out .= '<form class="contact-form" method="post" action="' . h($action) . '">'
         . '<input type="hidden" name="contact_submit" value="1">'
         . '<input type="hidden" name="t" value="' . $t . '">'
-        . '<input type="hidden" name="sig" value="' . h($signFn($t)) . '">'
-        . '<label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>';
+        . '<input type="hidden" name="nonce" value="' . h($nonce) . '">'
+        . '<input type="hidden" name="sig" value="' . h($signFn($t, $nonce)) . '">'
+        . '<label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="new-password"></label>'
+        . '<label class="trap" aria-hidden="true">Company Fax<input name="company_fax" tabindex="-1" autocomplete="new-password"></label>';
 
     $userIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke-linecap="round"/></svg>';
     $mailIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';

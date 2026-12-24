@@ -7,6 +7,7 @@
     '.about-founder-card', '.about-evidence-card', '.author-cs-mini', '.author-cta-box',
     '.faq-hub-card', '.faq-group', '.faq-cta-band', '.policy-card', '.policy-switcher',
     '.hero-kpi-card', '.hero-kpi-sub', '.cap-item', '.expertise-card',
+    '.section-head-row', '.section-head-split', '.expertise-intro', '.svc-head',
     '.cs-showcase-card', '.process-step', '.process-cta-card', '.home-insight-card',
     '.svc-stat-card', '.svc-dash-card', '.hub-choose', '.hub-svc',
     '.hub-together-card', '.svc-proof', '.hub-trust > div', '.step',
@@ -31,9 +32,52 @@
     }, { rootMargin: '0px 0px -5% 0px', threshold: 0.02 });
   }
 
+  // Result figures count up to their published value the first time they are seen.
+  var figureSel = '.cs-showcase-stat strong, .cs-featured-metrics strong, .cs-metrics strong, .metric-item strong, .cap-stat strong, .svc-proof-metrics b, .mega-feat strong, .mega-figure em';
+  // Charts wait until they are on screen before they draw.
+  var drawSel = '.cs-home-viz, .expertise-chart, .svc-dash-card';
+
+  function countUp(el) {
+    var full = el.textContent;
+    // One plain number only. Rankings such as #1 and ranges such as 3 → 47 stay still.
+    var m = el.children.length ? null : full.match(/^([^\d#]*)(\d+(?:,\d{3})*(?:\.\d+)?)(\D*)$/);
+    if (!m) return;
+    var end = parseFloat(m[2].replace(/,/g, '')), places = (m[2].split('.')[1] || '').length, start = null;
+    el.style.fontVariantNumeric = 'tabular-nums';
+    function step(now) {
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / 900), v = end * (1 - Math.pow(1 - t, 3));
+      var n = v.toFixed(places);
+      if (m[2].indexOf(',') > -1) n = Number(n).toLocaleString('en-US', { minimumFractionDigits: places });
+      el.textContent = t < 1 ? m[1] + n + m[3] : full;
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  var seen = !calm && 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
+    list.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      if (e.target.matches(drawSel)) e.target.classList.remove('draw-wait');
+      else countUp(e.target);
+    });
+  }, { threshold: 0.4 });
+
+  function initFigures(root) {
+    if (!seen || document.body.classList.contains('dash')) return;
+    root.querySelectorAll(figureSel + ', ' + drawSel).forEach(function (el) {
+      if (el.dataset.motion) return;
+      el.dataset.motion = '1';
+      if (el.matches(drawSel)) el.classList.add('draw-wait');
+      seen.observe(el);
+    });
+  }
+
   function initReveal(scope) {
     if (calm || !io) return;
     var root = scope && scope.querySelectorAll ? scope : document;
+    initFigures(root);
     var nodes = root.querySelectorAll(revealSel);
     nodes.forEach(function (el) {
       if (el.dataset.revealInit) return;
@@ -93,6 +137,28 @@
   }
   document.addEventListener('mouseover', showProof);
   document.addEventListener('focusin', showProof);
+  // One soft highlight glides between the header menu items.
+  var nav = document.querySelector('.main-nav');
+  if (nav) {
+    var glide = document.createElement('span');
+    glide.className = 'nav-glide';
+    glide.setAttribute('aria-hidden', 'true');
+    nav.insertBefore(glide, nav.firstChild);
+    var moveGlide = function (e) {
+      var item = e.target.closest('.main-nav > a, .nav-drop > summary');
+      if (!item) return;
+      // Measured against the header, so the menu panels keep their full width.
+      var a = item.getBoundingClientRect(), b = glide.offsetParent.getBoundingClientRect();
+      glide.style.width = a.width + 'px';
+      glide.style.height = a.height + 'px';
+      glide.style.translate = (a.left - b.left) + 'px ' + (a.top - b.top) + 'px';
+      nav.classList.add('is-gliding');
+    };
+    nav.addEventListener('mouseover', moveGlide);
+    nav.addEventListener('focusin', moveGlide);
+    nav.addEventListener('mouseleave', function () { nav.classList.remove('is-gliding'); });
+    nav.addEventListener('focusout', function (e) { if (!nav.contains(e.relatedTarget)) nav.classList.remove('is-gliding'); });
+  }
   function setDrawer(open) {
     if (!toggleBtn || !drawer) return;
     drawer.hidden = !open;

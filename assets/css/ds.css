@@ -3971,3 +3971,47 @@ section[id]{scroll-margin-top:84px}
 .mega-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.mega-tile:has(img)::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(16,36,29,.55),rgba(16,36,29,.96) 75%)}
 .main-nav .mega-tile:hover strong{text-decoration:underline;text-underline-offset:4px}.mega-tile strong{font-size:.93rem;line-height:1.25}.mega-tile small{color:#cfe6dd;font-size:.78rem;font-weight:500}
 .main-nav .mega-tile--faq{background:var(--tint);color:var(--ink)}.mega-tile--faq small{color:var(--green)}
+
+/* Site motion: one easing, short distances, nothing that loops */
+.main-nav>a,.nav-drop>summary{position:relative;z-index:1}
+.nav-glide{position:absolute;z-index:0;left:0;top:0;border-radius:var(--radius);background:var(--tint);opacity:0;pointer-events:none}
+.main-nav.is-gliding .nav-glide{opacity:1}
+.main-nav.is-gliding>a:hover,.main-nav.is-gliding .nav-drop>summary:hover{background:transparent}
+@media (prefers-reduced-motion:no-preference){
+  :root{--ease:cubic-bezier(.22,.8,.24,1)}
+  .nav-glide{transition:translate .32s var(--ease),width .32s var(--ease),opacity .2s}
+
+  /* Page to page: the header holds still while the content changes under it */
+  .site-header{view-transition-name:site-header}
+  ::view-transition-old(root){animation:pageOut .16s ease both}
+  ::view-transition-new(root){animation:pageIn .38s var(--ease) .06s both}
+  @keyframes pageOut{to{opacity:0}}
+  @keyframes pageIn{from{opacity:0;translate:0 10px}}
+
+  .will-reveal{translate:0 18px}
+  .will-reveal,.will-reveal.is-in{transition:opacity .6s var(--ease),translate .7s var(--ease)}
+
+  /* Charts draw when you reach them */
+  .draw-wait *{animation-play-state:paused!important}
+  .cs-home-viz path[stroke-width="2.5"]{stroke-dasharray:420;stroke-dashoffset:0;transition:stroke-dashoffset 1.3s var(--ease)}
+  .cs-home-viz.draw-wait path[stroke-width="2.5"]{stroke-dashoffset:420}
+
+  /* Arrows lean toward where the button goes */
+  .btn span[aria-hidden],.text-link span[aria-hidden]{display:inline-block;transition:translate .25s var(--ease)}
+  .btn:hover span[aria-hidden],.text-link:hover span[aria-hidden]{translate:4px 0}
+
+  /* Menu tiles arrive one after another */
+  .nav-mega[open] :is(.mega-card,.mega-tile,.mega-how li,.mega-person){animation:tileIn .3s var(--ease) backwards}
+  .nav-mega[open] :is(.mega-card,.mega-tile,.mega-how li,.mega-person):nth-child(2){animation-delay:.03s}
+  .nav-mega[open] :is(.mega-card,.mega-tile,.mega-how li,.mega-person):nth-child(3){animation-delay:.06s}
+  .nav-mega[open] :is(.mega-card,.mega-tile,.mega-how li):nth-child(4){animation-delay:.09s}
+  .nav-mega[open] :is(.mega-card,.mega-tile,.mega-how li):nth-child(5){animation-delay:.12s}
+  .nav-mega[open] :is(.mega-card,.mega-tile):nth-child(6){animation-delay:.15s}
+  @keyframes tileIn{from{opacity:0;translate:0 6px}}
+
+  /* A thin line under the header shows how far down the page you are */
+  @supports (animation-timeline:scroll()){
+    .site-header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--green);transform-origin:left;scale:0 1;animation:readLine linear both;animation-timeline:scroll(root);pointer-events:none}
+    @keyframes readLine{to{scale:1 1}}
+  }
+}

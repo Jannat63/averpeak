@@ -403,7 +403,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=49">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=50">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -457,7 +457,7 @@ function site_footer($show_privacy = false) {
     $where = cfg('contact_location') ?: 'Dhaka & Satkhira, Bangladesh';
     $extra = array_filter(nav_pages('in_footer'), function ($n) { return !in_array($n['slug'], ['about', 'services', 'faq', 'contact', 'privacy-policy', 'terms', 'editorial-policy'], true); });
     $li = function ($href, $label) { return '<li><a href="' . h($href) . '">' . $label . '</a></li>'; };
-    $o = '<footer class="ft"><div class="ft-watermark" aria-hidden="true"><span>AVERPEAK</span></div><div class="wrap">';
+    $o = '<footer class="ft"><div class="ft-watermark" aria-hidden="true"><span>AverPeak</span></div><div class="wrap">';
     $o .= '<section class="ft-cta" aria-labelledby="ft-cta-h"><div><h2 id="ft-cta-h">Ready to grow your visibility?</h2><p>Tell us about your website and goals. We reply to every enquiry.</p></div>'
         . '<div class="ft-cta-actions"><a class="ft-btn" href="/contact">Start a Project <span aria-hidden="true">↗</span></a><a class="ft-mail" href="mailto:' . h($email) . '">' . h($email) . '</a></div></section>';
     $o .= '<div class="ft-grid"><div class="ft-brand"><a class="ft-logo" href="/">' . (brand_logo_inner('footer') ?: '<svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#f3f1e8"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#173f39"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg>Averpeak') . '</a>'

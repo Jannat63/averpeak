@@ -144,7 +144,7 @@ function schema_org_node(): array {
                 'contactType' => 'customer support',
                 'name' => $siam['name'],
                 'email' => public_email(),
-                'telephone' => '+880 1751-946662',
+                'telephone' => '+880 1701-336464',
                 'availableLanguage' => ['English', 'Bengali'],
             ],
         ],

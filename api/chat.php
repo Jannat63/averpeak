@@ -60,7 +60,7 @@ function chat_faq_fallback(string $question): string {
          'Technical & Security-Aware SEO covers Screaming Frog crawl audits, Core Web Vitals, JSON-LD schema, indexing fixes, HTTPS/CSP headers, and malware hygiene. One-time audits start from $299.',
          'Technical ও Security-Aware SEO-তে ক্রল অডিট, Core Web Vitals, JSON-LD স্কিমা, ইনডেক্সিং ও সাইট সিকিউরিটি ঠিক করা হয়।'],
         [['contact', 'email', 'whatsapp', 'phone', 'call', 'book', 'consult', 'audit', 'যোগাযোগ', 'ফোন', 'ইমেইল'],
-         'You can reach the Averpeak desk at hello@averpeak.com, message Ahsan (+880 1643-644550) or Siam (+880 1751-946662), or use the Contact page at /contact. Leave your email or WhatsApp here and we will follow up within 24 hours.',
+         'You can reach the Averpeak desk at hello@averpeak.com, message Ahsan (+880 1643-644550) or Siam (+880 1701-336464), or use the Contact page at /contact. Leave your email or WhatsApp here and we will follow up within 24 hours.',
          'আপনি hello@averpeak.com ইমেইলে বা /contact পেজে যোগাযোগ করতে পারেন, অথবা আপনার ইমেইল/হোয়াটসঅ্যাপ এখানে দিলে আমরা ২৪ ঘণ্টার মধ্যে যোগাযোগ করবো।'],
         [['ahsan', 'siam', 'team', 'who', 'specialist', 'about'],
          'Averpeak is led by Ahsan Jannat (Technical SEO, AEO, GEO, Security-Aware SEO & Meta Ads) and Siam Samin (Organic SEO, AEO, GEO & Local SEO). We work remotely with clients in Bangladesh, Australia, the UK, North America, and the Middle East.',
@@ -93,7 +93,7 @@ function chat_system_prompt(array $lead, string $page): string {
         . "- Core Services: SEO, Answer Engine Optimization (AEO), Generative Engine Optimization (GEO), Local SEO & GBP, Technical & Security-Aware SEO, Meta Ads & Conversions API.\n"
         . "- Starting Pricing (USD, 3 or 6-month scopes, negotiable after free consultation): Starter $299, Growth $599, Authority $999. Meta Ads management starts from $299 + ad spend. One-time Technical SEO audit starts from $299.\n"
         . "- Verified Case Studies: Furniture e-commerce (76% page-1 keywords), Migration & Education Sydney/Parramatta (5.08K clicks, 205K impressions, 94% site health), Fashion e-commerce Meta Ads (4.2x ROAS), AEO Featured Snippets (8 snippets), Local Map Pack #1.\n"
-        . "- Contact: hello@averpeak.com | /contact | Ahsan (+880 1643-644550) | Siam (+880 1751-946662). Works globally (Bangladesh, Australia, UK, US, Middle East).\n"
+        . "- Contact: hello@averpeak.com | /contact | Ahsan (+880 1643-644550) | Siam (+880 1701-336464). Works globally (Bangladesh, Australia, UK, US, Middle East).\n"
         . "- Rules: Never guarantee rankings or ROAS. Reply in the visitor's language (English or Bangla). Keep replies under 110 words, plain text without markdown. If they ask for a quote or audit, invite them to share their email or WhatsApp right in the chat.\n\n"
         . $ctx;
 }

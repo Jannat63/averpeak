@@ -533,7 +533,7 @@ $renderCaseVisual = function (array $cs): string {
         <p class="eyebrow">Growth Reels</p>
         <h2 id="reels-heading">Strategy &amp; execution in under 60 seconds.</h2>
       </div>
-      <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Click any reel to open the player.</p>
+      <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Click any reel to play it right in its frame.</p>
     </div>
 
     <div class="reels-grid">
@@ -544,12 +544,14 @@ $renderCaseVisual = function (array $cs): string {
             <div class="reel-scrim" aria-hidden="true"></div>
             <span class="reel-pill"><?= h($reelTag) ?></span>
             <span class="reel-dur">Short</span>
-            <button type="button" class="reel-trigger" aria-label="Open <?= h($reelTitle) ?> video player" data-reel-title="<?= h($reelTitle) ?>" data-reel-tag="<?= h($reelTag) ?>">
+            <button type="button" class="reel-trigger" aria-label="Play <?= h($reelTitle) ?>" data-reel-title="<?= h($reelTitle) ?>">
               <span class="reel-play-btn" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
               </span>
-              <span class="reel-hover-hint">Watch reel</span>
+              <span class="reel-hover-hint">Play reel</span>
             </button>
+            <div class="reel-embed" hidden></div>
+            <button type="button" class="reel-stop" aria-label="Stop <?= h($reelTitle) ?>" hidden>&times;</button>
           </div>
           <div class="reel-meta">
             <span class="reel-num">0<?= $idx + 1 ?></span>
@@ -557,20 +559,6 @@ $renderCaseVisual = function (array $cs): string {
           </div>
         </article>
       <?php endforeach; ?>
-    </div>
-  </div>
-
-  <div class="reel-modal" id="reel-modal" role="dialog" aria-modal="true" aria-labelledby="reel-modal-title" hidden>
-    <div class="reel-modal-backdrop" data-reel-close></div>
-    <div class="reel-modal-dialog">
-      <div class="reel-modal-head">
-        <div>
-          <span class="reel-modal-tag" id="reel-modal-tag"></span>
-          <h3 id="reel-modal-title"></h3>
-        </div>
-        <button type="button" class="reel-modal-close" id="reel-modal-close" aria-label="Close video player">&times;</button>
-      </div>
-      <div class="reel-modal-frame" id="reel-modal-frame"></div>
     </div>
   </div>
 </section>
@@ -597,59 +585,60 @@ $renderCaseVisual = function (array $cs): string {
     });
   });
 
-  var modal = document.getElementById('reel-modal');
-  var frameWrap = document.getElementById('reel-modal-frame');
-  var modalTitle = document.getElementById('reel-modal-title');
-  var modalTag = document.getElementById('reel-modal-tag');
-  var closeBtn = document.getElementById('reel-modal-close');
-  var lastTrigger = null;
-
-  function closeModal() {
-    if (!modal) return;
-    modal.hidden = true;
-    document.body.style.overflow = '';
-    if (frameWrap) frameWrap.textContent = '';
-    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+  function stopCard(card, restoreFocus) {
+    var embed = card.querySelector('.reel-embed');
+    var stopBtn = card.querySelector('.reel-stop');
+    var trigger = card.querySelector('.reel-trigger');
+    card.classList.remove('is-playing');
+    if (embed) {
+      embed.textContent = '';
+      embed.hidden = true;
+    }
+    if (stopBtn) stopBtn.hidden = true;
+    if (restoreFocus && trigger && typeof trigger.focus === 'function') trigger.focus();
   }
 
-  function openModal(id, title, tag, triggerEl) {
-    if (!modal || !frameWrap) return;
-    lastTrigger = triggerEl || null;
-    if (modalTitle) modalTitle.textContent = title || 'Growth Reel';
-    if (modalTag) modalTag.textContent = tag || 'Averpeak';
+  function playCard(card) {
+    var id = card.getAttribute('data-yt-id');
+    var embed = card.querySelector('.reel-embed');
+    var stopBtn = card.querySelector('.reel-stop');
+    var trigger = card.querySelector('.reel-trigger');
+    var title = trigger ? (trigger.getAttribute('data-reel-title') || 'Growth Reel') : 'Growth Reel';
+    if (!id || !embed) return;
+
+    cards.forEach(function (other) {
+      if (other !== card && other.classList.contains('is-playing')) stopCard(other, false);
+    });
+
     var iframe = document.createElement('iframe');
     iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1';
-    iframe.title = title || 'Averpeak reel';
+    iframe.title = title;
     iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
     iframe.setAttribute('allowfullscreen', '');
-    frameWrap.textContent = '';
-    frameWrap.appendChild(iframe);
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    if (closeBtn) closeBtn.focus();
+    embed.textContent = '';
+    embed.appendChild(iframe);
+    embed.hidden = false;
+    if (stopBtn) stopBtn.hidden = false;
+    card.classList.add('is-playing');
+    if (stopBtn) stopBtn.focus();
   }
 
   cards.forEach(function (card) {
     var trigger = card.querySelector('.reel-trigger');
-    if (!trigger) return;
-    trigger.addEventListener('click', function () {
-      openModal(
-        card.getAttribute('data-yt-id'),
-        trigger.getAttribute('data-reel-title') || '',
-        trigger.getAttribute('data-reel-tag') || '',
-        trigger
-      );
-    });
+    var stopBtn = card.querySelector('.reel-stop');
+    if (trigger) {
+      trigger.addEventListener('click', function () { playCard(card); });
+    }
+    if (stopBtn) {
+      stopBtn.addEventListener('click', function () { stopCard(card, true); });
+    }
   });
 
-  if (modal) {
-    modal.addEventListener('click', function (e) {
-      if (e.target && e.target.hasAttribute('data-reel-close')) closeModal();
-    });
-  }
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
+    if (e.key !== 'Escape') return;
+    cards.forEach(function (card) {
+      if (card.classList.contains('is-playing')) stopCard(card, true);
+    });
   });
 })();
 </script>

@@ -98,7 +98,7 @@ HTML;
         'banner_title' => 'SEO, AEO, GEO & Meta Ads Insights',
         'banner_text' => 'Evidence-led guides and case studies to help your business get found across Google and AI search.',
         'contact_email' => 'hello@averpeak.com',
-        'contact_phone' => '+880 1643-644550 / +880 1751-946662',
+        'contact_phone' => '+880 1643-644550 / +880 1701-336464',
         'contact_location' => 'Dhaka & Satkhira, Bangladesh (Working Globally)',
 
         'ahsan_name' => 'Ahsan Jannat',

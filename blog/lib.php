@@ -65,7 +65,7 @@ function live() { return q("SELECT * FROM posts WHERE status='published' AND pub
 function cfg($k) {
     $d = [
         'contact_email' => 'hello@averpeak.com',
-        'contact_phone' => '+880 1643-644550 / +880 1751-946662',
+        'contact_phone' => '+880 1643-644550 / +880 1701-336464',
         'contact_location' => 'Dhaka & Satkhira, Bangladesh (Working Globally)',
         'banner_title' => 'SEO & digital marketing insights',
         'banner_text' => 'Practical guides to help your business get found.',
@@ -75,6 +75,9 @@ function cfg($k) {
         'author_expertise' => 'SEO, AEO, GEO',
     ];
     $v = q('SELECT v FROM settings WHERE k=?', [$k])->fetchColumn();
+    if ($v !== false && $v !== '' && $k === 'contact_phone' && strpos($v, '1751-946662') !== false) {
+        $v = str_replace('+880 1751-946662', '+880 1701-336464', $v);
+    }
     return $v === false || $v === '' ? ($d[$k] ?? '') : $v;
 }
 
@@ -400,7 +403,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=48">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=49">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -723,7 +726,7 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
 
     $cards = [
         [$ahsan, '', '+880 1643-644550 · Dhaka, BD'],
-        [$siam, '', '+880 1751-946662 · Satkhira, BD'],
+        [$siam, '', '+880 1701-336464 · Satkhira, BD'],
     ];
     $cardsHtml = '';
     foreach ($cards as [$sp, $email, $phone]) {

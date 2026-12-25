@@ -53,7 +53,7 @@ function discovery_llms_txt(): string {
     $ahsan = author('ahsan');
     $siam = author('siam');
     $email = public_email();
-    $phone = cfg('contact_phone') ?: '+880 1643-644550 / +880 1751-946662';
+    $phone = cfg('contact_phone') ?: '+880 1643-644550 / +880 1701-336464';
     $loc = cfg('contact_location') ?: 'Dhaka & Satkhira, Bangladesh (Working Globally)';
 
     $lines = [

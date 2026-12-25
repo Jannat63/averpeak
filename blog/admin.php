@@ -1168,9 +1168,11 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=24"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
-echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#024950" fill-opacity=".35"/><circle cx="150" cy="260" r="110" stroke="#53D6B0" stroke-opacity=".18" stroke-width="1.5"/></svg>';
-echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a><nav>';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=25"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+$lastBlogPub = (string)q("SELECT MAX(published_at) FROM posts WHERE status='published' AND published_at<=?", [$now])->fetchColumn();
+$daysSincePost = $lastBlogPub !== '' ? max(0, (int)floor((time() - (int)strtotime($lastBlogPub)) / 86400)) : 0;
+echo '<aside>';
+echo '<a class="brand" href="/admin"><i class="brand-gem" aria-hidden="true">▲</i><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
 foreach ($views as $k => $l) {
     $badge = ($k === 'messages' && $msgCount > 0) ? '<span class="nav-badge">' . $msgCount . '</span>' : (($k === 'conversations' && $chatCount > 0) ? '<span class="nav-badge">' . $chatCount . '</span>' : '');
@@ -1182,10 +1184,11 @@ echo '<a href="/" target="_blank">' . admin_ico('ext') . '<span>View site ↗</s
 echo '<a href="/services" target="_blank">' . admin_ico('ext') . '<span>View services ↗</span></a>';
 echo '<a href="/case-studies/" target="_blank">' . admin_ico('ext') . '<span>View case studies ↗</span></a>';
 echo '<a href="/blog/" target="_blank">' . admin_ico('ext') . '<span>View blog ↗</span></a>';
-echo '</nav><form class="side-logout" method="post">' . $token . '<button name="logout"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></button></form></aside>';
+echo '</nav><div class="side-nudge"><b>' . $daysSincePost . '</b>' . ($daysSincePost === 1 ? 'day' : 'days') . ' since the last blog post</div>'
+    . '<form class="side-logout" method="post">' . $token . '<button name="logout"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></button></form></aside>';
 
-echo '<main><svg class="dash-bg-deco" viewBox="0 0 600 320" fill="none" aria-hidden="true"><circle cx="480" cy="40" r="220" fill="#024950" fill-opacity=".06"/><circle cx="330" cy="-20" r="170" stroke="#024950" stroke-opacity=".09" stroke-width="1.2"/></svg>';
-echo '<div class="dash-topbar"><div class="dash-search-wrap"><svg class="dash-search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21" stroke-linecap="round"/></svg><input type="search" id="dash-quick-search" placeholder="Search anything..." autocomplete="off" aria-label="Quick search admin"><kbd>Ctrl + K</kbd><div class="dash-search-results" id="dash-search-results" hidden></div></div>';
+echo '<main>';
+echo '<div class="dash-topbar"><div class="dash-search-wrap"><svg class="dash-search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21" stroke-linecap="round"/></svg><input type="search" id="dash-quick-search" placeholder="Search content (Ctrl + K)" autocomplete="off" aria-label="Quick search admin"><kbd>Ctrl + K</kbd><div class="dash-search-results" id="dash-search-results" hidden></div></div>';
 echo '<div class="dash-top-actions"><div class="notif-wrap"><button type="button" class="dash-bell" id="notif-toggle" aria-expanded="false" aria-controls="notif-pop" title="Notifications (' . $unreadNotifs . ' unread)" aria-label="Notifications (' . $unreadNotifs . ' unread)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($unreadNotifs > 0 ? '<span class="bell-dot" id="notif-dot" aria-hidden="true"></span>' : '<span class="bell-dot" id="notif-dot" hidden aria-hidden="true"></span>') . '</button><div class="notif-pop" id="notif-pop" role="region" aria-label="Notifications" hidden><div class="notif-pop-head"><div><strong>Notifications</strong><span class="notif-unread-pill' . ($unreadNotifs ? '' : ' is-done') . '" id="notif-unread-lbl">' . ($unreadNotifs ? ($unreadNotifs . ' unread') : 'All read') . '</span></div><button type="button" class="notif-mark-all" id="notif-mark-all"' . ($unreadNotifs ? '' : ' hidden') . '>Mark all read</button></div><div class="notif-list" id="notif-list">';
 if (!$notifs) {
     echo '<p class="notif-empty">No notifications yet.</p>';
@@ -1199,18 +1202,9 @@ if (!$notifs) {
             . '<small>' . h($nf['time']) . '<span class="notif-state-tag"> · Read</span></small></span></a>';
     }
 }
-echo '</div><div class="notif-pop-foot"><a href="/admin?view=messages">All Messages</a><a href="/admin?view=conversations">All Conversations</a></div></div></div>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
+echo '</div><div class="notif-pop-foot"><a href="/admin?view=messages">All Messages</a><a href="/admin?view=conversations">All Conversations</a></div></div></div>' . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">New post</a>') . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . '</div></div>';
 
-if ($view === 'dashboard') {
-    $maintOnDash = is_maintenance_mode();
-    echo '<header class="dash-hero"><div><h1>Welcome back, <span aria-hidden="true">👋</span></h1><p class="dash-sub">Here\'s what\'s happening with your content and projects.</p></div>'
-        . '<div class="dash-hero-actions"><form method="post" action="/admin" style="margin:0">' . $token
-        . '<input type="hidden" name="maintenance_mode" value="' . ($maintOnDash ? '0' : '1') . '">'
-        . '<button class="btn btn-sm ' . ($maintOnDash ? '' : 'btn-ghost') . '" name="maintenance_toggle"'
-        . ($maintOnDash ? '' : ' onclick="return confirm(\'Enable Maintenance Mode? Visitors will see only the maintenance screen and all public links will be hidden.\')"')
-        . '>' . ($maintOnDash ? 'Turn Off Maintenance (Go Live)' : 'Enable Maintenance Mode') . '</button></form>'
-        . '<a class="btn btn-sm btn-ghost" href="/admin?view=security#maintenance">Settings</a></div></header>';
-} else {
+if ($view !== 'dashboard') {
     echo '<header class="dash-page-head"><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1></header>';
 }
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
@@ -1229,41 +1223,158 @@ if ($view === 'dashboard') {
     $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
     $csCount = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM case_studies WHERE $w", $a)->fetchColumn(); };
     $pgCount = (int)q("SELECT COUNT(*) FROM pages WHERE status='published'")->fetchColumn();
-    $statItems = [
-        ['CS Published', $csCount("status='published' AND published_at<=?", [$now]), 'Live on site', 'posts', 'M4,24 Q14,18 24,20 T42,10 T60,6'],
-        ['CS Drafts', $csCount("status='draft'"), 'In progress', 'write', 'M4,22 Q16,22 26,18 T44,20 T60,16'],
-        ['Blog Published', $count("status='published' AND published_at<=?", [$now]), 'Active articles', 'activity', 'M4,25 Q18,20 28,15 T46,12 T60,5'],
-        ['Blog Scheduled', $count("status='published' AND published_at>?", [$now]), 'Queued', 'cs-categories', 'M4,22 Q20,21 32,20 T48,18 T60,17'],
-        ['Blog Drafts', $count("status='draft'"), 'In progress', 'pages', 'M4,23 Q18,19 30,22 T46,16 T60,18'],
-        ['Pages Live', $pgCount, 'Published CMS', 'security', 'M4,24 Q16,17 28,16 T44,10 T60,7'],
+    $csLive = $csCount("status='published' AND published_at<=?", [$now]);
+    $csDrafts = $csCount("status='draft'");
+    $blogLive = $count("status='published' AND published_at<=?", [$now]);
+    $blogDrafts = $count("status='draft'");
+    $blogSched = $count("status='published' AND published_at>?", [$now]);
+
+    $rawName = trim((string)($curAdminUser['name'] ?? 'Admin'));
+    $nameParts = preg_split('~\s+~', $rawName);
+    $firstName = count($nameParts) > 1 ? end($nameParts) : $rawName;
+    $maintOnDash = is_maintenance_mode();
+    $heroDesc = ($daysSincePost > 0 ? ('No new blog post for ' . $daysSincePost . ($daysSincePost === 1 ? ' day' : ' days')) : 'Blog published today')
+        . ($blogSched > 0 ? (', and ' . $blogSched . ' scheduled.') : ', and nothing is scheduled.');
+
+    echo '<section class="dash-hero-banner">'
+        . '<svg viewBox="0 0 500 220" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="370" cy="65" r="34" fill="#fff6"/><circle cx="370" cy="65" r="22" fill="#e9c46a"/><path fill="#9fcfc4" d="M0 220 150 90 250 220"/><path fill="#0b5a5f" d="M110 220 270 55 440 220"/><path fill="#06434a" d="M270 55 440 220H310L295 130Z"/><path fill="#f5f4ee" d="M270 55l34 33-22-6-14 16-10-18-22 10z"/><path fill="#132a3a" d="M300 220 420 120 500 185V220Z"/></svg>'
+        . '<h1>Welcome back,<br>' . h($firstName) . '</h1>'
+        . '<p>' . h($heroDesc) . '</p>'
+        . '<div class="dash-hero-actions">'
+        . '<a class="btn" href="/admin?view=write">Write the next post</a>'
+        . '<form method="post" action="/admin" style="margin:0">' . $token
+        . '<input type="hidden" name="maintenance_mode" value="' . ($maintOnDash ? '0' : '1') . '">'
+        . '<button class="btn btn-ghost" name="maintenance_toggle"'
+        . ($maintOnDash ? '' : ' onclick="return confirm(\'Enable Maintenance Mode? Visitors will see only the maintenance screen and all public links will be hidden.\')"')
+        . '>' . ($maintOnDash ? 'Go Live (Turn Off Maintenance)' : 'Maintenance Mode') . '</button></form>'
+        . '</div></section>';
+
+    // 4 KPI Cards matching redesign
+    $kpis = [
+        ['Case studies live', $csLive, $csDrafts . ' ' . ($csDrafts === 1 ? 'draft' : 'drafts')],
+        ['Blog posts live', $blogLive, $blogDrafts . ' ' . ($blogDrafts === 1 ? 'draft' : 'drafts')],
+        ['Scheduled posts', $blogSched, $blogSched > 0 ? 'Queued to publish' : 'Nothing queued'],
+        ['Pages live', $pgCount, 'Published CMS'],
     ];
-    echo '<div class="stats">';
-    foreach ($statItems as [$lbl, $num, $note, $icoKey, $sparkPts]) {
-        echo '<div class="stat-card">'
-            . '<div class="stat-card-top"><span class="stat-ico">' . admin_ico($icoKey) . '</span><span class="stat-dots" aria-hidden="true">⋮</span></div>'
-            . '<div class="stat-card-body"><div><strong>' . (int)$num . '</strong><span class="stat-lbl">' . h($lbl) . '</span><span class="stat-note">' . h($note) . '</span></div>'
-            . '<svg class="stat-spark" viewBox="0 0 64 30" fill="none" aria-hidden="true"><path d="' . h($sparkPts) . '" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-            . '</div></div>';
+    echo '<div class="kpis" aria-label="Totals">';
+    foreach ($kpis as [$kLbl, $kVal, $kSub]) {
+        echo '<div class="kpi"><small>' . h($kLbl) . '</small><b>' . (int)$kVal . '</b><small>' . h($kSub) . '</small></div>';
     }
     echo '</div>';
 
-    echo '<section><div class="panel-head"><h2><span class="panel-ico">' . admin_ico('case-studies') . '</span>Recent Case Studies</h2><a class="panel-more" href="/admin?view=case-studies">View all →</a></div>';
-    $recentCs = q("SELECT s.*, c.name AS category_name FROM case_studies s LEFT JOIN case_study_categories c ON c.id=s.category_id ORDER BY s.id DESC LIMIT 5")->fetchAll();
-    if (!$recentCs) echo '<div class="none"><p>No case studies yet.</p><a class="btn" href="/admin?view=write-case-study">Create your first case study</a></div>';
-    else {
-        echo '<div class="scroll"><table><thead><tr><th>Title</th><th>Lead</th><th>Category</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody>';
-        foreach ($recentCs as $rc) {
-            $cst = cs_state($rc, $now); $ldSp = author($rc['lead_specialist'] ?? 'ahsan');
-            $csThumbSrc = $rc['card_image'] ?: ($rc['hero_image'] ?? '');
-            $csThumb = $csThumbSrc
-                ? '<img class="tbl-thumb" src="' . h($csThumbSrc) . '" alt="" loading="lazy">'
-                : '<span class="tbl-thumb tbl-thumb-empty" aria-hidden="true">' . admin_ico('case-studies') . '</span>';
-            echo '<tr><td><a class="tbl-title-link" href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">' . $csThumb . '<strong>' . h($rc['title']) . '</strong></a></td><td>' . h($ldSp['name']) . '</td><td>' . ($rc['category_name'] ? '<span class="cat-pill">' . h($rc['category_name']) . '</span>' : '—') . '</td><td><span class="tag ' . $cst . '">' . $cst . '</span></td><td class="tbl-date">' . h(admin_date($rc['updated_at'] ?: ($rc['published_at'] ?? ''))) . '</td><td><div class="row-actions"><a href="/admin?view=write-case-study&amp;id=' . (int)$rc['id'] . '">Edit</a>' . ($cst === 'Published' ? '<a href="/case-studies/' . h($rc['slug']) . '" target="_blank">View</a>' : '') . '</div></td></tr>';
-        }
-        echo '</tbody></table></div>';
+    // Needs attention strip
+    $missingCoverCs = q("SELECT id, title FROM case_studies WHERE TRIM(COALESCE(hero_image,''))='' AND TRIM(COALESCE(card_image,''))='' ORDER BY id DESC LIMIT 1")->fetch();
+    $missingCoverPost = !$missingCoverCs ? q("SELECT id, title FROM posts WHERE TRIM(COALESCE(image,''))='' ORDER BY id DESC LIMIT 1")->fetch() : null;
+    $missingCoverCount = (int)q("SELECT COUNT(*) FROM case_studies WHERE TRIM(COALESCE(hero_image,''))='' AND TRIM(COALESCE(card_image,''))=''")->fetchColumn()
+        + (int)q("SELECT COUNT(*) FROM posts WHERE TRIM(COALESCE(image,''))=''")->fetchColumn();
+    $coverHref = $missingCoverCs ? ('/admin?view=write-case-study&amp;id=' . (int)$missingCoverCs['id'])
+        : ($missingCoverPost ? ('/admin?view=write&amp;id=' . (int)$missingCoverPost['id']) : '/admin?view=media');
+    $coverTitle = $missingCoverCount > 0 ? 'Missing cover image' : 'All covers uploaded';
+    $coverSub = $missingCoverCs ? ('Fix ' . $missingCoverCs['title']) : ($missingCoverPost ? ('Fix ' . $missingCoverPost['title']) : 'Open Media library');
+
+    echo '<div class="tasks" aria-label="Needs attention">'
+        . '<a class="task" href="/admin?view=messages"><b>' . $msgCount . '</b><span>' . ($msgCount === 1 ? 'Message' : 'Messages') . '<small>Open inbox</small></span></a>'
+        . '<a class="task" href="/admin?view=conversations"><b>' . $chatCount . '</b><span>' . ($chatCount === 1 ? 'Conversation' : 'Conversations') . '<small>AI chat log</small></span></a>'
+        . '<a class="task" href="' . $coverHref . '"><b>' . $missingCoverCount . '</b><span>' . h($coverTitle) . '<small>' . h($coverSub) . '</small></span></a>'
+        . '</div>';
+
+    // Publishing rhythm (8-week live bar chart) & Content mix (conic donut)
+    $weekBuckets = [];
+    $thisSunday = strtotime('last sunday +1 day');
+    for ($wi = 7; $wi >= 0; $wi--) {
+        $ws = strtotime('-' . ($wi * 7) . ' days', strtotime('monday this week'));
+        $weekBuckets[date('Y-m-d', $ws)] = ['lbl' => date('M j', $ws), 'n' => 0];
     }
-    echo '</section><section><div class="panel-head"><h2><span class="panel-ico">' . admin_ico('write') . '</span>Recent Blog Posts</h2><a class="panel-more" href="/admin?view=posts">View all →</a></div>';
-    table(q("$list ORDER BY id DESC LIMIT 5")->fetchAll(), $token, $now);
+    foreach (q("SELECT published_at FROM posts WHERE published_at<>''")->fetchAll() as $rp) {
+        $ts = strtotime((string)$rp['published_at']);
+        if (!$ts) continue;
+        $wk = date('Y-m-d', strtotime('monday this week', $ts));
+        if (isset($weekBuckets[$wk])) $weekBuckets[$wk]['n']++;
+    }
+    foreach (q("SELECT COALESCE(NULLIF(published_at,''), updated_at) AS d FROM case_studies")->fetchAll() as $rcd) {
+        if (empty($rcd['d'])) continue;
+        $ts = strtotime((string)$rcd['d']);
+        if (!$ts) continue;
+        $wk = date('Y-m-d', strtotime('monday this week', $ts));
+        if (isset($weekBuckets[$wk])) $weekBuckets[$wk]['n']++;
+    }
+    $maxWk = 1;
+    foreach ($weekBuckets as $wb) if ($wb['n'] > $maxWk) $maxWk = $wb['n'];
+
+    $totalMix = max(1, $csLive + $blogLive + $pgCount);
+    $csPct = round(($csLive / $totalMix) * 100, 1);
+    $postEndPct = round((($csLive + $blogLive) / $totalMix) * 100, 1);
+
+    echo '<div class="two">';
+    echo '<div class="card"><h2>Publishing rhythm</h2><span class="muted-sub">Weekly over the last 8 weeks across blog posts and case studies</span><div class="pub-chart">';
+    foreach ($weekBuckets as $wb) {
+        $barH = (int)round(($wb['n'] / $maxWk) * 128) + 4;
+        echo '<div class="pub-col"><b>' . (int)$wb['n'] . '</b><div class="pub-bar" style="height:' . $barH . 'px"></div><small>' . h($wb['lbl']) . '</small></div>';
+    }
+    echo '</div></div>';
+
+    echo '<div class="card"><h2>Content mix</h2>'
+        . '<div class="mix-donut" style="background:conic-gradient(var(--deep-teal) 0 ' . $csPct . '%, var(--mint-soft) 0 ' . $postEndPct . '%, var(--ink-navy) 0)">'
+        . '<div>' . ($csLive + $blogLive + $pgCount) . '<small>items</small></div></div>'
+        . '<p class="mix-legend"><i class="mix-dot" style="background:var(--deep-teal)"></i>' . $csLive . ' case studies'
+        . ' <i class="mix-dot" style="background:var(--mint-soft)"></i>' . $blogLive . ' posts'
+        . ' <i class="mix-dot" style="background:var(--ink-navy)"></i>' . $pgCount . ' pages</p></div>';
+    echo '</div>';
+
+    // Latest content unified filterable list
+    $latestFeed = [];
+    foreach (q("SELECT id, title, published_at, updated_at, status FROM case_studies ORDER BY id DESC LIMIT 8")->fetchAll() as $rcs) {
+        $dt = $rcs['published_at'] ?: ($rcs['updated_at'] ?? '');
+        $latestFeed[] = [
+            'title' => (string)$rcs['title'],
+            'kind' => 'Case study',
+            'date' => admin_date($dt),
+            'ts' => $dt ? (int)strtotime((string)$dt) : 0,
+            'url' => '/admin?view=write-case-study&id=' . (int)$rcs['id'],
+        ];
+    }
+    foreach (q("SELECT id, title, published_at, updated_at, status FROM posts ORDER BY id DESC LIMIT 8")->fetchAll() as $rbp) {
+        $dt = $rbp['published_at'] ?: ($rbp['updated_at'] ?? '');
+        $latestFeed[] = [
+            'title' => (string)$rbp['title'],
+            'kind' => 'Blog post',
+            'date' => admin_date($dt),
+            'ts' => $dt ? (int)strtotime((string)$dt) : 0,
+            'url' => '/admin?view=write&id=' . (int)$rbp['id'],
+        ];
+    }
+    usort($latestFeed, function ($a, $b) { return $b['ts'] <=> $a['ts']; });
+    $latestFeed = array_slice($latestFeed, 0, 12);
+
+    echo '<section class="card"><div class="latest-head"><h2>Latest content</h2>'
+        . '<button type="button" class="btn btn-sm" data-dash-filter="" aria-pressed="true">All</button>'
+        . '<button type="button" class="btn btn-sm" data-dash-filter="Case study" aria-pressed="false">Case studies</button>'
+        . '<button type="button" class="btn btn-sm" data-dash-filter="Blog post" aria-pressed="false">Blog</button></div>';
+    if (!$latestFeed) {
+        echo '<div class="none"><p>No content yet.</p><a class="btn" href="/admin?view=write-case-study">Create your first case study</a></div>';
+    } else {
+        echo '<ul class="latest-list" id="dash-latest-list">';
+        foreach ($latestFeed as $lf) {
+            echo '<li data-kind="' . h($lf['kind']) . '"><span>' . h($lf['title']) . '</span><small>' . h($lf['kind']) . '</small><small>' . h($lf['date']) . '</small><a href="' . h($lf['url']) . '">Edit</a></li>';
+        }
+        echo '</ul>';
+        echo <<<'JS'
+<script>
+(function(){
+  var btns = document.querySelectorAll('[data-dash-filter]');
+  var rows = document.querySelectorAll('#dash-latest-list li');
+  if (!btns.length || !rows.length) return;
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = b.getAttribute('data-dash-filter') || '';
+      btns.forEach(function(o){ o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      rows.forEach(function(li){ li.hidden = !!(f && li.getAttribute('data-kind') !== f); });
+    });
+  });
+})();
+</script>
+JS;
+    }
     echo '</section>';
 } elseif ($view === 'case-studies') {
     render_cs_list_view($token, $now);

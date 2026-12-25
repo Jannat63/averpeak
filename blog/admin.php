@@ -91,6 +91,25 @@ function store_image($key) {
     $err = '';
     return store_media_upload($key, $err);
 }
+if ($post && isset($_POST['notif_mark_read'])) {
+    header('Content-Type: application/json');
+    $readKeys = json_decode((string)cfg('notif_read_keys'), true);
+    if (!is_array($readKeys)) $readKeys = [];
+    $allKeys = $_POST['keys'] ?? null;
+    if (is_string($allKeys) && $allKeys !== '') {
+        foreach (explode(',', $allKeys) as $k) {
+            $k = trim($k);
+            if ($k !== '' && preg_match('~^(msg|chat):\d+$~', $k) && !in_array($k, $readKeys, true)) $readKeys[] = $k;
+        }
+    } else {
+        $one = trim((string)($_POST['key'] ?? ''));
+        if ($one !== '' && preg_match('~^(msg|chat):\d+$~', $one) && !in_array($one, $readKeys, true)) $readKeys[] = $one;
+    }
+    $readKeys = array_slice($readKeys, -150);
+    set_value('notif_read_keys', json_encode(array_values($readKeys)));
+    echo json_encode(['ok' => true, 'count' => count($readKeys)]);
+    exit;
+}
 if ($post && isset($_FILES['inline'])) { header('Content-Type: application/json'); echo json_encode(['url' => store_image('inline')]); exit; }
 if ($post && isset($_POST['gemini_action'])) {
     header('Content-Type: application/json');
@@ -262,6 +281,46 @@ $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'd
 $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
 $chatCount = (int)q('SELECT COUNT(*) FROM chat_sessions')->fetchColumn();
 
+$notifReadRaw = json_decode((string)cfg('notif_read_keys'), true);
+$notifReadMap = array_flip(is_array($notifReadRaw) ? $notifReadRaw : []);
+$notifs = [];
+try {
+    foreach (q('SELECT id, name, subject, message, created_at FROM messages ORDER BY id DESC LIMIT 8')->fetchAll() as $nm) {
+        $k = 'msg:' . (int)$nm['id'];
+        $ts = !empty($nm['created_at']) ? (int)strtotime((string)$nm['created_at']) : 0;
+        $notifs[] = [
+            'key' => $k,
+            'kind' => 'Message',
+            'title' => (string)($nm['name'] ?: 'Contact enquiry'),
+            'snippet' => trim((string)($nm['subject'] ?: $nm['message'])),
+            'url' => '/admin?view=messages&open=' . (int)$nm['id'],
+            'time' => $ts ? date('M j, g:i A', $ts) : '',
+            'ts' => $ts,
+            'read' => isset($notifReadMap[$k]),
+        ];
+    }
+} catch (Throwable $e) {}
+try {
+    foreach (q('SELECT id, visitor_name, need, contact, updated_at FROM chat_sessions ORDER BY updated_at DESC, id DESC LIMIT 8')->fetchAll() as $nc) {
+        $k = 'chat:' . (int)$nc['id'];
+        $ts = !empty($nc['updated_at']) ? (int)strtotime((string)$nc['updated_at']) : 0;
+        $snip = trim((string)(($nc['need'] ?: 'AI Chat') . ($nc['contact'] ? ' · ' . $nc['contact'] : '')));
+        $notifs[] = [
+            'key' => $k,
+            'kind' => 'AI Chat',
+            'title' => (string)($nc['visitor_name'] ?: 'Website Visitor'),
+            'snippet' => $snip,
+            'url' => '/admin?view=conversations&open=' . (int)$nc['id'],
+            'time' => $ts ? date('M j, g:i A', $ts) : '',
+            'ts' => $ts,
+            'read' => isset($notifReadMap[$k]),
+        ];
+    }
+} catch (Throwable $e) {}
+usort($notifs, function ($a, $b) { return $b['ts'] <=> $a['ts']; });
+$notifs = array_slice($notifs, 0, 12);
+$unreadNotifs = count(array_filter($notifs, function ($n) { return empty($n['read']); }));
+
 function admin_ico($k) {
     $icons = [
         'videos' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>',
@@ -331,7 +390,20 @@ echo '</nav><form class="side-logout" method="post">' . $token . '<button name="
 
 echo '<main><svg class="dash-bg-deco" viewBox="0 0 600 320" fill="none" aria-hidden="true"><circle cx="480" cy="40" r="220" fill="#286f64" fill-opacity=".06"/><circle cx="330" cy="-20" r="170" stroke="#286f64" stroke-opacity=".08" stroke-width="1.2"/></svg>';
 echo '<div class="dash-topbar"><div class="dash-search-wrap"><svg class="dash-search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21" stroke-linecap="round"/></svg><input type="search" id="dash-quick-search" placeholder="Search anything..." autocomplete="off" aria-label="Quick search admin"><kbd>Ctrl + K</kbd><div class="dash-search-results" id="dash-search-results" hidden></div></div>';
-echo '<div class="dash-top-actions"><a class="dash-bell" href="/admin?view=messages" title="Contact Messages (' . $msgCount . ')" aria-label="Contact Messages (' . $msgCount . ')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($msgCount > 0 ? '<span class="bell-dot" aria-hidden="true"></span>' : '') . '</a>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
+echo '<div class="dash-top-actions"><div class="notif-wrap"><button type="button" class="dash-bell" id="notif-toggle" aria-expanded="false" aria-controls="notif-pop" title="Notifications (' . $unreadNotifs . ' unread)" aria-label="Notifications (' . $unreadNotifs . ' unread)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($unreadNotifs > 0 ? '<span class="bell-dot" id="notif-dot" aria-hidden="true"></span>' : '<span class="bell-dot" id="notif-dot" hidden aria-hidden="true"></span>') . '</button><div class="notif-pop" id="notif-pop" role="region" aria-label="Notifications" hidden><div class="notif-pop-head"><div><strong>Notifications</strong><span class="notif-unread-pill" id="notif-unread-lbl">' . $unreadNotifs . ' unread</span></div><button type="button" class="notif-mark-all" id="notif-mark-all"' . ($unreadNotifs ? '' : ' hidden') . '>Mark all read</button></div><div class="notif-list" id="notif-list">';
+if (!$notifs) {
+    echo '<p class="notif-empty">No notifications yet.</p>';
+} else {
+    foreach ($notifs as $nf) {
+        $cls = $nf['read'] ? 'is-read' : 'is-unread';
+        echo '<a class="notif-item ' . $cls . '" href="' . h($nf['url']) . '" data-notif-key="' . h($nf['key']) . '">'
+            . '<span class="notif-item-dot" aria-hidden="true"></span>'
+            . '<span class="notif-item-body"><span class="notif-item-top"><strong>' . h($nf['title']) . '</strong><span class="notif-kind">' . h($nf['kind']) . '</span></span>'
+            . '<span class="notif-snippet">' . h($nf['snippet']) . '</span>'
+            . '<small>' . h($nf['time']) . '</small></span></a>';
+    }
+}
+echo '</div><div class="notif-pop-foot"><a href="/admin?view=messages">All Messages</a><a href="/admin?view=conversations">All Conversations</a></div></div></div>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
 
 if ($view === 'dashboard') {
     echo '<header class="dash-hero"><div><h1>Welcome back, <span aria-hidden="true">👋</span></h1><p class="dash-sub">Here\'s what\'s happening with your content and projects.</p></div></header>';
@@ -563,7 +635,87 @@ JS;
         . '</div></form></section>';
 }
 echo '</main>';
-echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';
+echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';window.__ADMIN_CSRF=' . json_encode($_SESSION['csrf']) . ';</script>';
+echo <<<'JS'
+<script>
+(function(){
+  var btn = document.getElementById('notif-toggle');
+  var pop = document.getElementById('notif-pop');
+  var list = document.getElementById('notif-list');
+  var dot = document.getElementById('notif-dot');
+  var lbl = document.getElementById('notif-unread-lbl');
+  var markAll = document.getElementById('notif-mark-all');
+  if (!btn || !pop) return;
+
+  function updateUnreadUI() {
+    var left = list ? list.querySelectorAll('.notif-item.is-unread').length : 0;
+    if (dot) dot.hidden = left === 0;
+    if (lbl) lbl.textContent = left + ' unread';
+    if (markAll) markAll.hidden = left === 0;
+    btn.setAttribute('aria-label', 'Notifications (' + left + ' unread)');
+  }
+
+  function postRead(params) {
+    var fd = new FormData();
+    fd.append('csrf', window.__ADMIN_CSRF || '');
+    fd.append('notif_mark_read', '1');
+    Object.keys(params).forEach(function(k){ fd.append(k, params[k]); });
+    if (navigator.sendBeacon) {
+      try { navigator.sendBeacon('/admin', fd); return; } catch (e) {}
+    }
+    fetch('/admin', { method: 'POST', body: fd, keepalive: true }).catch(function(){});
+  }
+
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var next = pop.hidden;
+    pop.hidden = !next;
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+
+  if (list) {
+    list.addEventListener('click', function(e){
+      var item = e.target.closest('.notif-item');
+      if (!item) return;
+      var k = item.getAttribute('data-notif-key');
+      if (item.classList.contains('is-unread') && k) {
+        item.classList.remove('is-unread');
+        item.classList.add('is-read');
+        updateUnreadUI();
+        postRead({ key: k });
+      }
+    });
+  }
+
+  if (markAll) {
+    markAll.addEventListener('click', function(){
+      var items = list ? [].slice.call(list.querySelectorAll('.notif-item.is-unread')) : [];
+      if (!items.length) return;
+      var keys = items.map(function(el){
+        el.classList.remove('is-unread');
+        el.classList.add('is-read');
+        return el.getAttribute('data-notif-key');
+      }).filter(Boolean);
+      updateUnreadUI();
+      if (keys.length) postRead({ keys: keys.join(',') });
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    if (!pop.hidden && !e.target.closest('.notif-wrap')) {
+      pop.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !pop.hidden) {
+      pop.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+})();
+</script>
+JS;
 echo <<<'JS'
 <script>
 (function(){

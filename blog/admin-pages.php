@@ -444,6 +444,8 @@ function render_messages_view($token) {
     });
   }
   renderPage();
+  var openId = new URLSearchParams(location.search).get('open');
+  if (openId && byId[openId]) openMessage(openId);
 })();
 </script>
 JS;
@@ -665,6 +667,8 @@ function render_conversations_view($token) {
   searchInp.addEventListener('input', applyFilters);
   if (closeBtn) closeBtn.addEventListener('click', function(){ reader.hidden = true; });
   applyFilters();
+  var openId = new URLSearchParams(location.search).get('open');
+  if (openId && byId[openId]) openChat(openId);
 })();
 </script>
 JS;

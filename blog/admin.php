@@ -7,6 +7,7 @@ require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
 require_once __DIR__ . '/admin-media.php';
 require_once __DIR__ . '/admin-menu.php';
+require_once __DIR__ . '/admin-backup.php';
 require __DIR__ . '/gemini.php';
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 define('ADMIN_SESSION_IDLE_TTL', 3600);  // 60 minutes idle timeout
@@ -337,6 +338,20 @@ if ($post && isset($_POST['login']) && $ready) {
         echo json_encode(['ok' => false, 'error' => $msg ?: 'Email or password is incorrect.']);
         exit;
     }
+}
+if (empty($_SESSION['in']) && isset($_GET['gdrive_callback']) && empty($_GET['gdrive_same'])) {
+    // Re-enter on a same-origin navigation so SameSite=Strict session cookie attaches cleanly after Google OAuth redirect.
+    $qs = http_build_query([
+        'view' => 'backup',
+        'gdrive_callback' => '1',
+        'gdrive_same' => '1',
+        'code' => (string)($_GET['code'] ?? ''),
+        'state' => (string)($_GET['state'] ?? ''),
+        'error' => (string)($_GET['error'] ?? ''),
+    ]);
+    $target = '/admin?' . $qs;
+    ?><!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=<?= h($target) ?>"><title>Connecting Google Drive...</title></head><body><script>location.replace(<?= json_encode($target, JSON_HEX_TAG | JSON_HEX_AMP) ?>);</script></body></html><?php
+    exit;
 }
 if (empty($_SESSION['in'])) {
     if (!$msg && isset($_GET['expired'])) {
@@ -930,9 +945,10 @@ handle_page_actions($msg, $post);
 handle_media_actions($msg);
 handle_branding_actions($msg);
 handle_menu_actions($msg);
+handle_backup_actions($msg, $post);
 if (isset($_GET['done']) && !$msg) $msg = 'Page saved.';
 if (isset($_GET['post_saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Post saved.'; unset($_SESSION['flash']); }
-if (isset($_GET['saved']) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
+if ((isset($_GET['saved']) || (($_GET['view'] ?? '') === 'backup' && !empty($_SESSION['flash']))) && !$msg) { $msg = $_SESSION['flash'] ?? 'Case study saved.'; unset($_SESSION['flash']); }
 if ($post && isset($_POST['settings'])) {
     foreach (['author_name', 'author_job', 'author_bio', 'ahsan_name', 'ahsan_job', 'ahsan_bio', 'ahsan_url', 'ahsan_linkedin', 'ahsan_facebook', 'ahsan_x', 'ahsan_about', 'ahsan_expertise', 'ahsan_seo_title', 'ahsan_meta', 'author_url', 'author_linkedin', 'author_facebook', 'author_x', 'author_about', 'author_expertise', 'author_seo_title', 'author_meta'] as $k) q('REPLACE INTO settings VALUES (?,?)', [$k, trim($_POST[$k] ?? '')]);
     $imgErr = '';
@@ -1043,6 +1059,7 @@ $views = [
     'messages' => 'Messages',
     'conversations' => 'Conversations',
     'activity' => 'Activity',
+    'backup' => 'Backup & Restore',
     'security' => 'Security',
 ];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
@@ -1115,6 +1132,7 @@ function admin_ico($k) {
         'messages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>',
         'conversations' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v10H8l-4 4V6z" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke-linecap="round"/></svg>',
         'activity' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'backup' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
         'security' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         'ext' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>',
     ];
@@ -1150,7 +1168,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=23"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=24"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#024950" fill-opacity=".35"/><circle cx="150" cy="260" r="110" stroke="#53D6B0" stroke-opacity=".18" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -1411,6 +1429,8 @@ JS;
     render_media_view($token);
 } elseif ($view === 'branding') {
     render_branding_view($token);
+} elseif ($view === 'backup') {
+    render_backup_view($token);
 } else {
     $totpOn = $curAdminUser && !empty($curAdminUser['totp_enabled']);
     $setupSecret = (string)($_SESSION['totp_setup_secret'] ?? '');

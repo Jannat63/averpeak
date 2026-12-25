@@ -317,4 +317,10 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .sec-card-wide{grid-column:1 / -1}
 .sec-banner strong{font-size:.92rem}
 .sec-banner span{font-size:.84rem;color:var(--muted);margin-left:.35rem}
-@media(max-width:960px){.sec-grid{grid-template-columns:1fr}.sec-codes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.backup-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem;margin-bottom:1.25rem}
+.backup-stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.95rem 1.05rem;box-shadow:var(--shadow)}
+.backup-stat small{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin-bottom:.25rem}
+.backup-stat strong{display:block;font-size:.96rem;color:var(--ink);word-break:break-word}
+.backup-subcard{padding:1rem;border-radius:14px;background:var(--paper);border:1px solid var(--line);margin-top:.95rem}
+.backup-subcard h3{margin:0 0 .35rem;font-size:1rem;font-family:Inter,system-ui,sans-serif;font-weight:600}
+@media(max-width:960px){.sec-grid{grid-template-columns:1fr}.sec-codes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.backup-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}

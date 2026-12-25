@@ -3,5 +3,6 @@ blog/data/password.txt
 blog/data/hash
 blog/data/config.php
 blog/data/fails*
+blog/data/backups/
 blog/uploads/*
 !blog/uploads/.htaccess

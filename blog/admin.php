@@ -48,7 +48,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=20"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=21"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#53D6B0" fill-opacity=".12"/><circle cx="490" cy="640" r="260" fill="#024950" fill-opacity=".35"/><polygon points="270,800 450,210 640,340 640,800" fill="#0B1922" fill-opacity=".75"/><polygon points="450,210 640,340 640,800 450,800" fill="#142B3A" fill-opacity=".68"/><g stroke="#DCE8EF" stroke-opacity=".14" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a>';
@@ -282,7 +282,17 @@ $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
 $chatCount = (int)q('SELECT COUNT(*) FROM chat_sessions')->fetchColumn();
 
 $notifReadRaw = json_decode((string)cfg('notif_read_keys'), true);
-$notifReadMap = array_flip(is_array($notifReadRaw) ? $notifReadRaw : []);
+if (!is_array($notifReadRaw)) $notifReadRaw = [];
+$openNotifId = isset($_GET['open']) ? (int)$_GET['open'] : 0;
+if ($openNotifId > 0 && ($view === 'messages' || $view === 'conversations')) {
+    $openNotifKey = ($view === 'messages' ? 'msg:' : 'chat:') . $openNotifId;
+    if (!in_array($openNotifKey, $notifReadRaw, true)) {
+        $notifReadRaw[] = $openNotifKey;
+        $notifReadRaw = array_slice($notifReadRaw, -150);
+        set_value('notif_read_keys', json_encode(array_values($notifReadRaw)));
+    }
+}
+$notifReadMap = array_flip($notifReadRaw);
 $notifs = [];
 try {
     foreach (q('SELECT id, name, subject, message, created_at FROM messages ORDER BY id DESC LIMIT 8')->fetchAll() as $nm) {
@@ -372,7 +382,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=20"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=21"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#024950" fill-opacity=".35"/><circle cx="150" cy="260" r="110" stroke="#53D6B0" stroke-opacity=".18" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -390,7 +400,7 @@ echo '</nav><form class="side-logout" method="post">' . $token . '<button name="
 
 echo '<main><svg class="dash-bg-deco" viewBox="0 0 600 320" fill="none" aria-hidden="true"><circle cx="480" cy="40" r="220" fill="#024950" fill-opacity=".06"/><circle cx="330" cy="-20" r="170" stroke="#024950" stroke-opacity=".09" stroke-width="1.2"/></svg>';
 echo '<div class="dash-topbar"><div class="dash-search-wrap"><svg class="dash-search-ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21" stroke-linecap="round"/></svg><input type="search" id="dash-quick-search" placeholder="Search anything..." autocomplete="off" aria-label="Quick search admin"><kbd>Ctrl + K</kbd><div class="dash-search-results" id="dash-search-results" hidden></div></div>';
-echo '<div class="dash-top-actions"><div class="notif-wrap"><button type="button" class="dash-bell" id="notif-toggle" aria-expanded="false" aria-controls="notif-pop" title="Notifications (' . $unreadNotifs . ' unread)" aria-label="Notifications (' . $unreadNotifs . ' unread)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($unreadNotifs > 0 ? '<span class="bell-dot" id="notif-dot" aria-hidden="true"></span>' : '<span class="bell-dot" id="notif-dot" hidden aria-hidden="true"></span>') . '</button><div class="notif-pop" id="notif-pop" role="region" aria-label="Notifications" hidden><div class="notif-pop-head"><div><strong>Notifications</strong><span class="notif-unread-pill" id="notif-unread-lbl">' . $unreadNotifs . ' unread</span></div><button type="button" class="notif-mark-all" id="notif-mark-all"' . ($unreadNotifs ? '' : ' hidden') . '>Mark all read</button></div><div class="notif-list" id="notif-list">';
+echo '<div class="dash-top-actions"><div class="notif-wrap"><button type="button" class="dash-bell" id="notif-toggle" aria-expanded="false" aria-controls="notif-pop" title="Notifications (' . $unreadNotifs . ' unread)" aria-label="Notifications (' . $unreadNotifs . ' unread)"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>' . ($unreadNotifs > 0 ? '<span class="bell-dot" id="notif-dot" aria-hidden="true"></span>' : '<span class="bell-dot" id="notif-dot" hidden aria-hidden="true"></span>') . '</button><div class="notif-pop" id="notif-pop" role="region" aria-label="Notifications" hidden><div class="notif-pop-head"><div><strong>Notifications</strong><span class="notif-unread-pill' . ($unreadNotifs ? '' : ' is-done') . '" id="notif-unread-lbl">' . ($unreadNotifs ? ($unreadNotifs . ' unread') : 'All read') . '</span></div><button type="button" class="notif-mark-all" id="notif-mark-all"' . ($unreadNotifs ? '' : ' hidden') . '>Mark all read</button></div><div class="notif-list" id="notif-list">';
 if (!$notifs) {
     echo '<p class="notif-empty">No notifications yet.</p>';
 } else {
@@ -400,7 +410,7 @@ if (!$notifs) {
             . '<span class="notif-item-dot" aria-hidden="true"></span>'
             . '<span class="notif-item-body"><span class="notif-item-top"><strong>' . h($nf['title']) . '</strong><span class="notif-kind">' . h($nf['kind']) . '</span></span>'
             . '<span class="notif-snippet">' . h($nf['snippet']) . '</span>'
-            . '<small>' . h($nf['time']) . '</small></span></a>';
+            . '<small>' . h($nf['time']) . '<span class="notif-state-tag"> · Read</span></small></span></a>';
     }
 }
 echo '</div><div class="notif-pop-foot"><a href="/admin?view=messages">All Messages</a><a href="/admin?view=conversations">All Conversations</a></div></div></div>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
@@ -650,9 +660,13 @@ echo <<<'JS'
   function updateUnreadUI() {
     var left = list ? list.querySelectorAll('.notif-item.is-unread').length : 0;
     if (dot) dot.hidden = left === 0;
-    if (lbl) lbl.textContent = left + ' unread';
+    if (lbl) {
+      lbl.textContent = left === 0 ? 'All read' : (left + ' unread');
+      lbl.classList.toggle('is-done', left === 0);
+    }
     if (markAll) markAll.hidden = left === 0;
     btn.setAttribute('aria-label', 'Notifications (' + left + ' unread)');
+    btn.setAttribute('title', 'Notifications (' + left + ' unread)');
   }
 
   function postRead(params) {
@@ -660,10 +674,7 @@ echo <<<'JS'
     fd.append('csrf', window.__ADMIN_CSRF || '');
     fd.append('notif_mark_read', '1');
     Object.keys(params).forEach(function(k){ fd.append(k, params[k]); });
-    if (navigator.sendBeacon) {
-      try { navigator.sendBeacon('/admin', fd); return; } catch (e) {}
-    }
-    fetch('/admin', { method: 'POST', body: fd, keepalive: true }).catch(function(){});
+    return fetch('/admin', { method: 'POST', body: fd, credentials: 'same-origin', keepalive: true }).catch(function(){});
   }
 
   btn.addEventListener('click', function(e){

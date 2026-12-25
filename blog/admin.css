@@ -231,3 +231,12 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .mbody{display:flex;flex-direction:column;gap:.35rem;padding:.8rem;flex:1}.mbody strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mmeta{font-size:.8rem;color:var(--muted)}.muse summary{font-size:.8rem;color:var(--accent);padding:0}.muse ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.8rem}
 .mact{display:flex;gap:.5rem;margin-top:auto;padding-top:.5rem;flex-wrap:wrap}.mact form{margin:0}
 .brand-card{max-width:640px}.brand-preview{display:grid;place-items:center;min-height:110px;margin-bottom:1rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.brand-preview img{max-height:70px;max-width:80%}.brand-preview.on-light{background:#f6f4ee}.brand-preview.on-dark{background:#12302b;color:#a6bbb3}
+
+/* Admin Conversations Transcript Viewer */
+.chat-thread-box{display:grid;gap:.6rem;max-height:360px;overflow-y:auto;padding:.85rem;margin-bottom:1rem;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.chat-msg{padding:.65rem .85rem;border-radius:10px;font-size:.86rem;line-height:1.5;max-width:92%}
+.chat-msg.is-visitor{justify-self:end;background:rgba(40,111,100,.12);border:1px solid rgba(40,111,100,.2)}
+.chat-msg.is-bot{justify-self:start;background:var(--card);border:1px solid var(--line)}
+.chat-msg-meta{display:flex;justify-content:space-between;gap:.8rem;font-size:.72rem;color:var(--muted);margin-bottom:.25rem}
+.chat-msg-meta strong{color:var(--ink)}
+.chat-msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}

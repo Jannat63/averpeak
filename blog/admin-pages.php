@@ -492,3 +492,180 @@ function render_videos_view($token) {
     }
     echo '</section>';
 }
+
+function render_conversations_view($token) {
+    $sessions = q('SELECT * FROM chat_sessions ORDER BY updated_at DESC, id DESC LIMIT 200')->fetchAll();
+    if (!$sessions) {
+        echo '<section class="msg-empty"><p>No AI chat conversations yet. Once visitors chat with the Averpeak AI assistant on the website, full transcripts and lead details will appear here.</p></section>';
+        return;
+    }
+
+    $msgsBySession = [];
+    $ids = array_map(function ($s) { return (int)$s['id']; }, $sessions);
+    if ($ids) {
+        $in = implode(',', $ids);
+        foreach (q("SELECT * FROM chat_messages WHERE session_id IN ($in) ORDER BY id ASC")->fetchAll() as $m) {
+            $msgsBySession[(int)$m['session_id']][] = $m;
+        }
+    }
+
+    $prepared = [];
+    foreach ($sessions as $s) {
+        $sid = (int)$s['id'];
+        $thread = $msgsBySession[$sid] ?? [];
+        $lastText = '';
+        foreach (array_reverse($thread) as $tm) {
+            if (trim((string)$tm['message']) !== '') { $lastText = trim((string)$tm['message']); break; }
+        }
+        $ts = !empty($s['updated_at']) ? strtotime((string)$s['updated_at']) : false;
+        $prepared[] = [
+            'id' => $sid,
+            'name' => (string)($s['visitor_name'] ?: 'Website Visitor'),
+            'need' => (string)($s['need'] ?? ''),
+            'website' => (string)($s['website'] ?? ''),
+            'contact' => (string)($s['contact'] ?? ''),
+            'page_url' => (string)($s['page_url'] ?? '/'),
+            'status' => (string)($s['status'] ?? 'active'),
+            'turns' => (int)($s['turns'] ?? 0),
+            'date' => $ts ? date('M j, Y', $ts) : '',
+            'time' => $ts ? date('g:i A', $ts) : '',
+            'ts' => $ts ? (int)$ts : 0,
+            'preview' => $lastText ?: ((string)($s['need'] ?: 'Started onboarding')),
+            'messages' => array_map(function ($m) {
+                return [
+                    'role' => (string)$m['role'],
+                    'message' => (string)$m['message'],
+                    'source' => (string)($m['source'] ?? 'script'),
+                    'time' => !empty($m['created_at']) ? date('g:i A', strtotime((string)$m['created_at'])) : '',
+                ];
+            }, $thread),
+        ];
+    }
+
+    $first = $prepared[0];
+    $chatIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v10H8l-4 4V6z" stroke-linejoin="round"/></svg>';
+    $chevIco = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 4l4 4-4 4"/></svg>';
+
+    echo '<div class="msg-shell">';
+    echo '<div class="msg-toolbar">'
+        . '<div class="msg-filter-group">'
+        . '<span class="gemini-badge">' . count($prepared) . ' conversations</span>'
+        . '<select id="chat-filter-mode" aria-label="Filter conversations"><option value="all">All Conversations</option><option value="leads">With Contact Details</option><option value="week">This Week</option></select>'
+        . '<input type="search" id="chat-search" placeholder="Search name, need, website, or message..." aria-label="Search conversations">'
+        . '</div>'
+        . '<div class="msg-pager"><span id="chat-range"></span></div>'
+        . '</div>';
+
+    echo '<div class="msg-stage"><div class="msg-list" id="chat-list" role="listbox" aria-label="Visitor chat sessions">';
+    foreach ($prepared as $idx => $c) {
+        $activeCls = $idx === 0 ? ' is-active' : '';
+        $hasContact = $c['contact'] !== '' ? '1' : '0';
+        $searchBlob = strtolower($c['name'] . ' ' . $c['need'] . ' ' . $c['website'] . ' ' . $c['contact'] . ' ' . $c['preview']);
+        echo '<button type="button" class="msg-row' . $activeCls . '" role="option" aria-selected="' . ($idx === 0 ? 'true' : 'false') . '" data-chat-id="' . $c['id'] . '" data-chat-lead="' . $hasContact . '" data-chat-ts="' . $c['ts'] . '" data-chat-search="' . h($searchBlob) . '">'
+            . '<span class="msg-row-ico">' . $chatIco . '</span>'
+            . '<span class="msg-row-main"><span class="msg-row-head"><strong>' . h($c['name']) . '</strong>' . ($c['contact'] !== '' ? '<span class="msg-row-tag">' . h($c['contact']) . '</span>' : ($c['need'] !== '' ? '<span class="msg-row-tag">' . h($c['need']) . '</span>' : '')) . '</span><span class="msg-row-preview">' . h($c['preview']) . '</span></span>'
+            . '<span class="msg-row-dt"><strong>' . h($c['date']) . '</strong><small>' . h($c['time']) . '</small></span>'
+            . '<span class="msg-row-chev">' . $chevIco . '</span>'
+            . '</button>';
+    }
+    echo '</div>';
+
+    echo '<aside class="msg-reader" id="chat-reader" aria-live="polite">'
+        . '<div class="msg-reader-head"><span class="msg-row-ico">' . $chatIco . '</span>'
+        . '<div class="msg-reader-title"><h2 id="cr-name">' . h($first['name']) . '</h2><div class="msg-reader-dt"><span id="cr-date">' . h($first['date']) . '</span><span id="cr-time">' . h($first['time']) . '</span></div></div>'
+        . '<button type="button" class="msg-close" id="cr-close" aria-label="Close conversation">&times;</button></div>'
+        . '<dl class="msg-reader-meta">'
+        . '<div><dt>Service Need</dt><dd id="cr-need">' . h($first['need'] ?: '—') . '</dd></div>'
+        . '<div><dt>Website</dt><dd id="cr-site">' . h($first['website'] ?: '—') . '</dd></div>'
+        . '<div><dt>Contact</dt><dd id="cr-contact">' . h($first['contact'] ?: 'Not shared') . '</dd></div>'
+        . '<div><dt>Page</dt><dd id="cr-page">' . h($first['page_url']) . '</dd></div>'
+        . '</dl>'
+        . '<div class="chat-thread-box" id="cr-thread">';
+    foreach ($first['messages'] as $tm) {
+        $isV = $tm['role'] === 'visitor';
+        echo '<div class="chat-msg ' . ($isV ? 'is-visitor' : 'is-bot') . '">'
+            . '<div class="chat-msg-meta"><strong>' . ($isV ? 'Visitor' : 'Averpeak AI') . '</strong><span>' . h($tm['source']) . ($tm['time'] ? ' · ' . h($tm['time']) : '') . '</span></div>'
+            . '<p>' . h($tm['message']) . '</p></div>';
+    }
+    echo '</div>'
+        . '<div class="msg-reader-actions">'
+        . '<form method="post" action="/admin?view=conversations" onsubmit="return confirm(\'Delete this conversation?\')">' . $token . '<input type="hidden" name="id" id="cr-del-id" value="' . $first['id'] . '"><button class="danger btn-sm" name="delete_chat">Delete Conversation</button></form>'
+        . '</div></aside>';
+
+    echo '</div></div>';
+    echo '<script>window.__ADMIN_CHATS=' . json_encode($prepared, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';</script>';
+    echo <<<'JS'
+<script>
+(function(){
+  var data = Array.isArray(window.__ADMIN_CHATS) ? window.__ADMIN_CHATS : [];
+  if (!data.length) return;
+  var byId = {}; data.forEach(function(c){ byId[String(c.id)] = c; });
+  var listEl = document.getElementById('chat-list');
+  var rows = [].slice.call(listEl.querySelectorAll('.msg-row'));
+  var reader = document.getElementById('chat-reader');
+  var modeSel = document.getElementById('chat-filter-mode');
+  var searchInp = document.getElementById('chat-search');
+  var rangeEl = document.getElementById('chat-range');
+  var closeBtn = document.getElementById('cr-close');
+
+  function openChat(id) {
+    var c = byId[String(id)];
+    if (!c || !reader) return;
+    rows.forEach(function(r){
+      var on = r.getAttribute('data-chat-id') === String(id);
+      r.classList.toggle('is-active', on);
+      r.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.getElementById('cr-name').textContent = c.name || 'Website Visitor';
+    document.getElementById('cr-date').textContent = c.date || '';
+    document.getElementById('cr-time').textContent = c.time || '';
+    document.getElementById('cr-need').textContent = c.need || '—';
+    document.getElementById('cr-site').textContent = c.website || '—';
+    document.getElementById('cr-contact').textContent = c.contact || 'Not shared';
+    document.getElementById('cr-page').textContent = c.page_url || '/';
+    document.getElementById('cr-del-id').value = c.id;
+    var box = document.getElementById('cr-thread');
+    box.textContent = '';
+    (c.messages || []).forEach(function(m){
+      var wrap = document.createElement('div');
+      wrap.className = 'chat-msg ' + (m.role === 'visitor' ? 'is-visitor' : 'is-bot');
+      var meta = document.createElement('div');
+      meta.className = 'chat-msg-meta';
+      var strong = document.createElement('strong');
+      strong.textContent = m.role === 'visitor' ? 'Visitor' : 'Averpeak AI';
+      var sp = document.createElement('span');
+      sp.textContent = (m.source || 'script') + (m.time ? ' · ' + m.time : '');
+      meta.appendChild(strong); meta.appendChild(sp);
+      var p = document.createElement('p');
+      p.textContent = m.message || '';
+      wrap.appendChild(meta); wrap.appendChild(p);
+      box.appendChild(wrap);
+    });
+    reader.hidden = false;
+  }
+
+  function applyFilters() {
+    var q = (searchInp.value || '').trim().toLowerCase();
+    var mode = modeSel.value;
+    var cutoff = Math.floor(Date.now() / 1000) - (7 * 86400);
+    var shown = 0;
+    rows.forEach(function(r){
+      var ok = true;
+      if (mode === 'leads' && r.getAttribute('data-chat-lead') !== '1') ok = false;
+      if (mode === 'week' && parseInt(r.getAttribute('data-chat-ts') || '0', 10) < cutoff) ok = false;
+      if (q && (r.getAttribute('data-chat-search') || '').indexOf(q) === -1) ok = false;
+      r.hidden = !ok;
+      if (ok) shown++;
+    });
+    if (rangeEl) rangeEl.textContent = 'Showing ' + shown + ' of ' + rows.length;
+  }
+
+  rows.forEach(function(r){ r.addEventListener('click', function(){ openChat(r.getAttribute('data-chat-id')); }); });
+  modeSel.addEventListener('change', applyFilters);
+  searchInp.addEventListener('input', applyFilters);
+  if (closeBtn) closeBtn.addEventListener('click', function(){ reader.hidden = true; });
+  applyFilters();
+})();
+</script>
+JS;
+}

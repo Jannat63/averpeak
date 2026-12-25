@@ -48,7 +48,7 @@ if (empty($_SESSION['in'])) {
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
     $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=18"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="login">';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=19"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="login">';
     echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
     echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#9bd6c9" fill-opacity=".11"/><circle cx="490" cy="640" r="260" fill="#286f64" fill-opacity=".28"/><polygon points="270,800 450,210 640,340 640,800" fill="#0d221c" fill-opacity=".72"/><polygon points="450,210 640,340 640,800 450,800" fill="#173830" fill-opacity=".68"/><g stroke="#f6f4ee" stroke-opacity=".12" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
     echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a>';
@@ -185,6 +185,16 @@ if ($post && isset($_POST['remove'])) {
     if (preg_match('~^[a-z0-9._-]+\.(jpg|jpeg|png|webp|avif|gif|pdf|ico)$~i', $rawRem) && is_file($f)) { unlink($f); audit_log('delete_media', 'media', null, $rawRem); }
     header('Location: /admin?view=media'); exit;
 }
+if ($post && isset($_POST['delete_chat'])) {
+    $cid = (int)($_POST['id'] ?? 0);
+    if ($cid > 0) {
+        q('DELETE FROM chat_messages WHERE session_id=?', [$cid]);
+        q('DELETE FROM chat_sessions WHERE id=?', [$cid]);
+        audit_log('delete', 'chat_session', $cid);
+    }
+    header('Location: /admin?view=conversations');
+    exit;
+}
 if ($post && isset($_POST['delete'])) { $delId = (int)($_POST['id'] ?? 0); if ($delId > 0) { q('DELETE FROM posts WHERE id=?', [$delId]); audit_log('delete', 'post', $delId); discovery_sync_static(); } header('Location: /admin?view=posts'); exit; }
 $fields = ['title', 'slug', 'excerpt', 'body', 'seo_title', 'meta_description', 'keyword', 'category', 'tags', 'old_slugs', 'canonical', 'image', 'image_alt', 'author', 'status', 'published_at'];
 $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
@@ -244,11 +254,13 @@ $views = [
     'pages' => 'Pages',
     'videos' => 'Videos',
     'messages' => 'Messages',
+    'conversations' => 'Conversations',
     'activity' => 'Activity',
     'security' => 'Security',
 ];
 $view = isset($views[$_GET['view'] ?? '']) ? $_GET['view'] : ($id ? 'write' : 'dashboard');
 $msgCount = (int)q('SELECT COUNT(*) FROM messages')->fetchColumn();
+$chatCount = (int)q('SELECT COUNT(*) FROM chat_sessions')->fetchColumn();
 
 function admin_ico($k) {
     $icons = [
@@ -264,6 +276,7 @@ function admin_ico($k) {
         'media' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2.5 4 3.5" stroke-linejoin="round"/></svg>',
         'pages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4" stroke-linecap="round"/></svg>',
         'messages' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>',
+        'conversations' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v10H8l-4 4V6z" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke-linecap="round"/></svg>',
         'activity' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h4l2.5-6 3 12 2.5-6H20" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         'security' => '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         'ext' => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>',
@@ -300,12 +313,12 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=18"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=19"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#286f64" fill-opacity=".22"/><circle cx="150" cy="260" r="110" stroke="#9bd6c9" stroke-opacity=".14" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#f6f4ee"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142e27"/><circle cx="14" cy="18.5" r="2" fill="#286f64"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
 foreach ($views as $k => $l) {
-    $badge = ($k === 'messages' && $msgCount > 0) ? '<span class="nav-badge">' . $msgCount . '</span>' : '';
+    $badge = ($k === 'messages' && $msgCount > 0) ? '<span class="nav-badge">' . $msgCount . '</span>' : (($k === 'conversations' && $chatCount > 0) ? '<span class="nav-badge">' . $chatCount . '</span>' : '');
     echo (isset($groups[$k]) ? '<span class="group">' . $groups[$k] . '</span>' : '')
         . '<a href="/admin?view=' . $k . '"' . ($k === $view ? ' aria-current="page"' : '') . '>' . admin_ico($k) . '<span>' . $l . '</span>' . $badge . '</a>';
 }
@@ -379,6 +392,8 @@ if ($view === 'dashboard') {
     render_videos_view($token);
 } elseif ($view === 'messages') {
     render_messages_view($token);
+} elseif ($view === 'conversations') {
+    render_conversations_view($token);
 } elseif ($view === 'activity') {
     echo '<section><div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Detail</th></tr></thead><tbody>';
     foreach (q('SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT 100') as $r) echo '<tr><td>' . h($r['created_at']) . '</td><td>' . h($r['actor']) . '</td><td>' . h(str_replace('_', ' ', $r['action'])) . '</td><td>' . h(str_replace('_', ' ', $r['entity_type'])) . '</td><td>' . h($r['detail']) . '</td></tr>';

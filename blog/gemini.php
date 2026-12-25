@@ -181,6 +181,75 @@ function gemini_triage_enquiry(array $in, string &$err = ''): ?array {
     return gemini_interact_json($system, $prompt, $schema, $err);
 }
 
+function gemini_chat_reply(string $system, array $history, string &$err = '', string $model = 'gemini-4-hydrogen'): ?string {
+    $key = gemini_api_key();
+    if ($key === '') {
+        $err = 'Gemini API key is not configured.';
+        return null;
+    }
+    if (!function_exists('curl_init')) {
+        $err = 'PHP cURL extension is required.';
+        return null;
+    }
+
+    $lines = [];
+    foreach ($history as $turn) {
+        $role = ($turn['role'] ?? '') === 'assistant' ? 'Assistant' : 'Visitor';
+        $text = trim((string)($turn['content'] ?? ''));
+        if ($text !== '') $lines[] = "{$role}: {$text}";
+    }
+    if (!$lines) {
+        $err = 'Empty conversation.';
+        return null;
+    }
+    $prompt = "Conversation so far:\n" . implode("\n", $lines) . "\n\nReply as Averpeak AI to the visitor's latest message in plain text (no markdown bold/headings, max 120 words).";
+
+    $payload = [
+        'model' => $model,
+        'system_instruction' => $system,
+        'input' => $prompt,
+        'store' => false,
+        'generation_config' => [
+            'temperature' => 0.4,
+            'max_output_tokens' => 400,
+        ],
+    ];
+
+    $ch = curl_init('https://generativelanguage.googleapis.com/v1/interactions');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'x-goog-api-key: ' . $key,
+        ],
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    ]);
+    $raw = curl_exec($ch);
+    $curlErr = curl_error($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($raw === false) {
+        $err = 'Network error: ' . $curlErr;
+        return null;
+    }
+    $decoded = json_decode($raw, true);
+    if (!is_array($decoded) || $code >= 400 || !empty($decoded['error'])) {
+        $err = $decoded['error']['message'] ?? ('HTTP ' . $code);
+        return null;
+    }
+    $text = trim(gemini_extract_text($decoded));
+    if ($text === '') {
+        $err = 'Empty Gemini response.';
+        return null;
+    }
+    $text = preg_replace(['~\*\*(.+?)\*\*~', '~__(.+?)__~', '~^#{1,6}\s+~m', '~`+~'], ['$1', '$1', '', ''], $text);
+    return trim((string)$text);
+}
+
 function gemini_test_connection(string &$err = ''): bool {
     $res = gemini_interact_json(
         'Respond with JSON confirming readiness.',

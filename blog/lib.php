@@ -488,7 +488,7 @@ function page_end($show_privacy = false) {
     echo '</main>' . site_footer($show_privacy)
         . '<script src="/assets/js/consent.js?v=1"></script>'
         . '<script src="/assets/js/motion.js?v=11"></script>'
-        . '<script src="/assets/js/chat.js?v=1" defer></script>'
+        . '<script src="/assets/js/chat.js?v=2" defer></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
 }

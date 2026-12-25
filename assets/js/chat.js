@@ -287,6 +287,7 @@
   }
 
   function init() {
+    loadCss();
     launchBtn = document.createElement('button');
     launchBtn.type = 'button';
     launchBtn.className = 'avp-chat-launch';

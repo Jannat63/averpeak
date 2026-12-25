@@ -469,7 +469,7 @@ $renderCaseVisual = function (array $cs): string {
               <span class="cs-home-featured-period"><?= h($heroCs['duration']) ?></span>
             <?php endif; ?>
           </div>
-          <span class="cs-showcase-cta cs-showcase-cta--light">Read Full Case Study <span aria-hidden="true">→</span></span>
+          <a class="btn btn-primary" href="/case-studies/<?= h($heroCs['slug']) ?>">Read Full Case Study <span aria-hidden="true">→</span></a>
         </div>
         <div class="cs-home-featured-media">
           <?php if ($heroImg): ?>

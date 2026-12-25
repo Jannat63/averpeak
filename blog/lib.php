@@ -400,7 +400,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=42">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=43">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -754,6 +754,14 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
         . '<h2 id="' . h($headingId) . '">Start a project or <em>request an audit.</em></h2>'
         . '<p class="lead">' . h($lead) . '</p>'
         . '<div class="home-contact-cards">' . $cardsHtml . '</div>'
+        . '<div class="enquiry-next-box">'
+        . '<p class="enquiry-next-title">What happens next</p>'
+        . '<ul class="enquiry-next-list">'
+        . '<li><span>01</span> We review your website, search visibility, and ad account structure personally.</li>'
+        . '<li><span>02</span> You receive a clear, prioritized audit &amp; roadmap within 24 hours.</li>'
+        . '<li><span>03</span> Scope and timeline are agreed in writing before any work begins.</li>'
+        . '</ul>'
+        . '</div>'
         . '<div class="enquiry-sig"><span class="enquiry-sig-bar" aria-hidden="true"></span><a class="enquiry-official-mail" href="mailto:' . h($officialEmail) . '">' . h($officialEmail) . '</a><span class="enquiry-sig-sep" aria-hidden="true">&middot;</span><em>Let&rsquo;s grow together</em><span class="enquiry-sig-line" aria-hidden="true"></span></div>'
         . '</div>'
         . '<div class="home-contact-form-card">' . contact_form_html($state, $action, true) . '</div>'

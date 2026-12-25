@@ -2458,7 +2458,7 @@ a.cs-owner-chip:hover {
 }
 .cs-home-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.1rem;
 }
 .cs-showcase-card[hidden] { display: none !important; }
@@ -4329,16 +4329,61 @@ section[id]{scroll-margin-top:84px}
   .process-steps .step { position: relative; z-index: 1; }
 }
 
-/* Pricing alignment + Plan select styling */
+/* Pricing alignment + Plan select styling + Enquiry left balance */
 .price-card { display: flex; flex-direction: column; }
 .price-card .price-cta { margin-top: auto; width: 100%; }
-.cf-field select[data-plan-select] {
+.contact-form .cf-field select[data-plan-select],
+.contact .cf-field select[data-plan-select] {
+  display: block;
   width: 100%;
   min-height: 48px;
-  padding: 0.68rem 0.9rem;
+  margin-top: 0;
+  padding: 0.72rem 2.2rem 0.72rem 2.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
+  font-weight: 400;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.contact-form .cf-field select[data-plan-select]:focus,
+.contact .cf-field select[data-plan-select]:focus {
+  border-color: var(--green);
+  background: var(--surface);
+}
+.enquiry-next-box {
+  margin-top: 1.1rem;
+  padding: 1rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.enquiry-next-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.enquiry-next-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.enquiry-next-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+.enquiry-next-list li span {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--green);
+  flex-shrink: 0;
 }

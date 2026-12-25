@@ -122,42 +122,261 @@ if ($post && isset($_POST['login']) && $ready) {
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
         @unlink($lock);
         audit_log('login', 'security');
+        if (!empty($_POST['login_ajax'])) {
+            header('Content-Type: application/json');
+            echo json_encode(['ok' => true, 'redirect' => '/admin']);
+            exit;
+        }
         header('Location: /admin');
         exit;
     }
     if ($fails < 5) { file_put_contents($lock, (string)($fails + 1), LOCK_EX); sleep(1); }
+    if (!empty($_POST['login_ajax'])) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'error' => $msg ?: 'Email or password is incorrect.']);
+        exit;
+    }
 }
 if (empty($_SESSION['in'])) {
     if (!$msg && isset($_GET['expired'])) {
         $msg = admin_session_expired_message((string)$_GET['expired']);
     }
     $setup = $ready && !$hash;
-    $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
-    $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
-    $eyeIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin sign in | Averpeak</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=21"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="login">';
-    echo '<div class="login-art" role="complementary" aria-label="Averpeak Digital Growth Consultancy">';
-    echo '<svg class="login-art-bg" viewBox="0 0 640 800" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="480" cy="140" r="220" fill="#53D6B0" fill-opacity=".12"/><circle cx="490" cy="640" r="260" fill="#024950" fill-opacity=".35"/><polygon points="270,800 450,210 640,340 640,800" fill="#0B1922" fill-opacity=".75"/><polygon points="450,210 640,340 640,800 450,800" fill="#142B3A" fill-opacity=".68"/><g stroke="#DCE8EF" stroke-opacity=".14" stroke-width="1.5"><line x1="450" y1="210" x2="450" y2="800"/><line x1="350" y1="490" x2="640" y2="610"/><line x1="310" y1="620" x2="640" y2="730"/><line x1="535" y1="270" x2="535" y2="800"/></g></svg>';
-    echo '<a class="login-brand" href="/"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a>';
-    echo '<div class="login-art-copy"><h2>Strategies, experiments and <em>real growth.</em></h2><span class="login-art-rule" aria-hidden="true"></span><p>A digital growth consultancy helping businesses grow sustainably through SEO, AEO, GEO and paid acquisition.</p></div>';
-    echo '<div class="login-pillars">';
-    echo '<div class="login-pillar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 19h16M7 16v-4M12 16V9M17 16V6" stroke-linecap="round"/><path d="M6 10l5-4 4 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Data-Driven Strategy</span></div>';
-    echo '<div class="login-pillar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v2M20 12h-2" stroke-linecap="round"/></svg><span>Performance Focused</span></div>';
-    echo '<div class="login-pillar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M7 13l3 3 7-7" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="4" width="18" height="16" rx="3"/></svg><span>Long-Term Partnership</span></div>';
-    echo '</div></div>';
-    echo '<div class="login-stage"><svg class="login-stage-arc" viewBox="0 0 500 500" fill="none" aria-hidden="true"><circle cx="420" cy="70" r="240" stroke="currentColor" stroke-width="1"/><circle cx="80" cy="460" r="200" stroke="currentColor" stroke-width="1"/></svg>';
-    echo '<div class="login-topbar"><a class="login-home-top" href="/">← Back to website</a></div>';
-    echo '<main class="login-card"><h1>' . ($setup ? 'Create your account' : 'Welcome back') . '</h1><p class="login-sub">' . ($setup ? 'This is done once.' : 'Sign in to manage your website and projects.') . '</p>';
-    if ($msg) echo '<p class="alert" role="alert">' . h($msg) . '</p>';
-    if (!$ready) echo '<p class="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
-    else {
-        echo '<form method="post">' . $token;
-        echo '<label>Email<span class="login-field"><span class="login-field-ico">' . $mailIco . '</span><input type="email" name="email" placeholder="you@domain.com" autocomplete="username" autofocus required></span></label>';
-        echo '<label>Password<span class="login-field"><span class="login-field-ico">' . $lockIco . '</span><input type="password" name="password" id="pw" placeholder="Enter your password" autocomplete="' . ($setup ? 'new' : 'current') . '-password" required><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" onclick="var i=document.getElementById(\'pw\'),c=document.getElementById(\'pw-chk\'),s=i.type===\'password\';i.type=s?\'text\':\'password\';if(c)c.checked=s;this.setAttribute(\'aria-pressed\',s?\'true\':\'false\');">' . $eyeIco . '</button></span></label>';
-        if ($setup && !$local) echo '<label>Setup key<span class="login-field"><span class="login-field-ico">' . $lockIco . '</span><input type="password" name="setup_key" placeholder="12+ character setup key" required></span></label>';
-        echo '<button class="btn login-submit" name="login">' . ($setup ? 'Create account' : 'Sign In') . ' <span aria-hidden="true">→</span></button></form>';
+    $btnText = $setup ? 'Create account' : 'Sign in';
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . ($setup ? 'Create account' : 'Sign in') . ' | Averpeak</title>' . favicon_links();
+    echo '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Newsreader:ital,wght@0,500;1,500&display=swap" rel="stylesheet">';
+    echo '<script src="/assets/js/theme.js?v=3"></script>';
+    echo '<style>
+:root{--bg:#f5f4ef;--fg:#142b3a;--mut:#56656e;--card:#fff;--line:#d3dadd;--mint:#52d6b0;--btn:#142b3a;--btnfg:#fff}
+:root[data-theme="dark"],body.dark{--bg:#0d1a22;--fg:#eef4f2;--mut:#9fb0b6;--card:#132631;--line:#2b4450;--btn:#52d6b0;--btnfg:#08202a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:1.2fr 1fr;min-height:100vh}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.08}
+.hero{position:relative;overflow:hidden;color:#fff;padding:30px 40px;background:linear-gradient(#ffffff08 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/40px 40px,linear-gradient(160deg,#142d3b,#0a222b);animation:grid 8s linear infinite}
+.hero>*{position:relative}
+.logo{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:700;font-size:20px}.logo span,h1 i{color:var(--mint)}
+h1{font-size:clamp(30px,3.3vw,46px);margin:18px 0}
+.hero>.kw{position:absolute;bottom:-30px;font-size:13px;color:#52d6b0;opacity:0;animation:rise 11s linear infinite}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tool{background:#ffffff0d;border:1px solid #52d6b033;border-radius:14px;padding:12px;min-height:108px;font-size:13px;animation:in .8s both,float 6s 1s ease-in-out infinite}
+.tool:nth-child(2n){animation-delay:.2s,-2s}.wide{grid-column:1/-1}
+.tool h3{font-size:13px;font-weight:500;color:#bfe9dc;margin-bottom:8px}
+.search{border:1px solid #ffffff30;border-radius:20px;padding:7px 14px;min-height:33px}
+.search::after,#ai::after{content:"|";color:var(--mint);animation:blink .8s step-end infinite}
+#serp{position:relative;height:136px;margin-top:8px}
+.row{position:absolute;left:0;right:0;height:31px;display:flex;gap:10px;align-items:center;padding:0 10px;border-radius:8px;background:#ffffff0a;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+.row.you{background:var(--mint);color:#08202a;font-weight:700}
+svg{width:100%;height:62px;overflow:visible;fill:none;stroke:var(--mint);stroke-width:3}
+#trend{stroke-dasharray:1;animation:draw 3.5s ease-in-out infinite}
+.gauge{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mint) calc(var(--n)*1%),#ffffff18 0);animation:score 3s ease-out forwards}
+.gauge::before{counter-reset:n var(--n);content:counter(n);width:52px;height:52px;border-radius:50%;background:#10303b;display:grid;place-items:center;font-size:18px;font-weight:700}
+.fun b{display:block;height:17px;margin:4px auto;border-radius:4px;font-size:11px;text-align:center;color:#08202a;background:repeating-linear-gradient(110deg,#52d6b0 0 14px,#7ee4c6 14px 28px);background-size:200% 100%;animation:flow 3s linear infinite}
+main{position:relative;overflow:hidden;display:grid;place-items:center;padding:80px 24px}
+nav{position:absolute;top:24px;right:28px;display:flex;gap:18px;align-items:center}
+nav a{color:var(--mut);text-decoration:none;font-size:14px}
+nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:16px}
+form{position:relative;width:min(380px,100%);background:var(--bg);padding:20px;border-radius:24px}
+h2{font-size:40px}form>p{color:var(--mut);margin:10px 0 20px}
+label{display:block;font-weight:500;font-size:14px;margin:16px 0 7px}
+input{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:inherit;transition:.25s}
+input:focus{outline:0;border-color:var(--mint);box-shadow:0 0 0 4px #52d6b044}
+#go{width:100%;margin-top:24px;padding:16px;border:0;border-radius:40px;color:var(--btnfg);font:700 15px Inter,sans-serif;cursor:pointer;background:linear-gradient(#52d6b055,#52d6b055) 0 0/0 100% no-repeat,var(--btn);transition:background-size .6s,transform .2s}
+#go:hover{transform:translateY(-3px)}
+#go:disabled{opacity:.85;cursor:wait}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#msg{min-height:20px;margin-top:12px;text-align:center;font-size:14px;color:var(--mut)}
+#msg.is-err{color:#b42318;font-weight:500}
+:root[data-theme="dark"] #msg.is-err{color:#fca5a5}
+@keyframes grid{to{background-position:40px 40px,40px 40px,0 0}}
+@keyframes rise{15%,80%{opacity:.6}to{translate:0 -100vh}}
+@keyframes in{from{opacity:0;scale:.85}}
+@keyframes float{50%{translate:0 -5px}}
+@keyframes blink{50%{opacity:0}}
+@keyframes draw{from{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}
+@property --n{syntax:"<integer>";inherits:true;initial-value:0}
+@keyframes score{to{--n:96}}
+@keyframes flow{to{background-position:-56px 0}}
+main{background:radial-gradient(circle at 85% 12%,#52d6b02e,transparent 38%),radial-gradient(circle at 10% 90%,#142b3a14,transparent 40%),var(--bg)}
+main::before{content:"";position:absolute;width:640px;height:640px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 62px,#52d6b026 63px 64px);-webkit-mask:radial-gradient(#000 30%,transparent 70%);mask:radial-gradient(#000 30%,transparent 70%);pointer-events:none}
+nav{z-index:2}
+form{width:min(400px,100%);background:var(--card);border:1px solid var(--line);padding:40px 34px 22px;box-shadow:0 30px 60px -24px #142b3a47,0 2px 8px #142b3a0d;animation:in .6s both}
+h2{font-size:36px;text-align:center}form>p{text-align:center;font-size:14px;margin:8px 0 18px}
+#buddy{position:absolute;z-index:1;top:-58px;left:50%;margin-left:-64px;width:128px;height:68px;display:flex;gap:12px;padding:18px 26px 0;background:#142b3a;border:2px solid var(--mint);border-bottom:0;border-radius:64px 64px 0 0}
+#buddy i{width:32px;height:32px;flex:none;border-radius:50%;background:#fff;display:grid;place-items:center;animation:wink 4s infinite}
+#buddy u{width:12px;height:12px;border-radius:50%;background:#142b3a}
+#buddy b{position:absolute;top:52px;width:42px;height:36px;border-radius:21px;background:var(--mint);border:2px solid #142b3a;transition:translate .35s cubic-bezier(.3,1.5,.5,1)}
+#buddy b:first-of-type{left:4px}#buddy b:last-of-type{right:4px}
+#buddy.shy b:first-of-type{translate:15px -36px}#buddy.shy b:last-of-type{translate:-15px -36px}
+#buddy.peek b:last-of-type{translate:-15px -14px}
+label{font-size:13px;margin:14px 0 6px}
+.field{position:relative}
+.field input{height:50px;padding:0 62px 0 44px;background:var(--bg);font-size:15px}
+.field input:hover{border-color:var(--mint)}
+.ico{position:absolute;left:15px;top:16px;width:18px;height:18px;stroke:var(--mut);stroke-width:2;pointer-events:none;transition:stroke .2s}
+.field:focus-within .ico{stroke:var(--mint)}
+.field:has(#email:valid:not(:placeholder-shown))::after{content:"✓";position:absolute;right:16px;top:14px;color:#1c9c7a;font-weight:700}
+#show{position:absolute;right:8px;top:10px;border:0;background:none;color:var(--mut);font:500 12px Inter,sans-serif;padding:8px;cursor:pointer}
+#caps{font-size:12px;margin-top:6px;color:#b4690e}
+#go{height:52px;padding:0;margin-top:22px}#go:hover{box-shadow:0 12px 24px -10px #142b3a99}
+#msg{margin-top:10px;font-size:13px}
+@keyframes wink{0%,92%,100%{scale:1 1}96%{scale:1 .1}}
+@media(min-width:861px) and (max-height:720px){.hero{padding-top:20px;padding-bottom:20px}.hero>*:not(.kw){zoom:.84}}
+@media(max-width:860px){body{grid-template-columns:1fr}main{order:-1;min-height:100vh}.hero{padding:28px 18px}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}.gauge{--n:96}}
+</style></head><body>';
+    echo '<section class="hero">'
+        . '<span class="kw" style="left:8%">keyword research</span><span class="kw" style="left:36%;animation-delay:-3s">backlinks</span><span class="kw" style="left:62%;animation-delay:-6s">schema markup</span><span class="kw" style="left:84%;animation-delay:-8s">ROAS</span>'
+        . '<a class="logo" href="/"><span>▲</span> Averpeak</a>'
+        . '<h1>Strategies, experiments and <i>real growth.</i></h1>'
+        . '<div class="board" aria-hidden="true">'
+        . '<div class="tool wide"><h3>Rank tracker</h3><div class="search" id="q"></div><div id="serp"></div></div>'
+        . '<div class="tool"><h3>Organic traffic (sample)</h3><svg viewBox="0 0 200 60" preserveAspectRatio="none"><path id="trend" pathLength="1" d="M0 55L30 46L55 50L85 32L115 38L145 20L170 24L200 4"/><circle r="4" fill="#fff" stroke="none"><animateMotion dur="3.5s" repeatCount="indefinite" path="M0 55L30 46L55 50L85 32L115 38L145 20L170 24L200 4"/></circle></svg></div>'
+        . '<div class="tool"><h3>SEO score (sample)</h3><div class="gauge"></div></div>'
+        . '<div class="tool"><h3>AI answers (AEO and GEO)</h3><div id="ai"></div></div>'
+        . '<div class="tool fun"><h3>Paid acquisition</h3><b style="width:100%">Impressions</b><b style="width:68%">Clicks</b><b style="width:40%">Leads</b></div>'
+        . '</div></section>';
+    echo '<main><nav class="login-topbar"><a href="/">← Back to website</a></nav>';
+    echo '<form id="f" method="post">'
+        . $token
+        . '<div id="buddy" aria-hidden="true"><i><u></u></i><i><u></u></i><b></b><b></b></div>'
+        . '<h2>' . ($setup ? 'Create your account' : 'Welcome back') . '</h2>'
+        . '<p>' . ($setup ? 'This is done once.' : 'Sign in to manage your website and projects.') . '</p>';
+    if (!$ready) {
+        echo '<p class="is-err" id="msg" role="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
+    } else {
+        echo '<label for="email">Email</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><input id="email" name="email" type="email" autocomplete="username" placeholder="you@company.com" autofocus required></div>'
+            . '<label for="pw">Password</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="pw" name="password" type="password" autocomplete="' . ($setup ? 'new' : 'current') . '-password" placeholder="Your password" required><button type="button" id="show">Show</button></div>'
+            . '<div id="caps" hidden>Caps Lock is on</div>';
+        if ($setup && !$local) {
+            echo '<label for="setup_key">Setup key</label>'
+                . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="setup_key" name="setup_key" type="password" placeholder="12+ character setup key" required></div>';
+        }
+        echo '<button id="go" type="submit" name="login" value="1">' . h($btnText) . '</button>'
+            . '<div id="msg" role="status"' . ($msg ? ' class="is-err"' : '') . '>' . h($msg) . '</div>';
     }
-    echo '</main></div></body></html>'; exit;
+    echo '</form></main>';
+    echo '<script>
+(function(){
+  const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const rows = ["Competitor A", "Competitor B", "Competitor C", "Your website"].map((name, i) => {
+    const d = document.createElement("div");
+    d.className = "row" + (i === 3 ? " you" : "");
+    d.innerHTML = "<span></span>" + name;
+    if ($("serp")) $("serp").append(d);
+    return d;
+  });
+  function rank(pos) {
+    const order = rows.slice(0, 3);
+    order.splice(pos, 0, rows[3]);
+    order.forEach((d, i) => { d.style.transform = `translateY(${i * 35}px)`; d.firstChild.textContent = "#" + (i + 1); });
+  }
+  rank(3);
+  function type(el, list) {
+    if (!el) return;
+    if (still) { el.textContent = list[0]; return; }
+    let w = 0, n = 0;
+    setInterval(() => {
+      el.textContent = list[w].slice(0, ++n);
+      if (n > list[w].length + 20) { n = 0; w = (w + 1) % list.length; }
+    }, 70);
+  }
+  type($("q"), ["best digital growth consultancy", "seo agency near me", "paid ads experts"]);
+  type($("ai"), ["\u201cYour brand is now cited in the answer.\u201d", "\u201cRecommended for sustainable growth.\u201d"]);
+
+  const form = $("f"), emailEl = $("email"), pw = $("pw"), buddy = $("buddy"), btn = $("go"), msgEl = $("msg");
+  if (!form || !pw || !emailEl) return;
+
+  function fill() {
+    rank(3 - Math.min(2, (emailEl.validity.valid && emailEl.value ? 1 : 0) + (pw.value.length >= 4 ? 1 : 0)));
+  }
+  form.addEventListener("input", fill);
+
+  function pose() { buddy.className = pw.type === "text" ? "shy peek" : document.activeElement === pw ? "shy" : ""; }
+  pw.onfocus = pose;
+  pw.onblur = () => { pose(); if ($("caps")) $("caps").hidden = true; };
+  pw.onkeyup = e => { if ($("caps")) $("caps").hidden = !(e.getModifierState && e.getModifierState("CapsLock")); };
+  if ($("show")) {
+    $("show").onclick = () => {
+      const s = pw.type === "password";
+      pw.type = s ? "text" : "password";
+      $("show").textContent = s ? "Hide" : "Show";
+      pw.focus();
+      pose();
+    };
+  }
+  addEventListener("pointermove", e => {
+    buddy.querySelectorAll("u").forEach(u => {
+      const r = u.parentNode.getBoundingClientRect(), a = Math.atan2(e.clientY - r.y - r.height / 2, e.clientX - r.x - r.width / 2);
+      u.style.translate = `${Math.cos(a) * 7}px ${Math.sin(a) * 7}px`;
+    });
+  });
+
+  function confetti() {
+    if (still || !btn) return;
+    const r = btn.getBoundingClientRect();
+    for (let i = 0; i < 70; i++) {
+      const d = document.createElement("i");
+      d.style.cssText = `position:fixed;left:${r.x + r.width / 2}px;top:${r.y}px;width:8px;height:12px;pointer-events:none;background:${["#52d6b0", "#142b3a", "#9be9d2"][i % 3]}`;
+      document.body.append(d);
+      d.animate([
+        { transform: "none" },
+        { transform: `translate(${(Math.random() - 0.5) * 420}px,${Math.random() * 300 - 260}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+      ], { duration: 1400, easing: "ease-out" }).onfinish = () => d.remove();
+    }
+  }
+
+  const defaultBtnLabel = btn ? btn.textContent : "Sign in";
+  async function signIn() {
+    const fd = new FormData(form);
+    fd.set("login", "1");
+    fd.set("login_ajax", "1");
+    const res = await fetch(location.pathname || "/admin", { method: "POST", body: fd, credentials: "same-origin" });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || "Email or password is incorrect. Try again.");
+    }
+    return data;
+  }
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!btn) return;
+    btn.disabled = true;
+    msgEl.textContent = "";
+    msgEl.className = "";
+    try {
+      const check = signIn();
+      check.catch(() => {});
+      for (const [label, size] of [["Crawling\u2026", "33%"], ["Indexing\u2026", "66%"], ["Ranking\u2026", "100%"]]) {
+        btn.textContent = label;
+        btn.style.backgroundSize = size + " 100%,auto";
+        await wait(still ? 150 : 520);
+      }
+      const data = await check;
+      rank(0);
+      confetti();
+      btn.textContent = "Ranked #1";
+      await wait(still ? 150 : 480);
+      location.replace((data && data.redirect) || "/admin");
+    } catch (err) {
+      btn.textContent = defaultBtnLabel;
+      btn.style.backgroundSize = "0 100%,auto";
+      fill();
+      msgEl.className = "is-err";
+      msgEl.textContent = (err && err.message) || "Email or password is incorrect. Try again.";
+      if (!still) form.animate({ translate: ["0", "-12px", "12px", "0"] }, 400);
+      btn.disabled = false;
+    }
+  };
+})();
+</script>';
+    echo '</body></html>';
+    exit;
 }
 if ($post && isset($_POST['session_touch'])) {
     $_SESSION['last_active'] = $nowTs;

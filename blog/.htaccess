@@ -2,7 +2,7 @@ DirectoryIndex index.php
 Options -Indexes
 RewriteEngine On
 RewriteRule (^|/)\.(?!well-known/) - [F,NC]
-RewriteRule ^(lib|seed|schema|discovery|admin-cs|admin-pages|pages|services_page|about_page|faq_page|policy_page|contact_page|meta_v1|content_ext_v1|schema_templates|admin-media|admin-menu|gemini)\.php$ - [F]
+RewriteRule ^(lib|seed|schema|discovery|admin-cs|admin-pages|pages|services_page|about_page|faq_page|policy_page|contact_page|meta_v1|content_ext_v1|schema_templates|admin-media|admin-menu|gemini|admin-auth|maintenance)\.php$ - [F]
 RewriteRule \.(sqlite|sqlite3|db|sql|log|bak|env)$ - [F,NC]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://averpeak.com%{REQUEST_URI} [R=301,L]

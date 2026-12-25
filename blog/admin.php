@@ -1,5 +1,6 @@
 <?php
 define('NO_ANALYTICS', true); // never track the admin area
+define('ALLOW_DURING_MAINTENANCE', true);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/admin-auth.php';
 require __DIR__ . '/admin-cs.php';
@@ -822,6 +823,38 @@ if ($post && $curAdminUser && ($curAdminUser['role'] ?? '') === 'owner' && isset
         $msg = 'Removed team account ' . $target['email'] . '.';
     }
 }
+if (isset($_GET['preview_maintenance'])) {
+    render_maintenance_page(false);
+    exit;
+}
+if ($post && isset($_POST['maintenance_toggle'])) {
+    $nextMode = (($_POST['maintenance_mode'] ?? '') === '1') ? '1' : '0';
+    set_value('maintenance_mode', $nextMode);
+    is_maintenance_mode(true);
+    audit_log($nextMode === '1' ? 'maintenance_on' : 'maintenance_off', 'security', null, $nextMode === '1' ? 'Enabled site maintenance mode' : 'Disabled site maintenance mode');
+    $msg = $nextMode === '1'
+        ? 'Maintenance Mode enabled. All public website URLs now show the Scheduled Maintenance screen; only /admin works.'
+        : 'Maintenance Mode disabled. The public website is live again.';
+}
+if ($post && isset($_POST['maintenance_save'])) {
+    $nextMode = (($_POST['maintenance_mode'] ?? '') === '1') ? '1' : '0';
+    $prevMode = is_maintenance_mode(true) ? '1' : '0';
+    $customMsg = trim(is_string($_POST['maintenance_message'] ?? null) ? $_POST['maintenance_message'] : '');
+    $customMsg = str_replace("\0", '', $customMsg);
+    if (function_exists('mb_substr')) $customMsg = mb_substr($customMsg, 0, 300);
+    else $customMsg = substr($customMsg, 0, 300);
+    set_value('maintenance_mode', $nextMode);
+    set_value('maintenance_message', $customMsg);
+    is_maintenance_mode(true);
+    if ($nextMode !== $prevMode) {
+        audit_log($nextMode === '1' ? 'maintenance_on' : 'maintenance_off', 'security', null, $nextMode === '1' ? 'Enabled site maintenance mode' : 'Disabled site maintenance mode');
+    } else {
+        audit_log('maintenance_update', 'security', null, 'Updated maintenance settings');
+    }
+    $msg = $nextMode === '1'
+        ? 'Maintenance Mode saved & active. Only /admin is accessible until you turn it off.'
+        : 'Maintenance settings saved (site is currently live).';
+}
 function store_image($key) {
     $err = '';
     return store_media_upload($key, $err);
@@ -1117,7 +1150,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=22"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=23"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#024950" fill-opacity=".35"/><circle cx="150" cy="260" r="110" stroke="#53D6B0" stroke-opacity=".18" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -1151,11 +1184,25 @@ if (!$notifs) {
 echo '</div><div class="notif-pop-foot"><a href="/admin?view=messages">All Messages</a><a href="/admin?view=conversations">All Conversations</a></div></div></div>' . ($view === 'write-case-study' ? '' : '<a class="btn btn-sm" href="/admin?view=write-case-study">+ New case study</a>') . ($view === 'write' ? '' : '<a class="btn btn-sm btn-ghost" href="/admin?view=write">+ New post</a>') . '</div></div>';
 
 if ($view === 'dashboard') {
-    echo '<header class="dash-hero"><div><h1>Welcome back, <span aria-hidden="true">👋</span></h1><p class="dash-sub">Here\'s what\'s happening with your content and projects.</p></div></header>';
+    $maintOnDash = is_maintenance_mode();
+    echo '<header class="dash-hero"><div><h1>Welcome back, <span aria-hidden="true">👋</span></h1><p class="dash-sub">Here\'s what\'s happening with your content and projects.</p></div>'
+        . '<div class="dash-hero-actions"><form method="post" action="/admin" style="margin:0">' . $token
+        . '<input type="hidden" name="maintenance_mode" value="' . ($maintOnDash ? '0' : '1') . '">'
+        . '<button class="btn btn-sm ' . ($maintOnDash ? '' : 'btn-ghost') . '" name="maintenance_toggle"'
+        . ($maintOnDash ? '' : ' onclick="return confirm(\'Enable Maintenance Mode? Visitors will see only the maintenance screen and all public links will be hidden.\')"')
+        . '>' . ($maintOnDash ? 'Turn Off Maintenance (Go Live)' : 'Enable Maintenance Mode') . '</button></form>'
+        . '<a class="btn btn-sm btn-ghost" href="/admin?view=security#maintenance">Settings</a></div></header>';
 } else {
     echo '<header class="dash-page-head"><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1></header>';
 }
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
+if (is_maintenance_mode()) {
+    echo '<div class="sec-banner is-maint"><div><strong>Maintenance Mode is ACTIVE</strong><span>All public URLs show the Scheduled Maintenance screen (HTTP 503). Only <code>/admin</code> works.</span></div>'
+        . '<div class="head-actions">'
+        . '<a class="btn btn-sm btn-ghost" href="/admin?preview_maintenance=1" target="_blank">Preview screen ↗</a>'
+        . '<form method="post" action="/admin?view=' . h($view) . '" style="margin:0">' . $token . '<input type="hidden" name="maintenance_mode" value="0"><button class="btn btn-sm" name="maintenance_toggle">Go Live (Turn Off)</button></form>'
+        . '</div></div>';
+}
 if ($curAdminUser && empty($curAdminUser['totp_enabled']) && $view !== 'security') {
     echo '<div class="sec-banner"><div><strong>Authenticator not set up</strong><span>Pair your phone Authenticator app for two-factor protection.</span></div><a class="btn btn-sm" href="/admin?view=security#authenticator">Set up 2FA →</a></div>';
 }
@@ -1375,6 +1422,21 @@ JS;
     $backupLeft = is_array($backupArr) ? count($backupArr) : 0;
 
     echo '<div class="sec-grid">';
+
+    // 0. Site Maintenance Mode (Full-width control)
+    $maintOn = is_maintenance_mode();
+    $maintCustomMsg = (string)cfg('maintenance_message');
+    echo '<section id="maintenance" class="sec-card-wide"><div class="sec-head"><h2>Maintenance Mode</h2>'
+        . '<span class="sec-pill' . ($maintOn ? ' is-warn' : ' is-on') . '">' . ($maintOn ? 'Maintenance Active (503)' : 'Site Live (Public)') . '</span></div>'
+        . '<p class="gemini-note">When enabled, every public URL (Homepage, Services, Blog, Case Studies, Sitemaps, Feeds, AI Chat) serves only the Averpeak Scheduled Maintenance page with zero navigation links. Only <code>/admin</code> remains accessible.</p>'
+        . '<form method="post" action="/admin?view=security#maintenance">' . $token
+        . '<div class="grid-2col">'
+        . '<label>Website availability<select name="maintenance_mode"><option value="0"' . ($maintOn ? '' : ' selected') . '>Live — Public website accessible</option><option value="1"' . ($maintOn ? ' selected' : '') . '>Maintenance Mode — Lock all public pages (only /admin works)</option></select></label>'
+        . '<label>Custom maintenance message (optional)<input type="text" name="maintenance_message" maxlength="300" value="' . h($maintCustomMsg) . '" placeholder="Leave blank for default: Averpeak is temporarily offline..."></label>'
+        . '</div><div class="head-actions">'
+        . '<button class="btn" name="maintenance_save">Save Maintenance Settings</button>'
+        . '<a class="btn btn-ghost" href="/admin?preview_maintenance=1" target="_blank">Preview Maintenance Page ↗</a>'
+        . '</div></form></section>';
 
     // 1. Account & Change Password
     echo '<section><h2>Account &amp; Password</h2>'

@@ -12,6 +12,7 @@ require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/schema_templates.php';
 require_once __DIR__ . '/admin-media.php';
 require_once __DIR__ . '/discovery.php';
+require_once __DIR__ . '/maintenance.php';
 
 function db() {
     static $db;
@@ -1189,3 +1190,5 @@ function audit_log($action, $entity_type, $entity_id = null, $detail = '') {
         // Non-fatal so admin flows never fail if log write encounters an issue.
     }
 }
+
+maintenance_enforce();

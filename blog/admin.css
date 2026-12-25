@@ -95,7 +95,8 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4
 .notif-pop-foot{display:flex;justify-content:space-between;gap:.5rem;padding:.7rem 1rem;border-top:1px solid var(--line);background:var(--paper);font-size:.8rem;font-weight:600}
 .notif-pop-foot a{color:var(--accent)}
 .notif-pop-foot a:hover{text-decoration:underline}
-.dash-hero{margin-bottom:1.45rem}
+.dash-hero{justify-content:space-between;margin-bottom:1.45rem}
+.dash-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
 .dash-hero h1,.dash-page-head h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,3.4vw,2.65rem);margin:0 0 .25rem}
 .dash-sub{margin:0;color:var(--muted);font-size:.96rem}
 .dash-page-head{margin-bottom:1.25rem}
@@ -312,6 +313,8 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .sec-user-row strong{display:block;font-size:.94rem;color:var(--ink)}
 .sec-user-row small{display:block;font-size:.8rem;color:var(--muted)}
 .sec-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.85rem 1.1rem;margin-bottom:1.25rem;border-radius:12px;background:color-mix(in srgb,var(--amber) 18%,var(--card));border:1px solid var(--amber);color:var(--ink)}
+.sec-banner.is-maint{background:color-mix(in srgb,var(--bad) 11%,var(--card));border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.sec-card-wide{grid-column:1 / -1}
 .sec-banner strong{font-size:.92rem}
 .sec-banner span{font-size:.84rem;color:var(--muted);margin-left:.35rem}
 @media(max-width:960px){.sec-grid{grid-template-columns:1fr}.sec-codes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

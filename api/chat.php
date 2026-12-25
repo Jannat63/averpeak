@@ -6,6 +6,7 @@
  * - Saves every conversation session and message into chat_sessions / chat_messages for Admin > Conversations.
  * - Optionally forwards lead alerts to Telegram if TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID are set.
  */
+define('MAINTENANCE_JSON_RESPONSE', true);
 require __DIR__ . '/../blog/lib.php';
 require __DIR__ . '/../blog/gemini.php';
 

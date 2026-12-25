@@ -644,6 +644,7 @@ function switchPricing(mode) {
       if (resolved) {
         e.preventDefault();
         select.value = resolved;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
         var subj = contactEl.querySelector('input[name="subject"]');
         if (subj && !subj.value.trim()) {
           var chosenText = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';

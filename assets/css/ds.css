@@ -4470,24 +4470,159 @@ section[id]{scroll-margin-top:84px}
 .price-card .price-cta { margin-top: auto; width: 100%; }
 .contact-form .cf-field select[data-plan-select],
 .contact .cf-field select[data-plan-select] {
+  appearance: none;
+  -webkit-appearance: none;
   display: block;
   width: 100%;
   min-height: 48px;
   margin-top: 0;
-  padding: 0.72rem 2.2rem 0.72rem 2.75rem;
+  padding: 0.72rem 2.5rem 0.72rem 2.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--ink);
   font: inherit;
   font-weight: 400;
+  cursor: pointer;
   transition: border-color 0.2s, background-color 0.2s;
 }
-.contact-form .cf-field select[data-plan-select]:focus,
-.contact .cf-field select[data-plan-select]:focus {
-  border-color: var(--green);
+.contact-form .cf-field select[data-plan-select].cf-native-select,
+.contact .cf-field select[data-plan-select].cf-native-select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.cf-select-wrap {
+  position: relative;
+  width: 100%;
+}
+.cf-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.68rem 0.95rem 0.68rem 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+.cf-select-btn:hover {
+  border-color: var(--line-strong);
   background: var(--surface);
 }
+.cf-select-wrap.is-open .cf-select-btn,
+.cf-select-btn:focus-visible {
+  border-color: var(--deep-teal);
+  background: var(--surface);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 28%, transparent);
+}
+.cf-select-val {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-select-chev {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.cf-select-wrap.is-open .cf-select-chev {
+  transform: rotate(180deg);
+  color: var(--deep-teal);
+}
+.cf-select-menu[hidden] { display: none; }
+.cf-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 80;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 0.4rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 48px -18px rgba(20, 43, 58, 0.28), 0 6px 16px -8px rgba(20, 43, 58, 0.14);
+  display: grid;
+  gap: 0.2rem;
+}
+.cf-select-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.58rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.cf-select-opt:hover,
+.cf-select-opt:focus-visible {
+  background: var(--soft-blue);
+  color: var(--ink-navy);
+  outline: 0;
+}
+.cf-select-opt.is-selected {
+  background: color-mix(in srgb, var(--mint) 22%, var(--white));
+  color: var(--ink-navy);
+  font-weight: 600;
+}
+.cf-select-opt-main {
+  flex: 1;
+  min-width: 0;
+}
+.cf-select-opt-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+.cf-select-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--soft-blue);
+  color: var(--deep-teal);
+  white-space: nowrap;
+}
+.cf-select-opt.is-selected .cf-select-tag {
+  background: var(--mint);
+  color: var(--ink-navy);
+}
+.cf-select-chk {
+  opacity: 0;
+  color: var(--deep-teal);
+  flex-shrink: 0;
+}
+.cf-select-opt.is-selected .cf-select-chk { opacity: 1; }
+[data-theme="dark"] .cf-select-wrap.is-open .cf-select-btn,
+[data-theme="dark"] .cf-select-btn:focus-visible { border-color: var(--mint); }
+[data-theme="dark"] .cf-select-opt:hover,
+[data-theme="dark"] .cf-select-opt:focus-visible { background: var(--tint); color: var(--white); }
+[data-theme="dark"] .cf-select-opt.is-selected { background: rgba(83, 214, 176, 0.16); color: var(--mint); }
+[data-theme="dark"] .cf-select-tag { background: var(--tint); color: var(--soft-blue); }
+[data-theme="dark"] .cf-select-chk { color: var(--mint); }
 .enquiry-next-box {
   margin-top: 1.1rem;
   padding: 1rem 1.15rem;

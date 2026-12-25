@@ -403,7 +403,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=50">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=51">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -490,7 +490,7 @@ function site_footer($show_privacy = false) {
 function page_end($show_privacy = false) {
     echo '</main>' . site_footer($show_privacy)
         . '<script src="/assets/js/consent.js?v=1"></script>'
-        . '<script src="/assets/js/motion.js?v=11"></script>'
+        . '<script src="/assets/js/motion.js?v=12"></script>'
         . '<script src="/assets/js/chat.js?v=2" defer></script>'
         . '<script>if(location.hash==="#privacy"){var d=document.getElementById("privacy");if(d)d.open=true;}</script>'
         . '</body></html>';
@@ -703,7 +703,7 @@ function contact_form_html(array $state, string $action, bool $withCardHeader = 
     $planOpts = contact_plan_options();
     $curPlan = (string)($in['plan_choice'] ?? '');
     $planIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg>';
-    $out .= '<label>Service / Plan (editable)<span class="cf-field"><span class="cf-field-ico">' . $planIco . '</span><select name="plan_choice" data-plan-select>';
+    $out .= '<label>Service / Plan<span class="cf-field cf-field--select"><span class="cf-field-ico">' . $planIco . '</span><select name="plan_choice" data-plan-select>';
     foreach ($planOpts as $pk => $pl) {
         $out .= '<option value="' . h($pk) . '"' . ($curPlan === $pk ? ' selected' : '') . '>' . h($pl) . '</option>';
     }

@@ -400,7 +400,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=45">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=46">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -472,6 +472,7 @@ function site_footer($show_privacy = false) {
             . '<div><strong>' . h($sp['name']) . '</strong><span>' . h($sp['expertise_line']) . '</span><div class="ft-links">' . $links . '</div></div></div>';
     }
     $o .= '</div></div>';
+    $o .= '<div class="ft-watermark" aria-hidden="true"><span>Averpeak</span></div>';
     if ($show_privacy) $o .= '<details class="ft-policy" id="privacy"><summary>Privacy information</summary><p>This website does not use advertising trackers. With your permission, Google Analytics (through Google Tag Manager) measures how the site is used; you can accept or decline in the cookie notice and change your choice under Cookie settings. Search and filters run locally against site content, and the private admin sign-in uses one essential session cookie. Hosting servers may keep standard technical logs. For details, read our <a href="' . privacy_url() . '">privacy information</a>.</p></details>';
     $ico = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4v12H4zM6 3a2.300 2.300 0 110 4.600A2.300 2.300 0 016 3zM10 9h3.800v1.700c.600-1 1.900-2 3.800-2 3 0 3.900 1.900 3.900 4.800V21h-4v-6.600c0-1.500-.300-2.600-1.800-2.600-1.600 0-1.900 1.200-1.900 2.700V21h-3.800z"/></svg>';
     $web = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';

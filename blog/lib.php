@@ -400,7 +400,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=41">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=42">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -537,6 +537,46 @@ function contact_guard_hit(string $kind, string $hash, bool $countSpam = false):
     }
 }
 
+function contact_plan_options(): array {
+    return [
+        '' => 'General Enquiry / Not sure yet',
+        'seo-starter' => 'SEO / AEO / GEO — Starter (from $299)',
+        'seo-growth' => 'SEO / AEO / GEO — Growth (from $599)',
+        'seo-authority' => 'SEO / AEO / GEO — Authority (from $999)',
+        'meta-launch' => 'Meta Ads — Launch (from $299 + ad spend)',
+        'meta-scale' => 'Meta Ads — Scale (from $599 + ad spend)',
+        'meta-dominate' => 'Meta Ads — Dominate (from $999 + ad spend)',
+        'aeo' => 'AEO Service (from $599)',
+        'geo' => 'GEO Service (from $999)',
+        'local-seo' => 'Local SEO & Google Business Profile',
+        'technical-seo' => 'Technical SEO Audit (from $299)',
+        'security-seo' => 'Security-Aware SEO',
+        'it-support' => 'IT Support & Systems',
+        'custom' => 'Custom Quote / Nonstandard Scope',
+    ];
+}
+
+function contact_resolve_plan_key(string $service, string $plan): string {
+    $s = strtolower(trim($service));
+    $p = strtolower(trim($plan));
+    if ($p === 'starter') return 'seo-starter';
+    if ($p === 'growth') return 'seo-growth';
+    if ($p === 'authority') return 'seo-authority';
+    if ($p === 'launch') return 'meta-launch';
+    if ($p === 'scale') return 'meta-scale';
+    if ($p === 'dominate') return 'meta-dominate';
+    if (strpos($s, 'custom') !== false) return 'custom';
+    if (strpos($s, 'meta') !== false) return 'meta-launch';
+    if (strpos($s, 'technical') !== false) return 'technical-seo';
+    if (strpos($s, 'security') !== false) return 'security-seo';
+    if (strpos($s, 'local') !== false) return 'local-seo';
+    if ($s === 'aeo') return 'aeo';
+    if ($s === 'geo') return 'geo';
+    if (strpos($s, 'it') !== false) return 'it-support';
+    if ($s === 'seo') return 'seo-starter';
+    return '';
+}
+
 function contact_process(string $redirectTo): array {
     if (!cfg('form_secret')) {
         q('REPLACE INTO settings VALUES (?,?)', ['form_secret', bin2hex(random_bytes(16))]);
@@ -548,8 +588,9 @@ function contact_process(string $redirectTo): array {
     $sent = isset($_GET['sent']);
     $prefillSvc = trim((string)($_GET['service'] ?? ''));
     $prefillPlan = trim((string)($_GET['plan'] ?? ''));
+    $prefillPlanKey = contact_resolve_plan_key($prefillSvc, $prefillPlan);
     $prefillSubject = $prefillSvc ? trim($prefillSvc . ($prefillPlan ? ' — ' . $prefillPlan . ' Package' : '')) : '';
-    $in = ['name' => '', 'email' => '', 'subject' => $prefillSubject, 'message' => '', 'website' => '', 'company_fax' => ''];
+    $in = ['name' => '', 'email' => '', 'plan_choice' => $prefillPlanKey, 'subject' => $prefillSubject, 'message' => '', 'website' => '', 'company_fax' => ''];
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
         foreach ($in as $k => $v) {
@@ -582,9 +623,16 @@ function contact_process(string $redirectTo): array {
             contact_guard_hit('spam', $ip, true);
             $note = $spamErr;
         } else {
+            $planMap = contact_plan_options();
+            $validPlanKey = isset($planMap[$in['plan_choice']]) ? $in['plan_choice'] : '';
+            $planLabel = $validPlanKey !== '' ? $planMap[$validPlanKey] : '';
             $cleanName = str_replace(["\r", "\n", "\0"], ' ', $in['name']);
             $cleanEmail = str_replace(["\r", "\n", "\0"], '', $in['email']);
-            $cleanSubj = str_replace(["\r", "\n", "\0"], ' ', $in['subject']);
+            $rawSubj = $in['subject'];
+            if ($planLabel !== '' && stripos($rawSubj, $planLabel) === false) {
+                $rawSubj = $rawSubj !== '' ? ($planLabel . ' · ' . $rawSubj) : $planLabel;
+            }
+            $cleanSubj = str_replace(["\r", "\n", "\0"], ' ', substr($rawSubj, 0, 180));
             $emailHash = hash('sha256', strtolower($cleanEmail));
             $dupHash = hash('sha256', strtolower($cleanEmail) . '|' . preg_replace('~\s+~', ' ', strtolower($in['message'])));
 
@@ -618,7 +666,7 @@ function contact_form_html(array $state, string $action, bool $withCardHeader = 
     }
     $t = time();
     $nonce = bin2hex(random_bytes(8));
-    $in = $state['in'] ?? ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
+    $in = $state['in'] ?? ['name' => '', 'email' => '', 'plan_choice' => '', 'subject' => '', 'message' => ''];
     $signFn = is_callable($state['sign'] ?? null) ? $state['sign'] : function () { return ''; };
     $out = '';
     if ($withCardHeader) {
@@ -649,6 +697,14 @@ function contact_form_html(array $state, string $action, bool $withCardHeader = 
     foreach ($fields as $k => $f) {
         $out .= '<label>' . h($f[0]) . '<span class="cf-field"><span class="cf-field-ico">' . $f[4] . '</span><input type="' . $f[1] . '" name="' . $k . '" value="' . h($in[$k]) . '" placeholder="' . h($f[3]) . '" ' . $f[2] . '></span></label>';
     }
+    $planOpts = contact_plan_options();
+    $curPlan = (string)($in['plan_choice'] ?? '');
+    $planIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5" stroke-linecap="round"/></svg>';
+    $out .= '<label>Service / Plan (editable)<span class="cf-field"><span class="cf-field-ico">' . $planIco . '</span><select name="plan_choice" data-plan-select>';
+    foreach ($planOpts as $pk => $pl) {
+        $out .= '<option value="' . h($pk) . '"' . ($curPlan === $pk ? ' selected' : '') . '>' . h($pl) . '</option>';
+    }
+    $out .= '</select></span></label>';
     $out .= '<label>Message<span class="cf-field cf-field--area"><span class="cf-field-ico">' . $msgIco . '</span><textarea name="message" rows="5" maxlength="5000" placeholder="Tell us about your website, goals, or timeline..." required>' . h($in['message']) . '</textarea></span></label>'
         . '<button class="btn cf-submit" type="submit">Send Message <span aria-hidden="true">→</span></button>'
         . '<p class="contact-privacy"><small>' . $lockIco . '<span>We respect your <a href="' . privacy_url() . '">privacy information</a>. No spam, ever.</span></small></p>'

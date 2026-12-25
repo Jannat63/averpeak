@@ -312,6 +312,7 @@ $renderCaseVisual = function (array $cs): string {
           <span class="hero-kpi-dot" aria-hidden="true"></span>
           <span><strong>76%</strong> Page-1 Rankings · <strong>4.2x</strong> Paid ROAS</span>
         </div>
+        <p class="hero-viz-note">Illustrative growth model · verified outcomes in case studies below</p>
       </div>
     </div>
   </div>
@@ -319,32 +320,28 @@ $renderCaseVisual = function (array $cs): string {
 
 <section class="cap-strip" aria-label="Core capabilities">
   <div class="wrap cap-strip-grid">
-    <p class="cap-strip-lead">A full-stack growth partner for modern brands.</p>
+    <p class="cap-strip-lead">Core disciplines</p>
     <div class="cap-items">
-      <a class="cap-item" href="/services#seo-ai">
+      <a class="cap-item" href="/services#seo">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/></svg>
-        <span>SEO &amp; AEO</span>
+        <span>SEO</span>
       </a>
-      <a class="cap-item" href="/services#seo-ai">
+      <a class="cap-item" href="/services#aeo">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 6h16v10H8l-4 4V6z" stroke-linejoin="round"/><path d="M9 10h6M9 13h4" stroke-linecap="round"/></svg>
+        <span>AEO</span>
+      </a>
+      <a class="cap-item" href="/services#geo">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.8 3.1 2.8 14.9 0 18M12 3c-2.8 3.1-2.8 14.9 0 18"/></svg>
-        <span>GEO &amp; Local SEO</span>
+        <span>GEO</span>
       </a>
-      <a class="cap-item" href="/services#tech-sec">
+      <a class="cap-item" href="/services#technical">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 19h16M6 15v-4M12 15V7M18 15v-6" stroke-linecap="round"/></svg>
         <span>Technical SEO</span>
       </a>
-      <a class="cap-item" href="/services#paid-social">
+      <a class="cap-item" href="/services#meta">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 14h3l8 4V6L7 10H4v4zM18 9.5a4 4 0 010 5" stroke-linejoin="round" stroke-linecap="round"/></svg>
-        <span>Meta &amp; Google Ads</span>
+        <span>Meta Ads</span>
       </a>
-      <a class="cap-item" href="/services#seo-ai">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M7 4h7l4 4v12H7V4z"/><path d="M14 4v4h4M10 12h5M10 16h5" stroke-linecap="round"/></svg>
-        <span>Content Strategy</span>
-      </a>
-    </div>
-    <div class="cap-stat">
-      <strong>100%</strong>
-      <span>Client-Focused Approach</span>
     </div>
   </div>
 </section>
@@ -434,9 +431,57 @@ $renderCaseVisual = function (array $cs): string {
       </div>
     </div>
 
-    <?php if ($showcaseCs): ?>
+    <?php if ($showcaseCs):
+      $heroCs = null;
+      foreach ($showcaseCs as $c) {
+          if (!empty($c['is_featured'])) { $heroCs = $c; break; }
+      }
+      if (!$heroCs) $heroCs = $showcaseCs[0];
+      $heroMetrics = cs_metrics($heroCs);
+      $heroMetric = null;
+      foreach ($heroMetrics as $hm) { if ($hm['show_on_card']) { $heroMetric = $hm; break; } }
+      if (!$heroMetric && $heroMetrics) $heroMetric = $heroMetrics[0];
+      $heroLeadKey = ($heroCs['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+      $heroLead = author($heroLeadKey);
+      $heroImg = $heroCs['hero_image'] ?: ($heroCs['card_image'] ?? '');
+      $heroAlt = $heroCs['hero_image_alt'] ?: ($heroCs['card_image_alt'] ?: $heroCs['title']);
+      $supportingCs = array_values(array_filter($showcaseCs, function ($c) use ($heroCs) { return (int)$c['id'] !== (int)$heroCs['id']; }));
+    ?>
+      <article class="cs-home-featured" data-specialist="<?= h($heroLeadKey) ?>" data-default="1">
+        <div class="cs-home-featured-copy">
+          <div class="cs-featured-badges">
+            <span class="pill cs-badge-feat">Featured Case Study</span>
+            <span class="pill"><?= h($heroCs['category_name'] ?? 'SEO') ?></span>
+            <a class="cs-showcase-owner" href="<?= h($heroLead['page']) ?>"><?= h($heroLead['name']) ?></a>
+          </div>
+          <h3><a href="/case-studies/<?= h($heroCs['slug']) ?>"><?= h($heroCs['title']) ?></a></h3>
+          <?php if (!empty($heroCs['summary'])): ?>
+            <p class="cs-home-featured-desc"><?= h($heroCs['summary']) ?></p>
+          <?php endif; ?>
+          <div class="cs-home-featured-meta">
+            <?php if ($heroMetric): ?>
+              <div class="cs-home-featured-stat">
+                <strong><?= h($heroMetric['value']) ?></strong>
+                <span><?= h($heroMetric['label']) ?><?= !empty($heroMetric['period']) ? ' · ' . h($heroMetric['period']) : '' ?></span>
+              </div>
+            <?php endif; ?>
+            <?php if (!empty($heroCs['duration'])): ?>
+              <span class="cs-home-featured-period"><?= h($heroCs['duration']) ?></span>
+            <?php endif; ?>
+          </div>
+          <span class="cs-showcase-cta cs-showcase-cta--light">Read Full Case Study <span aria-hidden="true">→</span></span>
+        </div>
+        <div class="cs-home-featured-media">
+          <?php if ($heroImg): ?>
+            <?= img($heroImg, $heroAlt, 'loading="lazy"') ?>
+          <?php else: ?>
+            <?= $renderCaseVisual($heroCs) ?>
+          <?php endif; ?>
+        </div>
+      </article>
+
       <div class="cs-home-grid" id="home-cs-grid">
-        <?php foreach ($showcaseCs as $cs):
+        <?php foreach ($supportingCs as $cs):
           $metrics = cs_metrics($cs);
           $cardMetric = null;
           foreach ($metrics as $m) {
@@ -462,7 +507,7 @@ $renderCaseVisual = function (array $cs): string {
               <?php if ($cardMetric): ?>
                 <div class="cs-showcase-stat">
                   <strong><?= h($cardMetric['value']) ?></strong>
-                  <span><?= h($cardMetric['label']) ?></span>
+                  <span><?= h($cardMetric['label']) ?><?= !empty($cardMetric['period']) ? ' · ' . h($cardMetric['period']) : '' ?></span>
                 </div>
               <?php endif; ?>
               <span class="cs-showcase-cta">View Case Study <span aria-hidden="true">→</span></span>
@@ -488,7 +533,7 @@ $renderCaseVisual = function (array $cs): string {
         <p class="eyebrow">Growth Reels</p>
         <h2 id="reels-heading">Strategy &amp; execution in under 60 seconds.</h2>
       </div>
-      <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Hover to preview or click to watch with sound.</p>
+      <p class="section-head-note">Quick breakdowns on search visibility, AI answers, and campaign performance. Click any reel to open the player.</p>
     </div>
 
     <div class="reels-grid">
@@ -498,14 +543,13 @@ $renderCaseVisual = function (array $cs): string {
             <img class="reel-thumb" src="https://i.ytimg.com/vi/<?= h($ytId) ?>/hq720.jpg" data-yt-id="<?= h($ytId) ?>" alt="<?= h($reelTitle) ?>" loading="lazy" decoding="async">
             <div class="reel-scrim" aria-hidden="true"></div>
             <span class="reel-pill"><?= h($reelTag) ?></span>
-            <button type="button" class="reel-trigger" aria-label="Play <?= h($reelTitle) ?>">
+            <span class="reel-dur">Short</span>
+            <button type="button" class="reel-trigger" aria-label="Open <?= h($reelTitle) ?> video player" data-reel-title="<?= h($reelTitle) ?>" data-reel-tag="<?= h($reelTag) ?>">
               <span class="reel-play-btn" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
               </span>
-              <span class="reel-hover-hint">Hover or click to play</span>
+              <span class="reel-hover-hint">Watch reel</span>
             </button>
-            <div class="reel-embed" hidden></div>
-            <button type="button" class="reel-stop" aria-label="Close video preview" hidden>&times;</button>
           </div>
           <div class="reel-meta">
             <span class="reel-num">0<?= $idx + 1 ?></span>
@@ -515,6 +559,20 @@ $renderCaseVisual = function (array $cs): string {
       <?php endforeach; ?>
     </div>
   </div>
+
+  <div class="reel-modal" id="reel-modal" role="dialog" aria-modal="true" aria-labelledby="reel-modal-title" hidden>
+    <div class="reel-modal-backdrop" data-reel-close></div>
+    <div class="reel-modal-dialog">
+      <div class="reel-modal-head">
+        <div>
+          <span class="reel-modal-tag" id="reel-modal-tag"></span>
+          <h3 id="reel-modal-title"></h3>
+        </div>
+        <button type="button" class="reel-modal-close" id="reel-modal-close" aria-label="Close video player">&times;</button>
+      </div>
+      <div class="reel-modal-frame" id="reel-modal-frame"></div>
+    </div>
+  </div>
 </section>
 <?php endif; ?>
 
@@ -522,7 +580,6 @@ $renderCaseVisual = function (array $cs): string {
 (function () {
   var cards = document.querySelectorAll('.reel-card[data-yt-id]');
   if (!cards.length) return;
-  var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   cards.forEach(function (card) {
     var img = card.querySelector('.reel-thumb');
@@ -540,85 +597,64 @@ $renderCaseVisual = function (array $cs): string {
     });
   });
 
-  function stopCard(card) {
-    clearTimeout(card._hoverTimer);
-    var embed = card.querySelector('.reel-embed');
-    var stopBtn = card.querySelector('.reel-stop');
-    card.classList.remove('is-previewing', 'is-playing');
-    if (embed) {
-      embed.textContent = '';
-      embed.hidden = true;
-    }
-    if (stopBtn) stopBtn.hidden = true;
+  var modal = document.getElementById('reel-modal');
+  var frameWrap = document.getElementById('reel-modal-frame');
+  var modalTitle = document.getElementById('reel-modal-title');
+  var modalTag = document.getElementById('reel-modal-tag');
+  var closeBtn = document.getElementById('reel-modal-close');
+  var lastTrigger = null;
+
+  function closeModal() {
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if (frameWrap) frameWrap.textContent = '';
+    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
   }
 
-  function mountIframe(card, muted) {
-    var id = card.getAttribute('data-yt-id');
-    var embed = card.querySelector('.reel-embed');
-    if (!id || !embed) return;
-    var cur = embed.querySelector('iframe');
-    var wantMute = muted ? '1' : '0';
-    if (cur && cur.getAttribute('data-mute') === wantMute) return;
-
-    var title = (card.querySelector('h3') ? card.querySelector('h3').textContent : 'Averpeak reel');
+  function openModal(id, title, tag, triggerEl) {
+    if (!modal || !frameWrap) return;
+    lastTrigger = triggerEl || null;
+    if (modalTitle) modalTitle.textContent = title || 'Growth Reel';
+    if (modalTag) modalTag.textContent = tag || 'Averpeak';
     var iframe = document.createElement('iframe');
-    iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id)
-      + '?autoplay=1&mute=' + wantMute + '&playsinline=1&rel=0&modestbranding=1';
-    iframe.title = title;
-    iframe.setAttribute('data-mute', wantMute);
+    iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1';
+    iframe.title = title || 'Averpeak reel';
     iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
     iframe.setAttribute('allowfullscreen', '');
-    embed.textContent = '';
-    embed.appendChild(iframe);
-    embed.hidden = false;
+    frameWrap.textContent = '';
+    frameWrap.appendChild(iframe);
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (closeBtn) closeBtn.focus();
   }
 
   cards.forEach(function (card) {
     var trigger = card.querySelector('.reel-trigger');
-    var stopBtn = card.querySelector('.reel-stop');
+    if (!trigger) return;
+    trigger.addEventListener('click', function () {
+      openModal(
+        card.getAttribute('data-yt-id'),
+        trigger.getAttribute('data-reel-title') || '',
+        trigger.getAttribute('data-reel-tag') || '',
+        trigger
+      );
+    });
+  });
 
-    if (canHover) {
-      card.addEventListener('mouseenter', function () {
-        if (card.classList.contains('is-playing')) return;
-        clearTimeout(card._hoverTimer);
-        card._hoverTimer = setTimeout(function () {
-          if (card.classList.contains('is-playing')) return;
-          card.classList.add('is-previewing');
-          mountIframe(card, true);
-        }, 160);
-      });
-      card.addEventListener('mouseleave', function () {
-        clearTimeout(card._hoverTimer);
-        if (!card.classList.contains('is-playing')) {
-          stopCard(card);
-        }
-      });
-    }
-
-    if (trigger) {
-      trigger.addEventListener('click', function () {
-        clearTimeout(card._hoverTimer);
-        cards.forEach(function (other) {
-          if (other !== card) stopCard(other);
-        });
-        card.classList.remove('is-previewing');
-        card.classList.add('is-playing');
-        mountIframe(card, false);
-        if (stopBtn) stopBtn.hidden = false;
-      });
-    }
-
-    if (stopBtn) {
-      stopBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        stopCard(card);
-      });
-    }
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target && e.target.hasAttribute('data-reel-close')) closeModal();
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
   });
 })();
 </script>
 
-<section class="section-band process-cta-band" aria-labelledby="process-heading">
+<section class="section-band process-cta-band process-dark-band" aria-labelledby="process-heading">
   <div class="wrap process-cta-grid">
     <div class="process-panel">
       <p class="eyebrow">Our Process</p>

@@ -29,32 +29,32 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
         </div>
       </div>
 
-      <aside class="svc-dash-card" aria-label="Performance snapshot across client engagements">
+      <aside class="svc-dash-card" aria-label="Growth discipline overview">
         <div class="svc-dash-head">
-          <span>Verified Performance Snapshot</span>
-          <span class="pill">Primary Data</span>
+          <span>Growth Architecture</span>
+          <span class="pill">4 Core Pillars</span>
         </div>
         <div class="svc-dash-row">
-          <div class="svc-dash-lbl"><span>Organic Traffic</span><b class="up">▲ +230%</b></div>
+          <div class="svc-dash-lbl"><span>Organic Search &amp; Technical SEO</span><b class="up">Compound</b></div>
           <svg viewBox="0 0 200 44" class="svc-dash-spark" preserveAspectRatio="none" aria-hidden="true">
             <polyline points="0,38 30,32 60,34 90,22 120,24 150,10 200,4"/>
           </svg>
         </div>
         <div class="svc-dash-row">
-          <div class="svc-dash-lbl"><span>Keywords in Top 10</span><b class="up">▲ 200+</b></div>
+          <div class="svc-dash-lbl"><span>Answer &amp; Generative Engines (AEO · GEO)</span><b class="up">Citations</b></div>
           <div class="svc-dash-bars" aria-hidden="true">
             <i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:72%"></i><i style="height:92%"></i>
           </div>
         </div>
         <div class="svc-dash-row">
-          <div class="svc-dash-lbl"><span>Meta Ads ROAS</span><b class="up">4.2x</b></div>
+          <div class="svc-dash-lbl"><span>Paid Social &amp; Attribution (Meta Ads)</span><b class="up">ROAS</b></div>
           <svg viewBox="0 0 200 44" class="svc-dash-spark svc-dash-spark--olive" preserveAspectRatio="none" aria-hidden="true">
             <polyline points="0,32 30,27 60,30 90,19 120,21 150,9 200,6"/>
           </svg>
         </div>
         <div class="svc-dash-foot">
           <span>Led by <a href="<?= h($ahsan['page']) ?>"><?= h($ahsan['name']) ?></a> &amp; <a href="<?= h($siam['page']) ?>"><?= h($siam['name']) ?></a></span>
-          <a class="text-link" href="/case-studies/">See Proof ↗</a>
+          <a class="text-link" href="#proof">Verified Proof ↓</a>
         </div>
       </aside>
     </div>
@@ -64,41 +64,42 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
 <section class="section-band" id="choose">
   <div class="wrap">
     <div class="svc-head">
-      <p class="eyebrow">Find Your Fit</p>
-      <h2>What do you need most right now?</h2>
-      <p class="svc-sub">Start with your business goal. Each path connects directly to deliverables, pricing, and verified case studies.</p>
+      <p class="eyebrow">Core Pillars</p>
+      <h2>Four primary growth disciplines</h2>
+      <p class="svc-sub">Start with the core channel you need most. Each pillar connects directly to deliverables, pricing, and verified case studies.</p>
     </div>
-    <div class="hub-choose-grid">
+    <div class="hub-choose-grid hub-choose-grid--4">
       <div class="hub-choose">
         <span class="hub-choose-ico" aria-hidden="true">01</span>
-        <a class="hub-choose-main" href="#seo">Get found on Google</a>
-        <p>Organic rankings, commercial traffic, and Google Map Pack visibility.</p>
-        <div class="hub-choose-more"><a href="#seo">SEO</a><a href="#local">Local SEO</a></div>
+        <a class="hub-choose-main" href="#seo">SEO — Search Engine Optimization</a>
+        <p>Rank higher for commercial keywords and turn organic search into compounding revenue.</p>
+        <div class="hub-choose-more"><a href="#seo">Explore SEO →</a></div>
       </div>
       <div class="hub-choose">
         <span class="hub-choose-ico" aria-hidden="true">02</span>
-        <a class="hub-choose-main" href="#aeo">Get cited in AI answers</a>
-        <p>Featured snippets, AI Overviews, and ChatGPT / Gemini recommendations.</p>
-        <div class="hub-choose-more"><a href="#aeo">AEO</a><a href="#geo">GEO</a></div>
+        <a class="hub-choose-main" href="#aeo">AEO — Answer Engine Optimization</a>
+        <p>Win featured snippets, People Also Ask boxes, and direct-answer placements.</p>
+        <div class="hub-choose-more"><a href="#aeo">Explore AEO →</a></div>
       </div>
       <div class="hub-choose">
-        <span class="hub-choose-ico hub-choose-ico--alt" aria-hidden="true">03</span>
-        <a class="hub-choose-main" href="#meta">Get leads from Meta Ads</a>
-        <p>Facebook &amp; Instagram acquisition structured around CPA and ROAS.</p>
-        <div class="hub-choose-more"><a href="#meta">Meta Ads</a><a href="#together">SEO + Ads</a></div>
+        <span class="hub-choose-ico" aria-hidden="true">03</span>
+        <a class="hub-choose-main" href="#geo">GEO — Generative Engine Optimization</a>
+        <p>Build entity authority and structured citations so AI assistants recommend your brand.</p>
+        <div class="hub-choose-more"><a href="#geo">Explore GEO →</a></div>
       </div>
       <div class="hub-choose">
-        <span class="hub-choose-ico" aria-hidden="true">04</span>
-        <a class="hub-choose-main" href="#technical">Fix or protect my website</a>
-        <p>Crawlability, Core Web Vitals, schema, and security hygiene.</p>
-        <div class="hub-choose-more"><a href="#technical">Technical SEO</a><a href="#cyber">Security-Aware SEO</a></div>
+        <span class="hub-choose-ico hub-choose-ico--alt" aria-hidden="true">04</span>
+        <a class="hub-choose-main" href="#meta">Meta Ads — Paid Social</a>
+        <p>Profitable Facebook &amp; Instagram acquisition with CAPI tracking and creative testing.</p>
+        <div class="hub-choose-more"><a href="#meta">Explore Meta Ads →</a></div>
       </div>
-      <div class="hub-choose">
-        <span class="hub-choose-ico" aria-hidden="true">05</span>
-        <a class="hub-choose-main" href="#it">Keep my systems running</a>
-        <p>Network setup, server administration, backups, and IT troubleshooting.</p>
-        <div class="hub-choose-more"><a href="#it">IT Support &amp; Systems</a></div>
-      </div>
+    </div>
+    <div class="hub-choose-support" aria-label="Supporting specialist services">
+      <span class="hub-choose-support-lbl">Supporting Services:</span>
+      <a href="#technical">Technical SEO</a>
+      <a href="#local">Local SEO</a>
+      <a href="#cyber">Security-Aware SEO</a>
+      <a href="#it">IT Systems &amp; Support</a>
     </div>
   </div>
 </section>
@@ -273,6 +274,45 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
       <h2>Results, service by service</h2>
       <p class="svc-sub">Every figure below links to a documented Averpeak case study showing the baseline, sequence of work, and source data.</p>
     </div>
+    <?php
+    $svcCases = function_exists('live_case_studies') ? live_case_studies() : [];
+    $svcFeat = null;
+    foreach ($svcCases as $sc) {
+        if (!empty($sc['is_featured'])) { $svcFeat = $sc; break; }
+    }
+    if (!$svcFeat && $svcCases) $svcFeat = $svcCases[0];
+    if ($svcFeat):
+        $svcFeatMetrics = function_exists('cs_metrics') ? cs_metrics($svcFeat) : [];
+        $svcFeatMetric = $svcFeatMetrics[0] ?? null;
+        $svcFeatLeadKey = ($svcFeat['lead_specialist'] ?? 'ahsan') === 'siam' ? 'siam' : 'ahsan';
+        $svcFeatLead = author($svcFeatLeadKey);
+        $svcFeatImg = $svcFeat['hero_image'] ?: ($svcFeat['card_image'] ?? '');
+        $svcFeatAlt = $svcFeat['hero_image_alt'] ?: ($svcFeat['card_image_alt'] ?: $svcFeat['title']);
+    ?>
+      <article class="svc-featured-cs">
+        <div class="svc-featured-cs-copy">
+          <div class="cs-featured-badges">
+            <span class="pill cs-badge-feat">Featured Case Study</span>
+            <span class="pill"><?= h($svcFeat['category_name'] ?? 'SEO') ?></span>
+            <a class="cs-showcase-owner" href="<?= h($svcFeatLead['page']) ?>"><?= h($svcFeatLead['name']) ?></a>
+          </div>
+          <h3><a href="/case-studies/<?= h($svcFeat['slug']) ?>"><?= h($svcFeat['title']) ?></a></h3>
+          <?php if ($svcFeatMetric): ?>
+            <div class="cs-featured-stat">
+              <strong><?= h($svcFeatMetric['value']) ?></strong>
+              <span><?= h($svcFeatMetric['label']) ?><?php if (!empty($svcFeat['duration_label'])): ?> · <?= h($svcFeat['duration_label']) ?><?php endif; ?></span>
+            </div>
+          <?php endif; ?>
+          <p><?= h($svcFeat['summary']) ?></p>
+          <a class="btn btn-primary" href="/case-studies/<?= h($svcFeat['slug']) ?>">Read Full Case Study →</a>
+        </div>
+        <?php if ($svcFeatImg): ?>
+          <a class="svc-featured-cs-media" href="/case-studies/<?= h($svcFeat['slug']) ?>" aria-label="View <?= h($svcFeat['title']) ?>">
+            <img src="<?= h($svcFeatImg) ?>" alt="<?= h($svcFeatAlt) ?>" loading="lazy">
+          </a>
+        <?php endif; ?>
+      </article>
+    <?php endif; ?>
     <div class="svc-proof-grid">
       <article class="svc-proof">
         <span class="svc-proof-tag">Technical SEO · <?= h($ahsan['name']) ?></span>
@@ -523,7 +563,7 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
   </div>
 </section>
 
-<?= render_enquiry_section($contactState ?: ['note' => '', 'sent' => false, 'in' => ['name' => '', 'email' => '', 'subject' => '', 'message' => '']], '/services#contact', [
+<?= render_enquiry_section($contactState ?: ['note' => '', 'sent' => false, 'in' => ['name' => '', 'email' => '', 'subject' => '', 'plan_choice' => '', 'message' => '']], '/services#contact', [
     'eyebrow' => 'Project Enquiry',
     'heading_id' => 'svc-contact-heading',
     'lead' => 'Tell us which service or package fits your goals — SEO, AEO, GEO, Technical SEO, or Meta Ads. We review your website personally and reply with an actionable roadmap.',
@@ -562,6 +602,54 @@ function switchPricing(mode) {
   tabMeta.setAttribute('aria-selected', isSeo ? 'false' : 'true');
   tabMeta.setAttribute('aria-pressed', isSeo ? 'false' : 'true');
 }
+
+(function () {
+  var planMap = {
+    'starter': 'seo-starter',
+    'growth': 'seo-growth',
+    'authority': 'seo-authority',
+    'launch': 'meta-launch',
+    'scale': 'meta-scale',
+    'dominate': 'meta-dominate',
+    'aeo': 'aeo',
+    'geo': 'geo',
+    'local seo': 'local-seo',
+    'technical seo': 'technical-seo',
+    'security seo': 'security-seo',
+    'it support': 'it-support',
+    'custom': 'custom'
+  };
+  var select = document.querySelector('[data-plan-select]');
+  var contactEl = document.getElementById('contact');
+  if (!select || !contactEl) return;
+
+  document.querySelectorAll('a[href*="#contact"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var href = link.getAttribute('href') || '';
+      var qIndex = href.indexOf('?');
+      if (qIndex === -1) return;
+      var qStr = href.slice(qIndex + 1).split('#')[0];
+      var params = new URLSearchParams(qStr);
+      var rawPlan = (params.get('plan') || '').trim().toLowerCase();
+      var rawSvc = (params.get('service') || '').trim().toLowerCase();
+      var resolved = planMap[rawPlan] || planMap[rawSvc] || '';
+      if (resolved) {
+        e.preventDefault();
+        select.value = resolved;
+        var subj = contactEl.querySelector('input[name="subject"]');
+        if (subj && !subj.value.trim()) {
+          var chosenText = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';
+          if (chosenText) subj.value = 'Enquiry: ' + chosenText;
+        }
+        contactEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(function () {
+          var nameInput = contactEl.querySelector('input[name="name"]');
+          if (nameInput) nameInput.focus({ preventScroll: true });
+        }, 350);
+      }
+    });
+  });
+})();
 </script>
 <?php
 }

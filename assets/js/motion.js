@@ -96,7 +96,7 @@
   var csTabs = document.querySelectorAll('[data-cs-filter]');
   var csGrid = document.getElementById('home-cs-grid');
   if (csTabs.length && csGrid) {
-    var csCards = Array.prototype.slice.call(csGrid.querySelectorAll('.cs-showcase-card'));
+    var csCards = Array.prototype.slice.call(document.querySelectorAll('.cs-home-featured, #home-cs-grid .cs-showcase-card'));
     csTabs.forEach(function (btn) {
       btn.addEventListener('click', function () {
         var mode = btn.getAttribute('data-cs-filter') || 'all';

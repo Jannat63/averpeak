@@ -7,8 +7,11 @@ require_once __DIR__ . '/admin-media.php';
 require_once __DIR__ . '/admin-menu.php';
 require __DIR__ . '/gemini.php';
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+define('ADMIN_SESSION_IDLE_TTL', 3600);  // 60 minutes idle timeout
+define('ADMIN_SESSION_MAX_TTL', 28800);  // 8 hours absolute session limit
 @ini_set('session.use_strict_mode', '1');
 @ini_set('session.use_only_cookies', '1');
+@ini_set('session.gc_maxlifetime', (string)ADMIN_SESSION_MAX_TTL);
 session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => $isHttps]);
 session_start();
 header('X-Robots-Tag: noindex, nofollow');
@@ -21,12 +24,83 @@ $local = PHP_SAPI === 'cli-server';
 $ready = config() || $local;
 $hash = $ready ? cfg('admin_hash') : '';
 function set_value($k, $v) { q('REPLACE INTO settings VALUES (?,?)', [$k, $v]); }
-$_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
+function admin_session_expired_message(string $code): string {
+    if ($code === 'idle') return 'Your session timed out after 60 minutes of inactivity. Please sign in again.';
+    if ($code === 'max') return 'Your 8-hour session limit has been reached. Please sign in again.';
+    return 'Your admin session has expired. Please sign in again.';
+}
+function admin_session_evaluate(array $sess, int $now): array {
+    if (empty($sess['in'])) {
+        return ['active' => false, 'code' => 'none', 'idle_remaining' => 0, 'abs_remaining' => 0];
+    }
+    $loginAt = (int)($sess['login_at'] ?? 0);
+    $lastActive = (int)($sess['last_active'] ?? 0);
+    if ($loginAt <= 0 || $lastActive <= 0) {
+        return ['active' => false, 'code' => 'expired', 'idle_remaining' => 0, 'abs_remaining' => 0];
+    }
+    $absAt = $loginAt + ADMIN_SESSION_MAX_TTL;
+    $idleAt = $lastActive + ADMIN_SESSION_IDLE_TTL;
+    if ($now >= $absAt || $now >= $idleAt) {
+        $code = ($absAt <= $idleAt && $now >= $absAt) ? 'max' : 'idle';
+        return ['active' => false, 'code' => $code, 'idle_remaining' => 0, 'abs_remaining' => 0];
+    }
+    $absLeft = max(0, $absAt - $now);
+    $idleLeft = min($absLeft, max(0, $idleAt - $now));
+    return ['active' => true, 'code' => 'ok', 'idle_remaining' => $idleLeft, 'abs_remaining' => $absLeft];
+}
+$nowTs = time();
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $postedCsrf = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
-if ($post && !hash_equals($_SESSION['csrf'], $postedCsrf)) { http_response_code(403); exit('Session expired. Go back and reload.'); }
-$token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
+$isAjaxReq = isset($_GET['session_ping']) || ($post && (isset($_POST['notif_mark_read']) || isset($_POST['gemini_action']) || isset($_FILES['inline']) || isset($_POST['session_touch'])));
+$csrfOk = !$post || (!empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $postedCsrf));
+$sessionState = admin_session_evaluate($_SESSION, $nowTs);
+$expiredCode = '';
 $msg = '';
+if (!empty($_SESSION['in']) && !$sessionState['active']) {
+    $expiredCode = $sessionState['code'];
+    audit_log('session_expired', 'security', null, 'Session ended (' . $expiredCode . ')');
+    $_SESSION = [];
+    session_regenerate_id(true);
+    $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    $msg = admin_session_expired_message($expiredCode);
+    if ($isAjaxReq) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'expired' => true, 'code' => $expiredCode, 'error' => $msg]);
+        exit;
+    }
+    if ($post && !isset($_POST['login'])) {
+        http_response_code(401);
+    }
+} elseif ($post && !$csrfOk) {
+    if ($isAjaxReq) {
+        http_response_code(empty($_SESSION['in']) ? 401 : 403);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'expired' => empty($_SESSION['in']), 'code' => 'expired', 'error' => 'Session expired. Please sign in again.']);
+        exit;
+    }
+    if (empty($_SESSION['in']) && !isset($_POST['login'])) {
+        http_response_code(401);
+        $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
+        $msg = admin_session_expired_message('expired');
+    } else {
+        http_response_code(403);
+        exit('Session expired. Go back and reload.');
+    }
+}
+$_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
+$token = '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
+if (isset($_GET['session_ping'])) {
+    header('Content-Type: application/json');
+    if (empty($_SESSION['in']) || !$sessionState['active']) {
+        http_response_code(401);
+        $code = $expiredCode ?: 'expired';
+        echo json_encode(['ok' => false, 'expired' => true, 'code' => $code, 'error' => admin_session_expired_message($code)]);
+    } else {
+        echo json_encode(['ok' => true, 'idle_remaining' => $sessionState['idle_remaining'], 'abs_remaining' => $sessionState['abs_remaining']]);
+    }
+    exit;
+}
 $lockSalt = cfg('form_secret') ?: __DIR__;
 $lock = __DIR__ . '/data/fails-' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $lockSalt), 0, 16);
 $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
@@ -40,10 +114,23 @@ if ($post && isset($_POST['login']) && $ready) {
     elseif (!$local && (strlen(config()['setup_key'] ?? '') < 12 || !hash_equals((string)config()['setup_key'], $setupKeyInput))) $msg = 'Setup key is incorrect (it needs 12+ characters in config.php).';
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pw) < 10) $msg = 'Enter a valid email and a password of 10+ characters.';
     else { set_value('admin_email', $email); set_value('admin_hash', password_hash($pw, PASSWORD_DEFAULT)); $ok = true; }
-    if ($ok) { session_regenerate_id(true); $_SESSION['in'] = true; @unlink($lock); header('Location: /admin'); exit; }
+    if ($ok) {
+        session_regenerate_id(true);
+        $_SESSION['in'] = true;
+        $_SESSION['login_at'] = $nowTs;
+        $_SESSION['last_active'] = $nowTs;
+        $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        @unlink($lock);
+        audit_log('login', 'security');
+        header('Location: /admin');
+        exit;
+    }
     if ($fails < 5) { file_put_contents($lock, (string)($fails + 1), LOCK_EX); sleep(1); }
 }
 if (empty($_SESSION['in'])) {
+    if (!$msg && isset($_GET['expired'])) {
+        $msg = admin_session_expired_message((string)$_GET['expired']);
+    }
     $setup = $ready && !$hash;
     $mailIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round"/></svg>';
     $lockIco = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3" stroke-linecap="round"/></svg>';
@@ -72,6 +159,15 @@ if (empty($_SESSION['in'])) {
     }
     echo '</main></div></body></html>'; exit;
 }
+if ($post && isset($_POST['session_touch'])) {
+    $_SESSION['last_active'] = $nowTs;
+    $touched = admin_session_evaluate($_SESSION, $nowTs);
+    header('Content-Type: application/json');
+    echo json_encode(['ok' => true, 'idle_remaining' => $touched['idle_remaining'], 'abs_remaining' => $touched['abs_remaining']]);
+    exit;
+}
+$_SESSION['last_active'] = $nowTs;
+$sessionState = admin_session_evaluate($_SESSION, $nowTs);
 if ($post && isset($_POST['password_change'])) {
     $curPw = is_string($_POST['current'] ?? null) ? $_POST['current'] : '';
     $newPw = is_string($_POST['new'] ?? null) ? $_POST['new'] : '';
@@ -645,7 +741,100 @@ JS;
         . '</div></form></section>';
 }
 echo '</main>';
-echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';window.__ADMIN_CSRF=' . json_encode($_SESSION['csrf']) . ';</script>';
+echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';window.__ADMIN_CSRF=' . json_encode($_SESSION['csrf']) . ';window.__ADMIN_SESSION=' . json_encode(['idleLeft' => $sessionState['idle_remaining'], 'absLeft' => $sessionState['abs_remaining'], 'idleTtl' => ADMIN_SESSION_IDLE_TTL, 'maxTtl' => ADMIN_SESSION_MAX_TTL]) . ';</script>';
+echo <<<'JS'
+<script>
+(function(){
+  var s = window.__ADMIN_SESSION;
+  if (!s) return;
+  var now0 = Date.now();
+  var absDeadline = now0 + Math.max(0, Number(s.absLeft) || 0) * 1000;
+  var idleDeadline = Math.min(absDeadline, now0 + Math.max(0, Number(s.idleLeft) || 0) * 1000);
+  var idleTtlMs = Math.max(1000, (Number(s.idleTtl) || 3600) * 1000);
+  var lastTouchAt = now0;
+  var lastPingAt = 0;
+  var redirecting = false;
+
+  function forceSignIn(code) {
+    if (redirecting) return;
+    redirecting = true;
+    var mainEl = document.querySelector('.dash main');
+    if (mainEl) mainEl.style.visibility = 'hidden';
+    location.replace('/admin?expired=' + encodeURIComponent(code || 'expired'));
+  }
+
+  function verifyWithServer() {
+    var t = Date.now();
+    if (t >= absDeadline) { forceSignIn('max'); return; }
+    if (t >= idleDeadline) { forceSignIn('idle'); return; }
+    if (t - lastPingAt < 4000) return;
+    lastPingAt = t;
+    fetch('/admin?session_ping=1', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function(r){ return r.json().then(function(d){ return { status: r.status, data: d }; }); })
+      .then(function(res){
+        if (res.status === 401 || !res.data || !res.data.ok) {
+          forceSignIn((res.data && res.data.code) || 'expired');
+          return;
+        }
+        var cur = Date.now();
+        absDeadline = cur + (Number(res.data.abs_remaining) || 0) * 1000;
+        idleDeadline = Math.min(absDeadline, cur + (Number(res.data.idle_remaining) || 0) * 1000);
+      })
+      .catch(function(){});
+  }
+
+  function recordActivity() {
+    if (redirecting) return;
+    var t = Date.now();
+    if (t >= absDeadline) { forceSignIn('max'); return; }
+    if (t >= idleDeadline) { forceSignIn('idle'); return; }
+    idleDeadline = Math.min(absDeadline, t + idleTtlMs);
+    if (t - lastTouchAt >= 240000) {
+      lastTouchAt = t;
+      var fd = new FormData();
+      fd.append('csrf', window.__ADMIN_CSRF || '');
+      fd.append('session_touch', '1');
+      fetch('/admin', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(function(r){ return r.json().then(function(d){ return { status: r.status, data: d }; }); })
+        .then(function(res){
+          if (res.status === 401 || !res.data || !res.data.ok) {
+            forceSignIn((res.data && res.data.code) || 'expired');
+            return;
+          }
+          var cur = Date.now();
+          absDeadline = cur + (Number(res.data.abs_remaining) || 0) * 1000;
+          idleDeadline = Math.min(absDeadline, cur + (Number(res.data.idle_remaining) || 0) * 1000);
+        })
+        .catch(function(){});
+    }
+  }
+
+  ['pointerdown', 'keydown', 'input', 'change', 'scroll'].forEach(function(ev){
+    document.addEventListener(ev, recordActivity, { passive: true, capture: true });
+  });
+  function bindTiny(ed) {
+    if (!ed || typeof ed.on !== 'function') return;
+    ed.on('keydown input pointerdown change', recordActivity);
+  }
+  if (window.tinymce) {
+    if (Array.isArray(window.tinymce.editors)) window.tinymce.editors.forEach(bindTiny);
+    if (typeof window.tinymce.on === 'function') {
+      window.tinymce.on('AddEditor', function(e){ bindTiny(e && e.editor); });
+    }
+  }
+  window.addEventListener('pageshow', function(){ verifyWithServer(); });
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') verifyWithServer();
+  });
+  window.addEventListener('focus', verifyWithServer);
+  setInterval(function(){
+    var t = Date.now();
+    if (t >= absDeadline) forceSignIn('max');
+    else if (t >= idleDeadline) forceSignIn('idle');
+  }, 15000);
+})();
+</script>
+JS;
 echo <<<'JS'
 <script>
 (function(){

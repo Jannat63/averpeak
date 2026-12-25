@@ -1,6 +1,7 @@
 <?php
 define('NO_ANALYTICS', true); // never track the admin area
 require __DIR__ . '/lib.php';
+require __DIR__ . '/admin-auth.php';
 require __DIR__ . '/admin-cs.php';
 require __DIR__ . '/admin-pages.php';
 require_once __DIR__ . '/admin-media.php';
@@ -22,7 +23,8 @@ header('X-Frame-Options: DENY');
 if (strpos($_SERVER['REQUEST_URI'], '/blog/admin.php') === 0) { header('Location: /admin', true, 301); exit; }
 $local = PHP_SAPI === 'cli-server';
 $ready = config() || $local;
-$hash = $ready ? cfg('admin_hash') : '';
+if ($ready) admin_users_migrate();
+$hasUsers = $ready ? admin_has_any_user() : false;
 function set_value($k, $v) { q('REPLACE INTO settings VALUES (?,?)', [$k, $v]); }
 function admin_session_expired_message(string $code): string {
     if ($code === 'idle') return 'Your session timed out after 60 minutes of inactivity. Please sign in again.';
@@ -38,6 +40,9 @@ function admin_session_evaluate(array $sess, int $now): array {
     if ($loginAt <= 0 || $lastActive <= 0) {
         return ['active' => false, 'code' => 'expired', 'idle_remaining' => 0, 'abs_remaining' => 0];
     }
+    if (!empty($sess['admin_uid']) && !admin_user_by_id((int)$sess['admin_uid'])) {
+        return ['active' => false, 'code' => 'expired', 'idle_remaining' => 0, 'abs_remaining' => 0];
+    }
     $absAt = $loginAt + ADMIN_SESSION_MAX_TTL;
     $idleAt = $lastActive + ADMIN_SESSION_IDLE_TTL;
     if ($now >= $absAt || $now >= $idleAt) {
@@ -51,6 +56,7 @@ function admin_session_evaluate(array $sess, int $now): array {
 $nowTs = time();
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
 $postedCsrf = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
+$isAuthFormPost = $post && (isset($_POST['login']) || isset($_POST['verify_2fa']) || isset($_POST['complete_invite']));
 $isAjaxReq = isset($_GET['session_ping']) || ($post && (isset($_POST['notif_mark_read']) || isset($_POST['gemini_action']) || isset($_FILES['inline']) || isset($_POST['session_touch'])));
 $csrfOk = !$post || (!empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $postedCsrf));
 $sessionState = admin_session_evaluate($_SESSION, $nowTs);
@@ -69,17 +75,17 @@ if (!empty($_SESSION['in']) && !$sessionState['active']) {
         echo json_encode(['ok' => false, 'expired' => true, 'code' => $expiredCode, 'error' => $msg]);
         exit;
     }
-    if ($post && !isset($_POST['login'])) {
+    if ($post && !$isAuthFormPost) {
         http_response_code(401);
     }
 } elseif ($post && !$csrfOk) {
-    if ($isAjaxReq) {
+    if ($isAjaxReq || !empty($_POST['login_ajax'])) {
         http_response_code(empty($_SESSION['in']) ? 401 : 403);
         header('Content-Type: application/json');
-        echo json_encode(['ok' => false, 'expired' => empty($_SESSION['in']), 'code' => 'expired', 'error' => 'Session expired. Please sign in again.']);
+        echo json_encode(['ok' => false, 'expired' => empty($_SESSION['in']), 'code' => 'expired', 'error' => 'Session expired. Reload the page and try again.']);
         exit;
     }
-    if (empty($_SESSION['in']) && !isset($_POST['login'])) {
+    if (empty($_SESSION['in']) && !$isAuthFormPost) {
         http_response_code(401);
         $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16));
         $msg = admin_session_expired_message('expired');
@@ -101,27 +107,220 @@ if (isset($_GET['session_ping'])) {
     }
     exit;
 }
+if (isset($_GET['cancel_2fa']) && empty($_SESSION['in'])) {
+    unset($_SESSION['pending_2fa']);
+    header('Location: /admin');
+    exit;
+}
 $lockSalt = cfg('form_secret') ?: __DIR__;
 $lock = __DIR__ . '/data/fails-' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . $lockSalt), 0, 16);
 $fails = is_file($lock) && filemtime($lock) > time() - 900 ? (int)file_get_contents($lock) : 0;
+
+if ($post && isset($_POST['complete_invite']) && $ready && empty($_SESSION['in'])) {
+    $invToken = trim(is_string($_POST['invite_token'] ?? null) ? $_POST['invite_token'] : '');
+    $invRow = admin_invite_lookup($invToken);
+    $invErr = '';
+    if (!$invRow) {
+        $invErr = 'This one-time invite link is invalid, expired, or has already been used.';
+    } elseif (admin_user_count() >= ADMIN_MAX_USERS) {
+        $invErr = 'Maximum team accounts (' . ADMIN_MAX_USERS . ') already exist.';
+    } else {
+        $name = trim(is_string($_POST['name'] ?? null) ? $_POST['name'] : '');
+        $emailInput = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
+        $email = !empty($invRow['email']) ? strtolower(trim((string)$invRow['email'])) : $emailInput;
+        $pw = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $pw2 = is_string($_POST['password_confirm'] ?? null) ? $_POST['password_confirm'] : '';
+        $totpCode = is_string($_POST['totp_code'] ?? null) ? $_POST['totp_code'] : '';
+        $invSessKey = 'invite_totp_' . (int)$invRow['id'];
+        $invSecret = (string)($_SESSION[$invSessKey] ?? '');
+        $matchedStep = 0;
+
+        if ($name === '' || strlen($name) > 80) {
+            $invErr = 'Enter your name (up to 80 characters).';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $invErr = 'Enter a valid email address.';
+        } elseif (admin_user_by_email($email)) {
+            $invErr = 'That email already belongs to an admin account.';
+        } elseif (strlen($pw) < 10) {
+            $invErr = 'Password must be at least 10 characters.';
+        } elseif (!hash_equals($pw, $pw2)) {
+            $invErr = 'Passwords do not match.';
+        } elseif ($invSecret === '' || !totp_verify($invSecret, $totpCode, 0, $matchedStep)) {
+            $invErr = 'Enter the valid 6-digit code from your phone Authenticator app.';
+        } else {
+            [$plainCodes, $hashedCodes] = totp_generate_backup_codes(8);
+            $pwHash = password_hash($pw, PASSWORD_DEFAULT);
+            $nowStr = date('Y-m-d H:i:s');
+            q(
+                'INSERT INTO admin_users (name, email, password_hash, role, totp_secret, totp_enabled, last_totp_step, backup_codes_json, is_active, created_at, last_login_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                [$name, $email, $pwHash, 'member', $invSecret, 1, $matchedStep, json_encode($hashedCodes), 1, $nowStr, $nowStr]
+            );
+            $newUid = (int)db()->lastInsertId();
+            q('UPDATE admin_invites SET used_at=?, used_by=? WHERE id=?', [$nowStr, $newUid, (int)$invRow['id']]);
+            unset($_SESSION[$invSessKey], $_SESSION['pending_2fa']);
+            session_regenerate_id(true);
+            $_SESSION['in'] = true;
+            $_SESSION['admin_uid'] = $newUid;
+            $_SESSION['admin_email'] = $email;
+            $_SESSION['admin_name'] = $name;
+            $_SESSION['admin_role'] = 'member';
+            $_SESSION['login_at'] = $nowTs;
+            $_SESSION['last_active'] = $nowTs;
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+            $_SESSION['flash_backup_codes'] = $plainCodes;
+            audit_log('invite_accepted', 'security', $newUid, $email);
+            if (!empty($_POST['login_ajax'])) {
+                header('Content-Type: application/json');
+                echo json_encode(['ok' => true, 'redirect' => '/admin?view=security#authenticator']);
+                exit;
+            }
+            header('Location: /admin?view=security#authenticator');
+            exit;
+        }
+    }
+    $msg = $invErr;
+    if (!empty($_POST['login_ajax'])) {
+        http_response_code(400);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'error' => $invErr]);
+        exit;
+    }
+}
+
+if ($post && isset($_POST['verify_2fa']) && $ready && empty($_SESSION['in'])) {
+    $pend = $_SESSION['pending_2fa'] ?? null;
+    $err2fa = '';
+    if (!is_array($pend) || empty($pend['uid']) || (int)($pend['exp'] ?? 0) < $nowTs) {
+        unset($_SESSION['pending_2fa']);
+        $err2fa = 'Verification timed out. Please enter your email and password again.';
+    } elseif ($fails >= 5) {
+        unset($_SESSION['pending_2fa']);
+        $err2fa = 'Too many attempts. Try again in 15 minutes.';
+    } else {
+        $u = admin_user_by_id((int)$pend['uid']);
+        $codeInput = trim(is_string($_POST['totp_code'] ?? null) ? $_POST['totp_code'] : '');
+        if (!$u || empty($u['totp_enabled']) || empty($u['totp_secret'])) {
+            unset($_SESSION['pending_2fa']);
+            $err2fa = 'Account verification state changed. Please sign in again.';
+        } else {
+            $matchedStep = 0;
+            $ok2fa = totp_verify((string)$u['totp_secret'], $codeInput, (int)$u['last_totp_step'], $matchedStep);
+            $usedBackup = false;
+            $backups = json_decode((string)$u['backup_codes_json'], true);
+            if (!is_array($backups)) $backups = [];
+            if (!$ok2fa && totp_consume_backup_code($backups, $codeInput)) {
+                $ok2fa = true;
+                $usedBackup = true;
+            }
+            if ($ok2fa) {
+                $nowStr = date('Y-m-d H:i:s');
+                if ($usedBackup) {
+                    q('UPDATE admin_users SET backup_codes_json=?, last_login_at=? WHERE id=?', [json_encode(array_values($backups)), $nowStr, (int)$u['id']]);
+                } else {
+                    q('UPDATE admin_users SET last_totp_step=?, last_login_at=? WHERE id=?', [$matchedStep, $nowStr, (int)$u['id']]);
+                }
+                unset($_SESSION['pending_2fa']);
+                session_regenerate_id(true);
+                $_SESSION['in'] = true;
+                $_SESSION['admin_uid'] = (int)$u['id'];
+                $_SESSION['admin_email'] = (string)$u['email'];
+                $_SESSION['admin_name'] = (string)$u['name'];
+                $_SESSION['admin_role'] = (string)$u['role'];
+                $_SESSION['login_at'] = $nowTs;
+                $_SESSION['last_active'] = $nowTs;
+                $_SESSION['csrf'] = bin2hex(random_bytes(16));
+                @unlink($lock);
+                audit_log($usedBackup ? 'login_backup_code' : 'login_2fa', 'security', (int)$u['id'], (string)$u['email']);
+                if (!empty($_POST['login_ajax'])) {
+                    header('Content-Type: application/json');
+                    echo json_encode(['ok' => true, 'redirect' => '/admin']);
+                    exit;
+                }
+                header('Location: /admin');
+                exit;
+            }
+            $_SESSION['pending_2fa']['fails'] = (int)($pend['fails'] ?? 0) + 1;
+            if ($_SESSION['pending_2fa']['fails'] >= 5) {
+                unset($_SESSION['pending_2fa']);
+            }
+            if ($fails < 5) { file_put_contents($lock, (string)($fails + 1), LOCK_EX); sleep(1); }
+            $err2fa = $_SESSION['pending_2fa'] ?? null
+                ? 'Invalid Authenticator code. Check your phone clock and try again.'
+                : 'Too many invalid codes. Please sign in with your password again.';
+        }
+    }
+    $msg = $err2fa;
+    if (!empty($_POST['login_ajax'])) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['ok' => false, 'reset' => empty($_SESSION['pending_2fa']), 'error' => $err2fa]);
+        exit;
+    }
+}
+
 if ($post && isset($_POST['login']) && $ready) {
     $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
     $pw = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
     $setupKeyInput = is_string($_POST['setup_key'] ?? null) ? $_POST['setup_key'] : '';
+    $matchedUser = null;
     $ok = false;
     if ($fails >= 5) $msg = 'Too many attempts. Try again in 15 minutes.';
-    elseif ($hash) { $ok = hash_equals((string)cfg('admin_email'), $email) && password_verify($pw, $hash); if (!$ok) $msg = 'Email or password is incorrect.'; }
+    elseif ($hasUsers) {
+        $u = admin_user_by_email($email);
+        if ($u && password_verify($pw, (string)$u['password_hash'])) {
+            $ok = true;
+            $matchedUser = $u;
+        } else {
+            $msg = 'Email or password is incorrect.';
+        }
+    }
     elseif (!$local && (strlen(config()['setup_key'] ?? '') < 12 || !hash_equals((string)config()['setup_key'], $setupKeyInput))) $msg = 'Setup key is incorrect (it needs 12+ characters in config.php).';
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pw) < 10) $msg = 'Enter a valid email and a password of 10+ characters.';
-    else { set_value('admin_email', $email); set_value('admin_hash', password_hash($pw, PASSWORD_DEFAULT)); $ok = true; }
-    if ($ok) {
+    else {
+        $pwHash = password_hash($pw, PASSWORD_DEFAULT);
+        set_value('admin_email', $email);
+        set_value('admin_hash', $pwHash);
+        $nowStr = date('Y-m-d H:i:s');
+        q(
+            'INSERT INTO admin_users (name, email, password_hash, role, totp_secret, totp_enabled, last_totp_step, backup_codes_json, is_active, created_at, last_login_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            ['Owner', $email, $pwHash, 'owner', '', 0, 0, '[]', 1, $nowStr, $nowStr]
+        );
+        $matchedUser = admin_user_by_id((int)db()->lastInsertId());
+        $ok = (bool)$matchedUser;
+    }
+    if ($ok && $matchedUser) {
+        if (!empty($matchedUser['totp_enabled']) && !empty($matchedUser['totp_secret'])) {
+            session_regenerate_id(true);
+            $_SESSION['pending_2fa'] = [
+                'uid' => (int)$matchedUser['id'],
+                'email' => (string)$matchedUser['email'],
+                'name' => (string)$matchedUser['name'],
+                'exp' => $nowTs + 300,
+                'fails' => 0,
+            ];
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+            @unlink($lock);
+            if (!empty($_POST['login_ajax'])) {
+                header('Content-Type: application/json');
+                echo json_encode(['ok' => true, 'step' => '2fa', 'email' => (string)$matchedUser['email'], 'csrf' => $_SESSION['csrf']]);
+                exit;
+            }
+            header('Location: /admin');
+            exit;
+        }
+        q('UPDATE admin_users SET last_login_at=? WHERE id=?', [date('Y-m-d H:i:s'), (int)$matchedUser['id']]);
+        unset($_SESSION['pending_2fa']);
         session_regenerate_id(true);
         $_SESSION['in'] = true;
+        $_SESSION['admin_uid'] = (int)$matchedUser['id'];
+        $_SESSION['admin_email'] = (string)$matchedUser['email'];
+        $_SESSION['admin_name'] = (string)$matchedUser['name'];
+        $_SESSION['admin_role'] = (string)$matchedUser['role'];
         $_SESSION['login_at'] = $nowTs;
         $_SESSION['last_active'] = $nowTs;
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
         @unlink($lock);
-        audit_log('login', 'security');
+        audit_log('login', 'security', (int)$matchedUser['id'], (string)$matchedUser['email']);
         if (!empty($_POST['login_ajax'])) {
             header('Content-Type: application/json');
             echo json_encode(['ok' => true, 'redirect' => '/admin']);
@@ -142,9 +341,26 @@ if (empty($_SESSION['in'])) {
     if (!$msg && isset($_GET['expired'])) {
         $msg = admin_session_expired_message((string)$_GET['expired']);
     }
-    $setup = $ready && !$hash;
-    $btnText = $setup ? 'Create account' : 'Sign in';
-    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . ($setup ? 'Create account' : 'Sign in') . ' | Averpeak</title>' . favicon_links();
+    $inviteTokenGet = trim(is_string($_GET['invite'] ?? null) ? $_GET['invite'] : (is_string($_POST['invite_token'] ?? null) ? $_POST['invite_token'] : ''));
+    $inviteRow = ($ready && $inviteTokenGet !== '') ? admin_invite_lookup($inviteTokenGet) : null;
+    $isInviteMode = $inviteTokenGet !== '';
+    $inviteValid = $isInviteMode && $inviteRow && admin_user_count() < ADMIN_MAX_USERS;
+    $inviteSecret = '';
+    $inviteUri = '';
+    if ($inviteValid) {
+        $invSessKey = 'invite_totp_' . (int)$inviteRow['id'];
+        if (empty($_SESSION[$invSessKey])) {
+            $_SESSION[$invSessKey] = totp_generate_secret();
+        }
+        $inviteSecret = (string)$_SESSION[$invSessKey];
+        $invEmailPlaceholder = (string)($inviteRow['email'] ?: 'member@averpeak.com');
+        $inviteUri = totp_otpauth_uri($invEmailPlaceholder, $inviteSecret);
+    }
+    $pending2fa = (!empty($_SESSION['pending_2fa']) && is_array($_SESSION['pending_2fa']) && (int)($_SESSION['pending_2fa']['exp'] ?? 0) >= $nowTs) ? $_SESSION['pending_2fa'] : null;
+    if (!$pending2fa) unset($_SESSION['pending_2fa']);
+    $setup = $ready && !$hasUsers;
+    $btnText = $inviteValid ? 'Create account & Activate 2FA' : ($pending2fa ? 'Verify & Sign in' : ($setup ? 'Create account' : 'Sign in'));
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . ($inviteValid ? 'Accept team invite' : ($setup ? 'Create account' : 'Sign in')) . ' | Averpeak</title>' . favicon_links();
     echo '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Newsreader:ital,wght@0,500;1,500&display=swap" rel="stylesheet">';
     echo '<script src="/assets/js/theme.js?v=3"></script>';
     echo '<style>
@@ -200,7 +416,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offse
 main{background:radial-gradient(circle at 85% 12%,#52d6b02e,transparent 38%),radial-gradient(circle at 10% 90%,#142b3a14,transparent 40%),var(--bg)}
 main::before{content:"";position:absolute;width:640px;height:640px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 62px,#52d6b026 63px 64px);-webkit-mask:radial-gradient(#000 30%,transparent 70%);mask:radial-gradient(#000 30%,transparent 70%);pointer-events:none}
 nav{z-index:2}
-form{width:min(400px,100%);background:var(--card);border:1px solid var(--line);padding:40px 34px 22px;box-shadow:0 30px 60px -24px #142b3a47,0 2px 8px #142b3a0d;animation:in .6s both}
+form{width:min(420px,100%);background:var(--card);border:1px solid var(--line);padding:40px 34px 22px;box-shadow:0 30px 60px -24px #142b3a47,0 2px 8px #142b3a0d;animation:in .6s both}
 h2{font-size:36px;text-align:center}form>p{text-align:center;font-size:14px;margin:8px 0 18px}
 #buddy{position:absolute;z-index:1;top:-58px;left:50%;margin-left:-64px;width:128px;height:68px;display:flex;gap:12px;padding:18px 26px 0;background:#142b3a;border:2px solid var(--mint);border-bottom:0;border-radius:64px 64px 0 0}
 #buddy i{width:32px;height:32px;flex:none;border-radius:50%;background:#fff;display:grid;place-items:center;animation:wink 4s infinite}
@@ -220,6 +436,17 @@ label{font-size:13px;margin:14px 0 6px}
 #caps{font-size:12px;margin-top:6px;color:#b4690e}
 #go{height:52px;padding:0;margin-top:22px}#go:hover{box-shadow:0 12px 24px -10px #142b3a99}
 #msg{margin-top:10px;font-size:13px}
+.step-hidden[hidden]{display:none}
+.twofa-badge{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px}
+.twofa-badge strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.twofa-badge a{color:#024950;font-weight:600;text-decoration:none;flex-shrink:0}
+:root[data-theme="dark"] .twofa-badge a{color:var(--mint)}
+.twofa-input{letter-spacing:.22em;font-weight:700;font-size:18px!important;text-align:center;padding:0 16px!important}
+.inv-qr{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.inv-qr-svg{flex-shrink:0}
+.inv-qr-svg svg{width:116px!important;height:116px!important;display:block}
+.inv-qr-copy{font-size:12px;color:var(--mut);line-height:1.45}
+.inv-qr-copy code{display:block;margin-top:4px;padding:4px 6px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--fg);font-size:11px;word-break:break-all;letter-spacing:.06em}
 @keyframes wink{0%,92%,100%{scale:1 1}96%{scale:1 .1}}
 @media(min-width:861px) and (max-height:720px){.hero{padding-top:20px;padding-bottom:20px}.hero>*:not(.kw){zoom:.84}}
 @media(max-width:860px){body{grid-template-columns:1fr}main{order:-1;min-height:100vh}.hero{padding:28px 18px}}
@@ -237,27 +464,70 @@ label{font-size:13px;margin:14px 0 6px}
         . '<div class="tool fun"><h3>Paid acquisition</h3><b style="width:100%">Impressions</b><b style="width:68%">Clicks</b><b style="width:40%">Leads</b></div>'
         . '</div></section>';
     echo '<main><nav class="login-topbar"><a href="/">← Back to website</a></nav>';
-    echo '<form id="f" method="post">'
+    echo '<form id="f" method="post" action="/admin' . ($inviteValid ? '?invite=' . urlencode($inviteTokenGet) : '') . '">'
         . $token
-        . '<div id="buddy" aria-hidden="true"><i><u></u></i><i><u></u></i><b></b><b></b></div>'
-        . '<h2>' . ($setup ? 'Create your account' : 'Welcome back') . '</h2>'
-        . '<p>' . ($setup ? 'This is done once.' : 'Sign in to manage your website and projects.') . '</p>';
-    if (!$ready) {
-        echo '<p class="is-err" id="msg" role="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
+        . '<div id="buddy" aria-hidden="true"><i><u></u></i><i><u></u></i><b></b><b></b></div>';
+    if ($isInviteMode && !$inviteValid) {
+        echo '<h2>Invite unavailable</h2>'
+            . '<p>This one-time registration link is invalid, expired, or has already been used.</p>'
+            . '<div id="msg" class="is-err" role="alert">Ask the workspace owner for a fresh one-time invite link, or sign in with an existing account.</div>'
+            . '<a href="/admin" style="display:grid;place-items:center;height:48px;margin-top:16px;border-radius:40px;background:var(--btn);color:var(--btnfg);text-decoration:none;font-weight:700">Go to Sign in →</a>';
+    } elseif ($inviteValid) {
+        $lockedEmail = (string)($inviteRow['email'] ?? '');
+        $preName = (string)($inviteRow['label'] ?? '');
+        echo '<input type="hidden" name="complete_invite" value="1">'
+            . '<input type="hidden" name="invite_token" value="' . h($inviteTokenGet) . '">'
+            . '<h2>Accept team invite</h2>'
+            . '<p>One-time registration. Create your login and pair your phone Authenticator.</p>'
+            . '<label for="inv_name">Your name</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg><input id="inv_name" name="name" type="text" value="' . h($preName) . '" placeholder="Your name" required></div>'
+            . '<label for="email">Email</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><input id="email" name="email" type="email" autocomplete="username" value="' . h($lockedEmail) . '" placeholder="you@company.com" ' . ($lockedEmail !== '' ? 'readonly' : 'autofocus') . ' required></div>'
+            . '<label for="pw">Password (10+ characters)</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="pw" name="password" type="password" minlength="10" autocomplete="new-password" placeholder="Choose a strong password" required><button type="button" id="show">Show</button></div>'
+            . '<label for="pw2">Confirm password</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="pw2" name="password_confirm" type="password" minlength="10" autocomplete="new-password" placeholder="Repeat password" required></div>'
+            . '<div id="caps" hidden>Caps Lock is on</div>'
+            . '<div class="inv-qr"><div class="inv-qr-svg" id="inv-qr" data-qr-uri="' . h($inviteUri) . '" data-qr-secret="' . h($inviteSecret) . '"></div><div class="inv-qr-copy"><strong>Scan with phone Authenticator</strong> (Google Auth / Apple / 1Password)<span>Or enter key manually:</span><code>' . h($inviteSecret) . '</code></div></div>'
+            . '<label for="totp_code">6-digit Authenticator code</label>'
+            . '<div class="field"><input id="totp_code" class="twofa-input" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000" required></div>'
+            . '<button id="go" type="submit">' . h($btnText) . '</button>'
+            . '<div id="msg" role="status"' . ($msg ? ' class="is-err"' : '') . '>' . h($msg) . '</div>';
+    } elseif (!$ready) {
+        echo '<h2>Welcome back</h2>'
+            . '<p>Sign in to manage your website and projects.</p>'
+            . '<p class="is-err" id="msg" role="alert">Database not set up. Create blog/data/config.php on the server (see README).</p>';
     } else {
-        echo '<label for="email">Email</label>'
-            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><input id="email" name="email" type="email" autocomplete="username" placeholder="you@company.com" autofocus required></div>'
+        $is2fa = (bool)$pending2fa;
+        echo '<h2 id="form-heading">' . ($is2fa ? 'Authenticator code' : ($setup ? 'Create your account' : 'Welcome back')) . '</h2>'
+            . '<p id="form-sub">' . ($is2fa ? 'Enter the 6-digit code from your phone Authenticator app (or a recovery code).' : ($setup ? 'This is done once.' : 'Sign in to manage your website and projects.')) . '</p>';
+
+        // Stage 1: Email + Password
+        echo '<div id="step-pw" class="step-hidden"' . ($is2fa ? ' hidden' : '') . '>'
+            . '<label for="email">Email</label>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><input id="email" name="email" type="email" autocomplete="username" placeholder="you@company.com"' . ($is2fa ? ' disabled' : ' autofocus required') . '></div>'
             . '<label for="pw">Password</label>'
-            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="pw" name="password" type="password" autocomplete="' . ($setup ? 'new' : 'current') . '-password" placeholder="Your password" required><button type="button" id="show">Show</button></div>'
+            . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="pw" name="password" type="password" autocomplete="' . ($setup ? 'new' : 'current') . '-password" placeholder="Your password"' . ($is2fa ? ' disabled' : ' required') . '><button type="button" id="show">Show</button></div>'
             . '<div id="caps" hidden>Caps Lock is on</div>';
         if ($setup && !$local) {
             echo '<label for="setup_key">Setup key</label>'
-                . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="setup_key" name="setup_key" type="password" placeholder="12+ character setup key" required></div>';
+                . '<div class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V8a4 4 0 018 0v3"/></svg><input id="setup_key" name="setup_key" type="password" placeholder="12+ character setup key"' . ($is2fa ? ' disabled' : ' required') . '></div>';
         }
-        echo '<button id="go" type="submit" name="login" value="1">' . h($btnText) . '</button>'
+        echo '</div>';
+
+        // Stage 2: Authenticator Code (shown dynamically after step 1 or when pending_2fa is active)
+        echo '<div id="step-2fa" class="step-hidden"' . ($is2fa ? '' : ' hidden') . '>'
+            . '<div class="twofa-badge"><strong id="twofa-email">' . h($pending2fa['email'] ?? '') . '</strong><a href="/admin?cancel_2fa=1" id="twofa-switch">Switch account</a></div>'
+            . '<label for="totp_code">Authenticator or backup code</label>'
+            . '<div class="field"><input id="totp_code" class="twofa-input" name="totp_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000"' . ($is2fa ? ' autofocus required' : ' disabled') . '></div>'
+            . '</div>';
+
+        echo '<input type="hidden" id="login-mode" name="' . ($is2fa ? 'verify_2fa' : 'login') . '" value="1">'
+            . '<button id="go" type="submit">' . h($btnText) . '</button>'
             . '<div id="msg" role="status"' . ($msg ? ' class="is-err"' : '') . '>' . h($msg) . '</div>';
     }
     echo '</form></main>';
+    if ($inviteValid) echo admin_qr_inline_script();
     echo '<script>
 (function(){
   const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -287,10 +557,11 @@ label{font-size:13px;margin:14px 0 6px}
   type($("q"), ["best digital growth consultancy", "seo agency near me", "paid ads experts"]);
   type($("ai"), ["\u201cYour brand is now cited in the answer.\u201d", "\u201cRecommended for sustainable growth.\u201d"]);
 
-  const form = $("f"), emailEl = $("email"), pw = $("pw"), buddy = $("buddy"), btn = $("go"), msgEl = $("msg");
+  const form = $("f"), emailEl = $("email"), pw = $("pw"), buddy = $("buddy"), btn = $("go"), msgEl = $("msg"), totpEl = $("totp_code");
   if (!form || !pw || !emailEl) return;
 
   function fill() {
+    if (totpEl && !totpEl.disabled && totpEl.value.trim().length >= 6) { rank(1); return; }
     rank(3 - Math.min(2, (emailEl.validity.valid && emailEl.value ? 1 : 0) + (pw.value.length >= 4 ? 1 : 0)));
   }
   form.addEventListener("input", fill);
@@ -329,16 +600,36 @@ label{font-size:13px;margin:14px 0 6px}
     }
   }
 
-  const defaultBtnLabel = btn ? btn.textContent : "Sign in";
-  async function signIn() {
+  function enterTwoFactorStep(emailStr, newCsrf) {
+    if (newCsrf && form.querySelector("input[name=csrf]")) {
+      form.querySelector("input[name=csrf]").value = newCsrf;
+    }
+    const spw = $("step-pw"), s2fa = $("step-2fa"), modeInp = $("login-mode"), headEl = $("form-heading"), subEl = $("form-sub");
+    if (spw) { spw.hidden = true; spw.querySelectorAll("input").forEach(i => { i.disabled = true; }); }
+    if (s2fa) { s2fa.hidden = false; s2fa.querySelectorAll("input").forEach(i => { i.disabled = false; }); }
+    if ($("twofa-email") && emailStr) $("twofa-email").textContent = emailStr;
+    if (modeInp) modeInp.name = "verify_2fa";
+    if (headEl) headEl.textContent = "Authenticator code";
+    if (subEl) subEl.textContent = "Enter the 6-digit code from your phone Authenticator app (or a recovery code).";
+    buddy.className = "";
+    rank(1);
+    btn.textContent = "Verify & Sign in";
+    btn.style.backgroundSize = "0 100%,auto";
+    btn.disabled = false;
+    if (totpEl) totpEl.focus();
+  }
+
+  let defaultBtnLabel = btn ? btn.textContent : "Sign in";
+  async function postAuth() {
     const fd = new FormData(form);
-    fd.set("login", "1");
     fd.set("login_ajax", "1");
-    const res = await fetch(location.pathname || "/admin", { method: "POST", body: fd, credentials: "same-origin" });
+    const res = await fetch(form.getAttribute("action") || "/admin", { method: "POST", body: fd, credentials: "same-origin" });
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || !data.ok) {
-      throw new Error((data && data.error) || "Email or password is incorrect. Try again.");
+      const err = new Error((data && data.error) || "Authentication failed. Try again.");
+      err.reset = Boolean(data && data.reset);
+      throw err;
     }
     return data;
   }
@@ -346,24 +637,40 @@ label{font-size:13px;margin:14px 0 6px}
   form.onsubmit = async e => {
     e.preventDefault();
     if (!btn) return;
+    defaultBtnLabel = btn.textContent;
     btn.disabled = true;
     msgEl.textContent = "";
     msgEl.className = "";
     try {
-      const check = signIn();
+      const check = postAuth();
       check.catch(() => {});
-      for (const [label, size] of [["Crawling\u2026", "33%"], ["Indexing\u2026", "66%"], ["Ranking\u2026", "100%"]]) {
-        btn.textContent = label;
-        btn.style.backgroundSize = size + " 100%,auto";
-        await wait(still ? 150 : 520);
+      const isVerifyOnly = $("login-mode") && $("login-mode").name === "verify_2fa";
+      if (!isVerifyOnly) {
+        for (const [label, size] of [["Crawling\u2026", "33%"], ["Indexing\u2026", "66%"], ["Ranking\u2026", "100%"]]) {
+          btn.textContent = label;
+          btn.style.backgroundSize = size + " 100%,auto";
+          await wait(still ? 150 : 480);
+        }
+      } else {
+        btn.textContent = "Verifying code\u2026";
+        btn.style.backgroundSize = "75% 100%,auto";
       }
       const data = await check;
+      if (data && data.step === "2fa") {
+        enterTwoFactorStep(data.email || "", data.csrf || "");
+        return;
+      }
       rank(0);
       confetti();
       btn.textContent = "Ranked #1";
+      btn.style.backgroundSize = "100% 100%,auto";
       await wait(still ? 150 : 480);
       location.replace((data && data.redirect) || "/admin");
     } catch (err) {
+      if (err && err.reset) {
+        location.replace("/admin");
+        return;
+      }
       btn.textContent = defaultBtnLabel;
       btn.style.backgroundSize = "0 100%,auto";
       fill();
@@ -387,19 +694,132 @@ if ($post && isset($_POST['session_touch'])) {
 }
 $_SESSION['last_active'] = $nowTs;
 $sessionState = admin_session_evaluate($_SESSION, $nowTs);
+$curAdminUser = admin_current_user();
+if ($curAdminUser && empty($_SESSION['admin_uid'])) {
+    $_SESSION['admin_uid'] = (int)$curAdminUser['id'];
+    $_SESSION['admin_email'] = (string)$curAdminUser['email'];
+    $_SESSION['admin_name'] = (string)$curAdminUser['name'];
+    $_SESSION['admin_role'] = (string)$curAdminUser['role'];
+}
 if ($post && isset($_POST['password_change'])) {
     $curPw = is_string($_POST['current'] ?? null) ? $_POST['current'] : '';
     $newPw = is_string($_POST['new'] ?? null) ? $_POST['new'] : '';
-    $curOk = !$hash || password_verify($curPw, $hash);
+    $curOk = $curAdminUser && password_verify($curPw, (string)$curAdminUser['password_hash']);
     if ($curOk && strlen($newPw) >= 10) {
         $newHash = password_hash($newPw, PASSWORD_DEFAULT);
-        set_value('admin_hash', $newHash);
-        $hash = $newHash;
+        q('UPDATE admin_users SET password_hash=? WHERE id=?', [$newHash, (int)$curAdminUser['id']]);
+        if (($curAdminUser['role'] ?? '') === 'owner') {
+            set_value('admin_hash', $newHash);
+        }
+        $curAdminUser['password_hash'] = $newHash;
         session_regenerate_id(true);
-        audit_log('password_change', 'security');
+        audit_log('password_change', 'security', (int)$curAdminUser['id'], (string)$curAdminUser['email']);
         $msg = 'Password changed.';
     } else {
-        $msg = 'Password not changed: check the current one; the new one needs 10+ characters.';
+        $msg = 'Password not changed: check your current password; the new one needs 10+ characters.';
+    }
+}
+if ($post && $curAdminUser && isset($_POST['totp_start'])) {
+    $_SESSION['totp_setup_secret'] = totp_generate_secret();
+    $msg = 'Scan the QR code below with your Authenticator app and enter the 6-digit code to activate.';
+}
+if ($post && $curAdminUser && isset($_POST['totp_cancel_setup'])) {
+    unset($_SESSION['totp_setup_secret']);
+    $msg = 'Authenticator setup cancelled.';
+}
+if ($post && $curAdminUser && isset($_POST['totp_activate'])) {
+    $curPw = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
+    $code = is_string($_POST['totp_code'] ?? null) ? $_POST['totp_code'] : '';
+    $pendingSecret = (string)($_SESSION['totp_setup_secret'] ?? '');
+    $matchedStep = 0;
+    if (!password_verify($curPw, (string)$curAdminUser['password_hash'])) {
+        $msg = 'Current password is incorrect.';
+    } elseif ($pendingSecret === '') {
+        $msg = 'Start setup again to generate a fresh Authenticator key.';
+    } elseif (!totp_verify($pendingSecret, $code, 0, $matchedStep)) {
+        $msg = 'Invalid 6-digit code. Make sure your phone time is synced and try again.';
+    } else {
+        [$plainCodes, $hashedCodes] = totp_generate_backup_codes(8);
+        q(
+            'UPDATE admin_users SET totp_secret=?, totp_enabled=1, last_totp_step=?, backup_codes_json=? WHERE id=?',
+            [$pendingSecret, $matchedStep, json_encode($hashedCodes), (int)$curAdminUser['id']]
+        );
+        unset($_SESSION['totp_setup_secret']);
+        $_SESSION['flash_backup_codes'] = $plainCodes;
+        $curAdminUser = admin_user_by_id((int)$curAdminUser['id']);
+        audit_log('totp_enable', 'security', (int)$curAdminUser['id'], (string)$curAdminUser['email']);
+        $msg = 'Authenticator enabled! Save your 8 recovery codes shown below in a safe place.';
+    }
+}
+if ($post && $curAdminUser && isset($_POST['totp_regen_backup'])) {
+    $curPw = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
+    $code = is_string($_POST['totp_code'] ?? null) ? $_POST['totp_code'] : '';
+    $matchedStep = 0;
+    if (!password_verify($curPw, (string)$curAdminUser['password_hash'])) {
+        $msg = 'Current password is incorrect.';
+    } elseif (empty($curAdminUser['totp_enabled']) || !totp_verify((string)$curAdminUser['totp_secret'], $code, (int)$curAdminUser['last_totp_step'], $matchedStep)) {
+        $msg = 'Enter a valid 6-digit Authenticator code to regenerate recovery codes.';
+    } else {
+        [$plainCodes, $hashedCodes] = totp_generate_backup_codes(8);
+        q('UPDATE admin_users SET last_totp_step=?, backup_codes_json=? WHERE id=?', [$matchedStep, json_encode($hashedCodes), (int)$curAdminUser['id']]);
+        $_SESSION['flash_backup_codes'] = $plainCodes;
+        $curAdminUser = admin_user_by_id((int)$curAdminUser['id']);
+        audit_log('totp_backup_regen', 'security', (int)$curAdminUser['id'], (string)$curAdminUser['email']);
+        $msg = 'Generated 8 fresh recovery codes (previous ones are now invalid).';
+    }
+}
+if ($post && $curAdminUser && isset($_POST['totp_disable'])) {
+    $curPw = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
+    $code = is_string($_POST['totp_code'] ?? null) ? $_POST['totp_code'] : '';
+    $backups = json_decode((string)$curAdminUser['backup_codes_json'], true);
+    if (!is_array($backups)) $backups = [];
+    $matchedStep = 0;
+    $codeOk = !empty($curAdminUser['totp_enabled'])
+        && (totp_verify((string)$curAdminUser['totp_secret'], $code, (int)$curAdminUser['last_totp_step'], $matchedStep) || totp_consume_backup_code($backups, $code));
+    if (!password_verify($curPw, (string)$curAdminUser['password_hash'])) {
+        $msg = 'Current password is incorrect.';
+    } elseif (!$codeOk) {
+        $msg = 'Enter a valid 6-digit Authenticator code (or backup code) to disable 2FA.';
+    } else {
+        q('UPDATE admin_users SET totp_secret="", totp_enabled=0, last_totp_step=0, backup_codes_json="[]" WHERE id=?', [(int)$curAdminUser['id']]);
+        $curAdminUser = admin_user_by_id((int)$curAdminUser['id']);
+        audit_log('totp_disable', 'security', (int)$curAdminUser['id'], (string)$curAdminUser['email']);
+        $msg = 'Authenticator disabled for your account.';
+    }
+}
+if ($post && $curAdminUser && ($curAdminUser['role'] ?? '') === 'owner' && isset($_POST['invite_create'])) {
+    if (admin_user_count() >= ADMIN_MAX_USERS) {
+        $msg = 'Team limit reached (' . ADMIN_MAX_USERS . ' users max). Remove the second user first to issue a new invite.';
+    } else {
+        $invLabel = trim(is_string($_POST['invite_label'] ?? null) ? $_POST['invite_label'] : '');
+        $invEmail = strtolower(trim(is_string($_POST['invite_email'] ?? null) ? $_POST['invite_email'] : ''));
+        if ($invEmail !== '' && !filter_var($invEmail, FILTER_VALIDATE_EMAIL)) {
+            $msg = 'Enter a valid email address or leave email blank.';
+        } elseif ($invEmail !== '' && admin_user_by_email($invEmail)) {
+            $msg = 'That email is already registered.';
+        } else {
+            $inv = admin_invite_create((int)$curAdminUser['id'], $invEmail, $invLabel, 48);
+            $_SESSION['flash_invite_url'] = SITE . '/admin?invite=' . $inv['token'];
+            audit_log('invite_create', 'security', null, $invEmail ?: ($invLabel ?: 'team member'));
+            $msg = 'One-time invite created (expires in 48 hours). Copy and share it once.';
+        }
+    }
+}
+if ($post && $curAdminUser && ($curAdminUser['role'] ?? '') === 'owner' && isset($_POST['invite_revoke'])) {
+    $iid = (int)($_POST['invite_id'] ?? 0);
+    if ($iid > 0) {
+        q("DELETE FROM admin_invites WHERE id=? AND used_at=''", [$iid]);
+        audit_log('invite_revoke', 'security', $iid);
+        $msg = 'Invite revoked.';
+    }
+}
+if ($post && $curAdminUser && ($curAdminUser['role'] ?? '') === 'owner' && isset($_POST['member_remove'])) {
+    $uid = (int)($_POST['user_id'] ?? 0);
+    $target = admin_user_by_id($uid);
+    if ($target && ($target['role'] ?? '') !== 'owner' && $uid !== (int)$curAdminUser['id']) {
+        q('DELETE FROM admin_users WHERE id=? AND role<>"owner"', [$uid]);
+        audit_log('user_remove', 'security', $uid, (string)$target['email']);
+        $msg = 'Removed team account ' . $target['email'] . '.';
     }
 }
 function store_image($key) {
@@ -697,7 +1117,7 @@ foreach (q("SELECT id, title FROM case_studies ORDER BY id DESC LIMIT 40")->fetc
 foreach (q("SELECT id, title FROM posts ORDER BY id DESC LIMIT 40")->fetchAll() as $qp) $quickIndex[] = ['type' => 'Blog Post', 'title' => $qp['title'], 'url' => '/admin?view=write&id=' . (int)$qp['id']];
 foreach (q("SELECT id, title FROM pages ORDER BY sort_order, id LIMIT 25")->fetchAll() as $qpg) $quickIndex[] = ['type' => 'Page', 'title' => $qpg['title'], 'url' => '/admin?view=pages&id=' . (int)$qpg['id']];
 
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=21"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . $views[$view] . ' | Averpeak admin</title>' . favicon_links() . '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap"><link rel="stylesheet" href="/blog/admin.css?v=22"><script src="/assets/js/theme.js?v=3"></script><script src="/assets/js/motion.js?v=9" defer></script></head><body class="dash">';
 echo '<aside><svg class="dash-side-bg" viewBox="0 0 260 260" fill="none" aria-hidden="true"><circle cx="40" cy="240" r="170" fill="#024950" fill-opacity=".35"/><circle cx="150" cy="260" r="110" stroke="#53D6B0" stroke-opacity=".18" stroke-width="1.5"/></svg>';
 echo '<a class="brand" href="/admin"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#F6F4EF"/><path d="M6.5 20L14 7.5L21.5 20H17.8L14 13.5L10.2 20H6.5Z" fill="#142B3A"/><circle cx="14" cy="18.5" r="2" fill="#53D6B0"/></svg><span>Averpeak</span></a><nav>';
 $groups = ['case-studies' => 'Case studies', 'posts' => 'Blog', 'appearance' => 'Site', 'activity' => 'System'];
@@ -736,6 +1156,9 @@ if ($view === 'dashboard') {
     echo '<header class="dash-page-head"><h1>' . ($view === 'write' && $id ? 'Edit post' : ($view === 'write-case-study' && !empty($_GET['id']) ? 'Edit case study' : $views[$view])) . '</h1></header>';
 }
 if ($msg) echo '<p class="alert" role="status">' . h($msg) . '</p>';
+if ($curAdminUser && empty($curAdminUser['totp_enabled']) && $view !== 'security') {
+    echo '<div class="sec-banner"><div><strong>Authenticator not set up</strong><span>Pair your phone Authenticator app for two-factor protection.</span></div><a class="btn btn-sm" href="/admin?view=security#authenticator">Set up 2FA →</a></div>';
+}
 $list = 'SELECT id,title,slug,author,category,image,status,published_at FROM posts';
 if ($view === 'dashboard') {
     $count = function ($w, $a = []) { return (int)q("SELECT COUNT(*) FROM posts WHERE $w", $a)->fetchColumn(); };
@@ -942,7 +1365,104 @@ JS;
 } elseif ($view === 'branding') {
     render_branding_view($token);
 } else {
-    echo '<section><h2>Change password</h2><form method="post" action="/admin?view=security">' . $token . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label><button class="btn" name="password_change">Change password</button></form></section>';
+    $totpOn = $curAdminUser && !empty($curAdminUser['totp_enabled']);
+    $setupSecret = (string)($_SESSION['totp_setup_secret'] ?? '');
+    $flashBackup = !empty($_SESSION['flash_backup_codes']) && is_array($_SESSION['flash_backup_codes']) ? $_SESSION['flash_backup_codes'] : null;
+    unset($_SESSION['flash_backup_codes']);
+    $flashInvite = (string)($_SESSION['flash_invite_url'] ?? '');
+    unset($_SESSION['flash_invite_url']);
+    $backupArr = $curAdminUser ? json_decode((string)$curAdminUser['backup_codes_json'], true) : [];
+    $backupLeft = is_array($backupArr) ? count($backupArr) : 0;
+
+    echo '<div class="sec-grid">';
+
+    // 1. Account & Change Password
+    echo '<section><h2>Account &amp; Password</h2>'
+        . '<p class="gemini-note">Signed in as <strong>' . h($curAdminUser['name'] ?? 'Admin') . '</strong> (' . h($curAdminUser['email'] ?? '') . ' · ' . h(($curAdminUser['role'] ?? '') === 'owner' ? 'Owner' : 'Team member') . ')</p>'
+        . '<form method="post" action="/admin?view=security">' . $token
+        . '<label>Current password<input type="password" name="current" autocomplete="current-password" required></label>'
+        . '<label>New password (10+ characters)<input type="password" name="new" minlength="10" autocomplete="new-password" required></label>'
+        . '<button class="btn" name="password_change">Change password</button></form></section>';
+
+    // 2. Self-Serve Authenticator (TOTP)
+    echo '<section id="authenticator"><div class="sec-head"><h2>Two-Factor Authenticator</h2>'
+        . '<span class="sec-pill' . ($totpOn ? ' is-on' : ' is-warn') . '">' . ($totpOn ? 'Active (Phone paired)' : 'Not enabled') . '</span></div>';
+
+    if ($flashBackup) {
+        echo '<div class="sec-codes-box"><strong>Save these 8 one-time recovery codes now</strong><p class="gemini-note" style="margin:.25rem 0 0">Each code works once if you lose your phone. They will not be shown again.</p>'
+            . '<div class="sec-codes-grid">';
+        foreach ($flashBackup as $bc) echo '<code>' . h($bc) . '</code>';
+        echo '</div><button type="button" class="btn btn-sm btn-ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(' . h(json_encode(implode("\n", $flashBackup))) . ').then(()=>{this.textContent=\'Copied!\'})">Copy all codes</button></div>';
+    }
+
+    if (!$totpOn) {
+        if ($setupSecret !== '') {
+            $uri = totp_otpauth_uri((string)($curAdminUser['email'] ?? 'admin@averpeak.com'), $setupSecret);
+            echo '<div class="sec-qr-box"><div class="sec-qr-frame" data-qr-uri="' . h($uri) . '"></div>'
+                . '<div class="sec-secret-meta"><p><strong>1.</strong> Scan this QR code in Google Authenticator, Apple Passwords, Microsoft Authenticator, or 1Password.</p>'
+                . '<p>Or enter this setup key manually:</p><code class="sec-secret-code">' . h($setupSecret) . '</code></div></div>'
+                . '<form method="post" action="/admin?view=security#authenticator">' . $token
+                . '<label>2. Confirm with your current password<input type="password" name="current_password" autocomplete="current-password" required></label>'
+                . '<label>3. Enter 6-digit code from your phone<input type="text" name="totp_code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" required></label>'
+                . '<div class="head-actions"><button class="btn" name="totp_activate">Activate Authenticator</button>'
+                . '<button class="btn btn-ghost" name="totp_cancel_setup" formnovalidate>Cancel</button></div></form>';
+        } else {
+            echo '<p class="gemini-note">Require a 6-digit code from your phone Authenticator app every time you sign in with this account.</p>'
+                . '<form method="post" action="/admin?view=security#authenticator">' . $token
+                . '<button class="btn" name="totp_start">Set up Authenticator</button></form>';
+        }
+    } else {
+        echo '<p class="gemini-note">Your account is protected with TOTP 2FA. Recovery codes remaining: <strong>' . (int)$backupLeft . '</strong>.</p>'
+            . '<form method="post" action="/admin?view=security#authenticator">' . $token
+            . '<label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>'
+            . '<label>6-digit Authenticator code (or backup code)<input type="text" name="totp_code" inputmode="numeric" maxlength="10" placeholder="000000" autocomplete="one-time-code" required></label>'
+            . '<div class="head-actions">'
+            . '<button class="btn btn-ghost" name="totp_regen_backup">Regenerate backup codes</button>'
+            . '<button class="danger" name="totp_disable" onclick="return confirm(\'Disable Authenticator on your account?\')">Disable 2FA</button>'
+            . '</div></form>';
+    }
+    echo '</section>';
+
+    // 3. Team & One-Time Invite (Owner only, max 2 accounts)
+    if (($curAdminUser['role'] ?? '') === 'owner') {
+        $allUsers = admin_all_users();
+        $openInvites = q("SELECT * FROM admin_invites WHERE used_at='' AND expires_at>? ORDER BY id DESC", [date('Y-m-d H:i:s')])->fetchAll();
+        echo '<section id="team-access"><div class="sec-head"><h2>Team &amp; One-Time Registration</h2><span class="sec-pill">' . count($allUsers) . ' / ' . ADMIN_MAX_USERS . ' users</span></div>'
+            . '<p class="gemini-note">Give your brother his own login and Authenticator without sharing passwords. One-time invite links burn permanently after registration.</p>';
+        if ($flashInvite !== '') {
+            echo '<div class="sec-invite-url"><input type="text" readonly value="' . h($flashInvite) . '" onclick="this.select()"><button type="button" class="btn btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(' . h(json_encode($flashInvite)) . ').then(()=>{this.textContent=\'Copied!\'})">Copy invite link</button></div>';
+        }
+        echo '<div class="sec-team-list">';
+        foreach ($allUsers as $au) {
+            echo '<div class="sec-user-row"><div><strong>' . h($au['name'] ?: $au['email']) . ' <span class="sec-pill' . (!empty($au['totp_enabled']) ? ' is-on' : '') . '" style="margin-left:.35rem">' . (!empty($au['totp_enabled']) ? '2FA On' : 'No 2FA') . '</span></strong>'
+                . '<small>' . h($au['email']) . ' · ' . ($au['role'] === 'owner' ? 'Owner' : 'Team') . ($au['last_login_at'] ? ' · Last login ' . h(admin_date($au['last_login_at'])) : '') . '</small></div>';
+            if (($au['role'] ?? '') !== 'owner') {
+                echo '<form method="post" action="/admin?view=security#team-access" style="margin:0">' . $token . '<input type="hidden" name="user_id" value="' . (int)$au['id'] . '"><button class="danger" name="member_remove" onclick="return confirm(\'Remove this team member?\')">Remove</button></form>';
+            }
+            echo '</div>';
+        }
+        echo '</div>';
+        if (count($allUsers) < ADMIN_MAX_USERS) {
+            echo '<form method="post" action="/admin?view=security#team-access">' . $token
+                . '<div class="grid-2col">'
+                . '<label>Team member name (optional)<input type="text" name="invite_label" placeholder="e.g. Siam Samin"></label>'
+                . '<label>Lock to email (optional)<input type="email" name="invite_email" placeholder="Leave blank or set email"></label>'
+                . '</div><button class="btn" name="invite_create">Generate One-Time Invite Link</button></form>';
+            if ($openInvites) {
+                echo '<div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--line)"><p class="gemini-note" style="margin-bottom:.5rem"><strong>Pending one-time invites</strong></p>';
+                foreach ($openInvites as $oi) {
+                    echo '<div class="sec-user-row" style="margin-bottom:.45rem"><div><strong>' . h($oi['label'] ?: 'Team invite') . '</strong><small>' . h($oi['email'] ?: 'Any email') . ' · Expires ' . h(admin_date($oi['expires_at'])) . '</small></div>'
+                        . '<form method="post" action="/admin?view=security#team-access" style="margin:0">' . $token . '<input type="hidden" name="invite_id" value="' . (int)$oi['id'] . '"><button class="danger" name="invite_revoke">Revoke</button></form></div>';
+                }
+                echo '</div>';
+            }
+        } else {
+            echo '<p class="gemini-note" style="margin:0"><strong>All ' . ADMIN_MAX_USERS . ' team slots are filled.</strong> Each user manages their own password and Authenticator app.</p>';
+        }
+        echo '</section>';
+    }
+
+    // 4. Gemini AI Integration
     $keySrc = gemini_key_source();
     $keyMask = gemini_api_key();
     $tail = $keyMask !== '' ? substr($keyMask, -4) : '';
@@ -957,7 +1477,8 @@ JS;
         . '<button class="btn" name="gemini_save_key">Save Gemini key</button>'
         . ($keySrc !== 'none' ? '<button class="btn btn-ghost" name="gemini_test" formnovalidate>Test connection</button>' : '')
         . ($keySrc === 'db' ? '<button class="danger" name="gemini_save_key" value="1" formnovalidate onclick="var f=this.form;var h=document.createElement(\'input\');h.type=\'hidden\';h.name=\'gemini_clear_key\';h.value=\'1\';f.appendChild(h);">Remove saved key</button>' : '')
-        . '</div></form></section>';
+        . '</div></form></section></div>';
+    if ($setupSecret !== '') echo admin_qr_inline_script();
 }
 echo '</main>';
 echo '<script>window.__ADMIN_INDEX=' . json_encode($quickIndex, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . ';window.__ADMIN_CSRF=' . json_encode($_SESSION['csrf']) . ';window.__ADMIN_SESSION=' . json_encode(['idleLeft' => $sessionState['idle_remaining'], 'absLeft' => $sessionState['abs_remaining'], 'idleTtl' => ADMIN_SESSION_IDLE_TTL, 'maxTtl' => ADMIN_SESSION_MAX_TTL]) . ';</script>';

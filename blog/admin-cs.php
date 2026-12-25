@@ -185,7 +185,7 @@ function handle_cs_admin_actions(&$msg, $post) {
                 $orig['card_image'], $orig['card_image_alt'], $orig['metrics_json'], $orig['challenge'], $orig['objectives'], $orig['strategy'],
                 $orig['implementation'], $orig['results'], $orig['takeaways'], $orig['content_blocks_json'], $orig['related_case_study_ids'],
                 $orig['related_post_ids'], $orig['seo_title'], $orig['meta_description'], $orig['og_image'], '', 0, 0, 0,
-                (int)$orig['display_order'], 'draft', '', $now, $now, cfg('admin_email') ?: 'admin', cfg('admin_email') ?: 'admin'
+                (int)$orig['display_order'], 'draft', '', $now, $now, admin_actor_label(), admin_actor_label()
             ]);
             $newId = (int)db()->lastInsertId();
             audit_log('duplicate', 'case_study', $newId, 'Duplicated from #' . $id);
@@ -248,7 +248,7 @@ function handle_cs_admin_actions(&$msg, $post) {
 
         $pubAt = str_replace('T', ' ', trim((string)($_POST['published_at'] ?? ''))) ?: date('Y-m-d H:i');
         $updAt = date('Y-m-d H:i');
-        $actor = cfg('admin_email') ?: 'admin';
+        $actor = admin_actor_label();
         $metricsJson = cs_sanitize_metrics($_POST['metrics_json'] ?? '[]');
         $blocksJson = cs_sanitize_blocks($_POST['content_blocks_json'] ?? '[]');
         $relCs = implode(',', array_unique(array_filter(array_map('intval', (array)($_POST['related_cs'] ?? [])))));

@@ -26,6 +26,8 @@ function db() {
         $db->exec('CREATE TABLE IF NOT EXISTS case_study_categories (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL, slug VARCHAR(120) UNIQUE NOT NULL, description TEXT, display_order INT DEFAULT 0, is_active TINYINT DEFAULT 1) DEFAULT CHARSET=utf8mb4');
         $db->exec('CREATE TABLE IF NOT EXISTS case_studies (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(255) NOT NULL, slug VARCHAR(191) UNIQUE NOT NULL, summary TEXT, category_id INT NULL, lead_specialist VARCHAR(32) NOT NULL DEFAULT "ahsan", collaborators VARCHAR(255), industry VARCHAR(120), duration VARCHAR(120), project_date VARCHAR(120), services VARCHAR(255), hero_image TEXT, hero_image_alt VARCHAR(255), card_image TEXT, card_image_alt VARCHAR(255), metrics_json MEDIUMTEXT, challenge MEDIUMTEXT, objectives MEDIUMTEXT, strategy MEDIUMTEXT, implementation MEDIUMTEXT, results MEDIUMTEXT, takeaways MEDIUMTEXT, content_blocks_json MEDIUMTEXT, related_case_study_ids VARCHAR(255), related_post_ids VARCHAR(255), seo_title VARCHAR(255), meta_description TEXT, og_image TEXT, canonical_url TEXT, noindex TINYINT DEFAULT 0, is_featured TINYINT DEFAULT 0, is_homepage_featured TINYINT DEFAULT 0, display_order INT DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT "draft", old_slugs TEXT, published_at VARCHAR(16), updated_at VARCHAR(16), created_by VARCHAR(120), updated_by VARCHAR(120)) DEFAULT CHARSET=utf8mb4');
         $db->exec('CREATE TABLE IF NOT EXISTS admin_audit_log (id INT AUTO_INCREMENT PRIMARY KEY, action VARCHAR(64) NOT NULL, entity_type VARCHAR(64) NOT NULL, entity_id INT NULL, detail TEXT, actor VARCHAR(120), created_at VARCHAR(19) NOT NULL) DEFAULT CHARSET=utf8mb4');
+        $db->exec('CREATE TABLE IF NOT EXISTS admin_users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL DEFAULT "", email VARCHAR(190) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, role VARCHAR(32) NOT NULL DEFAULT "member", totp_secret VARCHAR(64) NOT NULL DEFAULT "", totp_enabled TINYINT DEFAULT 0, last_totp_step BIGINT DEFAULT 0, backup_codes_json TEXT, is_active TINYINT DEFAULT 1, created_at VARCHAR(19) NOT NULL DEFAULT "", last_login_at VARCHAR(19) NOT NULL DEFAULT "") DEFAULT CHARSET=utf8mb4');
+        $db->exec('CREATE TABLE IF NOT EXISTS admin_invites (id INT AUTO_INCREMENT PRIMARY KEY, token_hash VARCHAR(64) UNIQUE NOT NULL, email VARCHAR(190) NOT NULL DEFAULT "", label VARCHAR(120) NOT NULL DEFAULT "", created_by INT NULL, expires_at VARCHAR(19) NOT NULL, used_at VARCHAR(19) NOT NULL DEFAULT "", used_by INT NULL, created_at VARCHAR(19) NOT NULL) DEFAULT CHARSET=utf8mb4');
     } else {
         $db = new PDO('sqlite:' . __DIR__ . '/data/blog.sqlite', null, null, $opts);
         $db->exec("CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, seo_title TEXT, meta_description TEXT, keyword TEXT, category TEXT, tags TEXT, old_slugs TEXT, canonical TEXT, image TEXT, image_alt TEXT, author TEXT, noindex INTEGER, status TEXT, published_at TEXT, updated_at TEXT)");
@@ -34,6 +36,8 @@ function db() {
         $db->exec("CREATE TABLE IF NOT EXISTS case_study_categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, description TEXT, display_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1)");
         $db->exec("CREATE TABLE IF NOT EXISTS case_studies (id INTEGER PRIMARY KEY, title TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, summary TEXT, category_id INTEGER, lead_specialist TEXT NOT NULL DEFAULT 'ahsan', collaborators TEXT, industry TEXT, duration TEXT, project_date TEXT, services TEXT, hero_image TEXT, hero_image_alt TEXT, card_image TEXT, card_image_alt TEXT, metrics_json TEXT, challenge TEXT, objectives TEXT, strategy TEXT, implementation TEXT, results TEXT, takeaways TEXT, content_blocks_json TEXT, related_case_study_ids TEXT, related_post_ids TEXT, seo_title TEXT, meta_description TEXT, og_image TEXT, canonical_url TEXT, noindex INTEGER DEFAULT 0, is_featured INTEGER DEFAULT 0, is_homepage_featured INTEGER DEFAULT 0, display_order INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'draft', old_slugs TEXT, published_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)");
         $db->exec("CREATE TABLE IF NOT EXISTS admin_audit_log (id INTEGER PRIMARY KEY, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id INTEGER, detail TEXT, actor TEXT, created_at TEXT NOT NULL)");
+        $db->exec("CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', totp_secret TEXT NOT NULL DEFAULT '', totp_enabled INTEGER DEFAULT 0, last_totp_step INTEGER DEFAULT 0, backup_codes_json TEXT, is_active INTEGER DEFAULT 1, created_at TEXT NOT NULL DEFAULT '', last_login_at TEXT NOT NULL DEFAULT '')");
+        $db->exec("CREATE TABLE IF NOT EXISTS admin_invites (id INTEGER PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, email TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', created_by INTEGER, expires_at TEXT NOT NULL, used_at TEXT NOT NULL DEFAULT '', used_by INTEGER, created_at TEXT NOT NULL)");
     }
     seed_case_study_categories($db);
     seed_pages($db);
@@ -1165,8 +1169,13 @@ function image_refs($file) {
     return $n;
 }
 
+function admin_actor_label(): string {
+    if (!empty($_SESSION['admin_email'])) return (string)$_SESSION['admin_email'];
+    return cfg('admin_email') ?: 'admin';
+}
+
 function audit_log($action, $entity_type, $entity_id = null, $detail = '') {
-    $actor = cfg('admin_email') ?: 'admin';
+    $actor = admin_actor_label();
     try {
         q('INSERT INTO admin_audit_log (action, entity_type, entity_id, detail, actor, created_at) VALUES (?,?,?,?,?,?)', [
             substr((string)$action, 0, 64),

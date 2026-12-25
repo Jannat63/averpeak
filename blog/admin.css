@@ -289,3 +289,29 @@ body.login>.theme-btn{position:fixed;top:1rem;right:1rem;z-index:5;width:42px;he
 .chat-msg-meta{display:flex;justify-content:space-between;gap:.8rem;font-size:.72rem;color:var(--muted);margin-bottom:.25rem}
 .chat-msg-meta strong{color:var(--ink)}
 .chat-msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Security: Two-Factor Authenticator (TOTP), Recovery Codes & Team Invite */
+.sec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:start}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem}
+.sec-head h2{margin:0}
+.sec-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .72rem;border-radius:99px;font-size:.74rem;font-weight:700;background:var(--paper-2);color:var(--muted)}
+.sec-pill.is-on{background:var(--mint);color:var(--ink-navy)}
+.sec-pill.is-warn{background:var(--amber);color:var(--ink-navy)}
+.sec-qr-box{display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;padding:1rem;margin:0 0 1rem;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.sec-qr-frame{padding:8px;border-radius:12px;background:#fff;border:1px solid var(--line);flex-shrink:0}
+.sec-secret-meta{flex:1;min-width:200px;display:grid;gap:.45rem}
+.sec-secret-meta p{margin:0;font-size:.84rem;color:var(--muted);line-height:1.45}
+.sec-secret-code{display:block;padding:.55rem .75rem;border-radius:8px;background:var(--card);border:1px solid var(--line);font:600 .84rem/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);letter-spacing:.08em;word-break:break-all}
+.sec-codes-box{margin:0 0 1rem;padding:1rem;border-radius:12px;background:color-mix(in srgb,var(--mint) 14%,var(--card));border:1px solid color-mix(in srgb,var(--mint) 55%,var(--line))}
+.sec-codes-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:.7rem 0}
+.sec-codes-grid code{display:block;text-align:center;padding:.45rem .35rem;border-radius:8px;background:var(--card);border:1px solid var(--line);font:600 .84rem ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.sec-invite-url{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.75rem;margin:0 0 1rem;border-radius:10px;background:var(--paper);border:1px solid var(--accent)}
+.sec-invite-url input{margin:0;flex:1 1 220px;font:500 .82rem ui-monospace,Menlo,Consolas,monospace;background:var(--card)}
+.sec-team-list{display:grid;gap:.65rem;margin-bottom:1.15rem}
+.sec-user-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.8rem .95rem;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.sec-user-row strong{display:block;font-size:.94rem;color:var(--ink)}
+.sec-user-row small{display:block;font-size:.8rem;color:var(--muted)}
+.sec-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.85rem 1.1rem;margin-bottom:1.25rem;border-radius:12px;background:color-mix(in srgb,var(--amber) 18%,var(--card));border:1px solid var(--amber);color:var(--ink)}
+.sec-banner strong{font-size:.92rem}
+.sec-banner span{font-size:.84rem;color:var(--muted);margin-left:.35rem}
+@media(max-width:960px){.sec-grid{grid-template-columns:1fr}.sec-codes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

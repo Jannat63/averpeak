@@ -390,7 +390,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= analytics_head() ?>
   <title><?= h($title) ?></title>
   <meta name="description" content="<?= h($desc) ?>">
-  <meta name="theme-color" content="#f6f4ee">
+  <meta name="theme-color" content="#F6F4EF">
   <?php if (strpos($head, 'noindex') === false) { ?><link rel="canonical" href="<?= h($canonical) ?>"><?php } ?>
 
   <meta property="og:site_name" content="Averpeak">
@@ -400,7 +400,7 @@ function page_top($title, $desc, $canonical, $head = '', $active = '') { ?>
   <?= favicon_links() ?>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,wght@0,500;0,600;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/assets/css/ds.css?v=44">
+  <link rel="stylesheet" href="/assets/css/ds.css?v=45">
   <script src="/assets/js/theme.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="Averpeak Blog" href="/blog/feed.xml">
   <?= $head ?>
@@ -742,11 +742,11 @@ function render_enquiry_section(array $state, string $action, array $opts = []):
 
     return '<section class="home-contact-band" id="contact" aria-labelledby="' . h($headingId) . '">'
         . '<svg class="enquiry-deco" viewBox="0 0 1440 520" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-        . '<circle cx="1180" cy="110" r="360" fill="#286f64" fill-opacity=".07"/>'
-        . '<circle cx="1120" cy="240" r="420" stroke="#286f64" stroke-opacity=".08" stroke-width="1.2"/>'
-        . '<ellipse cx="42" cy="430" rx="58" ry="18" transform="rotate(-18 42 430)" fill="#286f64" fill-opacity=".14"/>'
-        . '<ellipse cx="18" cy="472" rx="48" ry="16" transform="rotate(-32 18 472)" fill="#286f64" fill-opacity=".11"/>'
-        . '<ellipse cx="110" cy="495" rx="74" ry="28" fill="#286f64" fill-opacity=".07"/>'
+        . '<circle cx="1180" cy="110" r="360" style="fill:var(--deep-teal)" fill-opacity=".06"/>'
+        . '<circle cx="1120" cy="240" r="420" style="stroke:var(--deep-teal)" stroke-opacity=".09" stroke-width="1.2"/>'
+        . '<ellipse cx="42" cy="430" rx="58" ry="18" transform="rotate(-18 42 430)" style="fill:var(--mint)" fill-opacity=".18"/>'
+        . '<ellipse cx="18" cy="472" rx="48" ry="16" transform="rotate(-32 18 472)" style="fill:var(--deep-teal)" fill-opacity=".12"/>'
+        . '<ellipse cx="110" cy="495" rx="74" ry="28" style="fill:var(--soft-blue)" fill-opacity=".5"/>'
         . '</svg>'
         . '<div class="wrap home-contact-grid">'
         . '<div class="home-contact-intro">'

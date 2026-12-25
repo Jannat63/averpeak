@@ -47,8 +47,8 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
           </div>
         </div>
         <div class="svc-dash-row">
-          <div class="svc-dash-lbl"><span>Paid Social &amp; Attribution (Meta Ads)</span><b class="up">ROAS</b></div>
-          <svg viewBox="0 0 200 44" class="svc-dash-spark svc-dash-spark--olive" preserveAspectRatio="none" aria-hidden="true">
+          <div class="svc-dash-lbl"><span>Paid Social &amp; Attribution (Meta Ads)</span><b class="up up--amber">ROAS</b></div>
+          <svg viewBox="0 0 200 44" class="svc-dash-spark svc-dash-spark--amber" preserveAspectRatio="none" aria-hidden="true">
             <polyline points="0,32 30,27 60,30 90,19 120,21 150,9 200,6"/>
           </svg>
         </div>
@@ -434,8 +434,13 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
       <button type="button" class="pill price-tab" role="tab" id="tabMeta" aria-selected="false" aria-pressed="false" onclick="switchPricing('meta')">Meta Ads</button>
     </div>
 
+    <?php
+    $recSeo = function_exists('cfg') ? (cfg('recommended_seo_plan') ?: 'seo-growth') : 'seo-growth';
+    $recMeta = function_exists('cfg') ? (cfg('recommended_meta_plan') ?: 'meta-scale') : 'meta-scale';
+    ?>
     <div id="priceSeo" class="pricing-grid" role="tabpanel" aria-labelledby="tabSeo">
-      <div class="price-card">
+      <div class="price-card<?= $recSeo === 'seo-starter' ? ' popular' : '' ?>">
+        <?php if ($recSeo === 'seo-starter'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Starter</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>299</div>
         <div class="price-period">full package · typically 3 or 6 months</div>
@@ -448,11 +453,11 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
           <li><?= $svgCheck ?>Schema markup basics</li>
           <li><?= $svgCheck ?>Monthly Search Console report</li>
         </ul>
-        <a href="/services?service=SEO&amp;plan=Starter#contact" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=SEO&amp;plan=Starter#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
-      <div class="price-card popular">
-        <div class="price-popular-badge">Most Popular</div>
+      <div class="price-card<?= $recSeo === 'seo-growth' ? ' popular' : '' ?>">
+        <?php if ($recSeo === 'seo-growth'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Growth</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>599</div>
         <div class="price-period">full package · typically 3 or 6 months</div>
@@ -469,7 +474,8 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
         <a href="/services?service=SEO&amp;plan=Growth#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
-      <div class="price-card">
+      <div class="price-card<?= $recSeo === 'seo-authority' ? ' popular' : '' ?>">
+        <?php if ($recSeo === 'seo-authority'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Authority</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>999</div>
         <div class="price-period">full package · typically 3 or 6 months</div>
@@ -482,12 +488,13 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
           <li><?= $svgCheck ?>Security-Aware SEO audit included</li>
           <li><?= $svgCheck ?>Weekly progress calls &amp; priority support</li>
         </ul>
-        <a href="/services?service=SEO&amp;plan=Authority#contact" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=SEO&amp;plan=Authority#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
     </div>
 
     <div id="priceMeta" class="pricing-grid" role="tabpanel" aria-labelledby="tabMeta" hidden>
-      <div class="price-card">
+      <div class="price-card<?= $recMeta === 'meta-launch' ? ' popular' : '' ?>">
+        <?php if ($recMeta === 'meta-launch'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Launch</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>299</div>
         <div class="price-period">management fee · ad spend separate</div>
@@ -500,11 +507,11 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
           <li><?= $svgCheck ?>3 ad copy &amp; creative variants</li>
           <li><?= $svgCheck ?>Bi-weekly performance report</li>
         </ul>
-        <a href="/services?service=Meta+Ads&amp;plan=Launch#contact" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=Meta+Ads&amp;plan=Launch#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
-      <div class="price-card popular">
-        <div class="price-popular-badge">Most Popular</div>
+      <div class="price-card<?= $recMeta === 'meta-scale' ? ' popular' : '' ?>">
+        <?php if ($recMeta === 'meta-scale'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Scale</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>599</div>
         <div class="price-period">management fee · ad spend separate</div>
@@ -521,7 +528,8 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
         <a href="/services?service=Meta+Ads&amp;plan=Scale#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
 
-      <div class="price-card">
+      <div class="price-card<?= $recMeta === 'meta-dominate' ? ' popular' : '' ?>">
+        <?php if ($recMeta === 'meta-dominate'): ?><div class="price-popular-badge">Recommended</div><?php endif; ?>
         <div class="price-name">Dominate</div>
         <div class="price-amount"><span class="price-from">from</span><sup>$</sup>999</div>
         <div class="price-period">management fee · ad spend separate</div>
@@ -534,7 +542,7 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
           <li><?= $svgCheck ?>CRM / lead-sync attribution support</li>
           <li><?= $svgCheck ?>Weekly strategy calls &amp; SEO combo option</li>
         </ul>
-        <a href="/services?service=Meta+Ads&amp;plan=Dominate#contact" class="btn btn-secondary price-cta">Get Started</a>
+        <a href="/services?service=Meta+Ads&amp;plan=Dominate#contact" class="btn btn-primary price-cta">Get Started</a>
       </div>
     </div>
 
@@ -569,7 +577,7 @@ function render_services_page(array $pageRow, ?array $contactState = null): void
     'lead' => 'Tell us which service or package fits your goals — SEO, AEO, GEO, Technical SEO, or Meta Ads. We review your website personally and reply with an actionable roadmap.',
 ]) ?>
 
-<section class="section-band" id="faq">
+<section class="section-band svc-alt" id="faq">
   <div class="wrap">
     <div class="svc-head svc-head--center">
       <p class="eyebrow">FAQ</p>

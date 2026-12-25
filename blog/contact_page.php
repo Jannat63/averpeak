@@ -16,21 +16,21 @@ function contact_hero_artwork(): string {
     return '<svg viewBox="0 0 420 250" fill="none" aria-hidden="true">'
         . '<defs>'
         . '<linearGradient id="cpPlaneTop" x1="185" y1="36" x2="368" y2="112" gradientUnits="userSpaceOnUse">'
-        . '<stop offset="0%" stop-color="#4d8f7e"/><stop offset="100%" stop-color="#286f64"/>'
+        . '<stop offset="0%" style="stop-color:var(--mint)"/><stop offset="100%" style="stop-color:var(--deep-teal)"/>'
         . '</linearGradient>'
         . '<linearGradient id="cpPlaneSide" x1="210" y1="86" x2="362" y2="164" gradientUnits="userSpaceOnUse">'
-        . '<stop offset="0%" stop-color="#225b50"/><stop offset="100%" stop-color="#14352d"/>'
+        . '<stop offset="0%" style="stop-color:var(--deep-teal)"/><stop offset="100%" style="stop-color:var(--ink-navy)"/>'
         . '</linearGradient>'
         . '<filter id="cpShadow" x="-20%" y="-20%" width="145%" height="145%">'
-        . '<feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#14352d" flood-opacity="0.22"/>'
+        . '<feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#142B3A" flood-opacity="0.22"/>'
         . '</filter>'
         . '</defs>'
-        . '<circle cx="290" cy="120" r="115" fill="#286f64" fill-opacity=".07"/>'
-        . '<path d="M58 188C118 188 158 152 206 126" stroke="#286f64" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>'
+        . '<circle cx="290" cy="120" r="115" style="fill:var(--soft-blue)" fill-opacity=".6"/>'
+        . '<path d="M58 188C118 188 158 152 206 126" style="stroke:var(--deep-teal)" stroke-opacity=".5" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>'
         . '<g filter="url(#cpShadow)">'
         . '<polygon points="184,96 368,46 254,132" fill="url(#cpPlaneTop)"/>'
-        . '<polygon points="254,132 368,46 312,172" fill="#3a7d6d"/>'
-        . '<polygon points="254,132 312,172 246,162" fill="#173a32"/>'
+        . '<polygon points="254,132 368,46 312,172" style="fill:var(--deep-teal)"/>'
+        . '<polygon points="254,132 312,172 246,162" style="fill:var(--ink-navy)"/>'
         . '<polygon points="254,132 246,162 232,126" fill="url(#cpPlaneSide)"/>'
         . '</g>'
         . '</svg>';
@@ -104,9 +104,9 @@ function render_contact_page(array $pageRow, array $contactState): void {
 
     <aside class="contact-hub-info-col" aria-label="Our Specialists and contact details">
       <svg class="contact-info-deco" viewBox="0 0 360 220" fill="none" aria-hidden="true">
-        <circle cx="290" cy="190" r="140" fill="#286f64" fill-opacity=".07"/>
-        <ellipse cx="315" cy="175" rx="44" ry="15" transform="rotate(-24 315 175)" fill="#286f64" fill-opacity=".1"/>
-        <ellipse cx="268" cy="198" rx="34" ry="12" transform="rotate(-12 268 198)" fill="#286f64" fill-opacity=".08"/>
+        <circle cx="290" cy="190" r="140" style="fill:var(--mint)" fill-opacity=".14"/>
+        <ellipse cx="315" cy="175" rx="44" ry="15" transform="rotate(-24 315 175)" style="fill:var(--deep-teal)" fill-opacity=".12"/>
+        <ellipse cx="268" cy="198" rx="34" ry="12" transform="rotate(-12 268 198)" style="fill:var(--amber)" fill-opacity=".16"/>
       </svg>
       <div class="contact-info-head">
         <span class="contact-info-ico" aria-hidden="true"><?= $teamIco ?></span>

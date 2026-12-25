@@ -9,7 +9,7 @@
   var MAX_TURNS = 15;
 
   var scriptEl = document.currentScript || document.querySelector('script[src*="chat.js"]');
-  var cssHref = scriptEl && scriptEl.src ? scriptEl.src.replace(/js\/chat\.js(\?.*)?$/, 'css/chat.css?v=1') : '/assets/css/chat.css?v=1';
+  var cssHref = scriptEl && scriptEl.src ? scriptEl.src.replace(/js\/chat\.js(\?.*)?$/, 'css/chat.css?v=2') : '/assets/css/chat.css?v=2';
 
   var NEEDS = ['SEO', 'AEO / GEO', 'Meta Ads', 'Technical SEO', 'Local SEO', 'Free SEO Audit', 'Something else'];
 

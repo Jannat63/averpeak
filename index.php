@@ -175,25 +175,25 @@ $renderCaseVisual = function (array $cs): string {
         <svg class="hero-art-svg hero-seo-anim" viewBox="0 0 540 380" fill="none" role="img" aria-label="Animated SEO, AEO, GEO and Digital Marketing growth visualization">
           <defs>
             <linearGradient id="heroBgGrad" x1="0" y1="0" x2="540" y2="380" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#f2efe4"/>
-              <stop offset="100%" stop-color="#e3ded0"/>
+              <stop offset="0%" style="stop-color:var(--soft-blue)"/>
+              <stop offset="100%" style="stop-color:var(--porcelain)"/>
             </linearGradient>
             <linearGradient id="heroCurveFill" x1="250" y1="150" x2="250" y2="320" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#286f64" stop-opacity=".28"/>
-              <stop offset="100%" stop-color="#286f64" stop-opacity=".02"/>
+              <stop offset="0%" style="stop-color:var(--mint);stop-opacity:.32"/>
+              <stop offset="100%" style="stop-color:var(--mint);stop-opacity:.02"/>
             </linearGradient>
             <linearGradient id="heroPanelDark" x1="24" y1="64" x2="250" y2="320" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#193c33"/>
-              <stop offset="100%" stop-color="#112822"/>
+              <stop offset="0%" style="stop-color:var(--ink-navy)"/>
+              <stop offset="100%" style="stop-color:#0d1e29"/>
             </linearGradient>
             <filter id="heroCardShadow" x="-15%" y="-15%" width="130%" height="135%">
-              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#173a32" flood-opacity=".12"/>
+              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#142B3A" flood-opacity=".16"/>
             </filter>
           </defs>
 
           <!-- Backdrop canvas & subtle grid -->
           <rect width="540" height="380" rx="12" fill="url(#heroBgGrad)"/>
-          <g stroke="#286f64" stroke-opacity=".08" stroke-width="1">
+          <g stroke="#024950" stroke-opacity=".09" stroke-width="1">
             <line x1="0" y1="95" x2="540" y2="95"/>
             <line x1="0" y1="190" x2="540" y2="190"/>
             <line x1="0" y1="285" x2="540" y2="285"/>
@@ -201,96 +201,96 @@ $renderCaseVisual = function (array $cs): string {
             <line x1="270" y1="0" x2="270" y2="380"/>
             <line x1="405" y1="0" x2="405" y2="380"/>
           </g>
-          <circle class="hseo-orbit" cx="270" cy="195" r="158" stroke="#286f64" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="5 7"/>
+          <circle class="hseo-orbit" cx="270" cy="195" r="158" stroke="#024950" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="5 7"/>
 
           <!-- Main Analytics & SERP Window -->
           <g filter="url(#heroCardShadow)">
-            <rect x="24" y="26" width="492" height="316" rx="12" fill="#fbfaf5" stroke="#d9d4c3" stroke-width="1.2"/>
+            <rect x="24" y="26" width="492" height="316" rx="12" fill="#142B3A" stroke="#024950" stroke-width="1.2"/>
           </g>
           <!-- Window top bar -->
-          <rect x="24" y="26" width="492" height="36" rx="12" fill="#f1eee3"/>
-          <rect x="24" y="50" width="492" height="12" fill="#f1eee3"/>
-          <line x1="24" y1="62" x2="516" y2="62" stroke="#e2ddd0" stroke-width="1"/>
-          <circle cx="44" cy="44" r="4.5" fill="#d5cfc0"/>
-          <circle cx="59" cy="44" r="4.5" fill="#d5cfc0"/>
-          <circle cx="74" cy="44" r="4.5" fill="#286f64" fill-opacity=".55"/>
+          <rect x="24" y="26" width="492" height="36" rx="12" fill="#0F212D"/>
+          <rect x="24" y="50" width="492" height="12" fill="#0F212D"/>
+          <line x1="24" y1="62" x2="516" y2="62" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1"/>
+          <circle cx="44" cy="44" r="4.5" fill="#DCE8EF" fill-opacity=".35"/>
+          <circle cx="59" cy="44" r="4.5" fill="#D99B50" fill-opacity=".85"/>
+          <circle cx="74" cy="44" r="4.5" fill="#53D6B0" fill-opacity=".95"/>
 
           <!-- Animated Search Query Pill -->
-          <rect x="96" y="34" width="232" height="20" rx="10" fill="#ffffff" stroke="#dcd7c8" stroke-width="1"/>
-          <circle cx="110" cy="44" r="4.2" stroke="#286f64" stroke-width="1.5"/>
-          <line x1="113" y1="47" x2="116" y2="50" stroke="#286f64" stroke-width="1.5" stroke-linecap="round"/>
-          <rect x="124" y="41.5" width="118" height="5" rx="2.5" fill="#202522" fill-opacity=".18"/>
-          <rect class="hseo-scan-bar" x="124" y="41.5" width="42" height="5" rx="2.5" fill="#286f64" fill-opacity=".75"/>
+          <rect x="96" y="34" width="232" height="20" rx="10" fill="#142B3A" stroke="#53D6B0" stroke-opacity=".35" stroke-width="1"/>
+          <circle cx="110" cy="44" r="4.2" stroke="#53D6B0" stroke-width="1.5"/>
+          <line x1="113" y1="47" x2="116" y2="50" stroke="#53D6B0" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="124" y="41.5" width="118" height="5" rx="2.5" fill="#DCE8EF" fill-opacity=".22"/>
+          <rect class="hseo-scan-bar" x="124" y="41.5" width="42" height="5" rx="2.5" fill="#53D6B0" fill-opacity=".85"/>
 
           <!-- Left Column: SERP + AEO + GEO Citations Card -->
-          <rect x="40" y="78" width="212" height="244" rx="10" fill="url(#heroPanelDark)"/>
+          <rect x="40" y="78" width="212" height="244" rx="10" fill="url(#heroPanelDark)" stroke="#DCE8EF" stroke-opacity=".14"/>
           <!-- Rank #1 row -->
           <g class="hseo-serp-row hseo-serp-1">
-            <rect x="54" y="94" width="184" height="56" rx="8" fill="#ffffff" fill-opacity=".09" stroke="#9fd4c5" stroke-opacity=".26"/>
-            <rect x="64" y="104" width="38" height="16" rx="8" fill="#286f64"/>
-            <text x="83" y="115" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#f6f4ee">#1 SERP</text>
-            <rect x="108" y="107" width="84" height="6" rx="3" fill="#f6f4ee" fill-opacity=".85"/>
-            <rect x="64" y="128" width="152" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".45"/>
-            <rect x="64" y="137" width="118" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".3"/>
+            <rect x="54" y="94" width="184" height="56" rx="8" fill="#ffffff" fill-opacity=".06" stroke="#53D6B0" stroke-opacity=".32"/>
+            <rect x="64" y="104" width="40" height="16" rx="8" fill="#53D6B0"/>
+            <text x="84" y="115" text-anchor="middle" font-family="Inter, sans-serif" font-size="8.2" font-weight="700" fill="#142B3A">#1 SERP</text>
+            <rect x="110" y="107" width="84" height="6" rx="3" fill="#FFFFFF" fill-opacity=".88"/>
+            <rect x="64" y="128" width="152" height="4.5" rx="2.2" fill="#DCE8EF" fill-opacity=".48"/>
+            <rect x="64" y="137" width="118" height="4.5" rx="2.2" fill="#DCE8EF" fill-opacity=".32"/>
           </g>
 
           <!-- AEO Featured Snippet Card -->
           <g class="hseo-serp-row hseo-serp-2">
-            <rect x="54" y="162" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".07" stroke="#9fd4c5" stroke-opacity=".18"/>
-            <rect x="64" y="172" width="54" height="15" rx="7.5" fill="#9fd4c5" fill-opacity=".22"/>
-            <text x="91" y="182.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="8" font-weight="700" fill="#9fd4c5">AEO ANSWER</text>
-            <rect x="124" y="176" width="96" height="5" rx="2.5" fill="#f6f4ee" fill-opacity=".7"/>
-            <rect x="64" y="196" width="158" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".45"/>
-            <rect x="64" y="206" width="140" height="4.5" rx="2.2" fill="#cfe0d8" fill-opacity=".32"/>
-            <rect x="64" y="216" width="96" height="4.5" rx="2.2" fill="#286f64"/>
+            <rect x="54" y="162" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".05" stroke="#DCE8EF" stroke-opacity=".2"/>
+            <rect x="64" y="172" width="54" height="15" rx="7.5" fill="#024950"/>
+            <text x="91" y="182.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="8" font-weight="700" fill="#FFFFFF">AEO ANSWER</text>
+            <rect x="124" y="176" width="96" height="5" rx="2.5" fill="#FFFFFF" fill-opacity=".75"/>
+            <rect x="64" y="196" width="158" height="4.5" rx="2.2" fill="#DCE8EF" fill-opacity=".48"/>
+            <rect x="64" y="206" width="140" height="4.5" rx="2.2" fill="#DCE8EF" fill-opacity=".34"/>
+            <rect x="64" y="216" width="96" height="4.5" rx="2.2" fill="#53D6B0"/>
           </g>
 
           <!-- GEO / AI Citations Strip -->
           <g class="hseo-serp-row hseo-serp-3">
-            <rect x="54" y="240" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".06" stroke="#9fd4c5" stroke-opacity=".16"/>
-            <circle cx="70" cy="256" r="5" fill="#7cc4b4"/>
-            <circle class="hseo-pulse-ring" cx="70" cy="256" r="5" stroke="#7cc4b4" stroke-width="1.5"/>
-            <text x="82" y="259" font-family="Inter, sans-serif" font-size="8.5" font-weight="600" fill="#f6f4ee">GEO AI Citations</text>
+            <rect x="54" y="240" width="184" height="66" rx="8" fill="#ffffff" fill-opacity=".05" stroke="#DCE8EF" stroke-opacity=".18"/>
+            <circle cx="70" cy="256" r="5" fill="#53D6B0"/>
+            <circle class="hseo-pulse-ring" cx="70" cy="256" r="5" stroke="#53D6B0" stroke-width="1.5"/>
+            <text x="82" y="259" font-family="Inter, sans-serif" font-size="8.5" font-weight="600" fill="#FFFFFF">GEO AI Citations</text>
             <rect x="64" y="272" width="50" height="18" rx="5" fill="#ffffff" fill-opacity=".1"/>
-            <text x="89" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#cfe0d8">Gemini</text>
+            <text x="89" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#DCE8EF">Gemini</text>
             <rect x="120" y="272" width="54" height="18" rx="5" fill="#ffffff" fill-opacity=".1"/>
-            <text x="147" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#cfe0d8">ChatGPT</text>
-            <rect x="180" y="272" width="48" height="18" rx="5" fill="#286f64" fill-opacity=".85"/>
-            <text x="204" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="700" fill="#f6f4ee">AIO ✓</text>
+            <text x="147" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="600" fill="#DCE8EF">ChatGPT</text>
+            <rect x="180" y="272" width="48" height="18" rx="5" fill="#D99B50"/>
+            <text x="204" y="284" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="700" fill="#142B3A">AIO ✓</text>
           </g>
 
           <!-- Right Column: Growth Curve & Channel Bars -->
-          <rect x="268" y="78" width="232" height="154" rx="10" fill="#ffffff" stroke="#e4dfd0" stroke-width="1"/>
-          <text x="284" y="99" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#5e6560" letter-spacing=".06em">ORGANIC &amp; PAID VELOCITY</text>
+          <rect x="268" y="78" width="232" height="154" rx="10" fill="#0F212D" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1"/>
+          <text x="284" y="99" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#DCE8EF" letter-spacing=".06em">ORGANIC &amp; PAID VELOCITY</text>
           <!-- Chart baseline grid -->
-          <line x1="284" y1="126" x2="484" y2="126" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
-          <line x1="284" y1="158" x2="484" y2="158" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
-          <line x1="284" y1="190" x2="484" y2="190" stroke="#ece8da" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="284" y1="126" x2="484" y2="126" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="284" y1="158" x2="484" y2="158" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="284" y1="190" x2="484" y2="190" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1" stroke-dasharray="3 3"/>
           <!-- Area under curve -->
           <path class="hseo-area" d="M284 208 C316 202, 336 184, 362 174 C388 164, 412 146, 438 130 C456 119, 470 112, 484 106 L484 214 L284 214 Z" fill="url(#heroCurveFill)"/>
           <!-- Animated growth spline -->
-          <path class="hseo-curve" d="M284 208 C316 202, 336 184, 362 174 C388 164, 412 146, 438 130 C456 119, 470 112, 484 106" stroke="#286f64" stroke-width="3" stroke-linecap="round"/>
-          <!-- Secondary attribution dashed spline -->
-          <path class="hseo-curve-sec" d="M284 212 C320 208, 352 198, 384 188 C416 178, 450 162, 484 148" stroke="#7ea69b" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <path class="hseo-curve" d="M284 208 C316 202, 336 184, 362 174 C388 164, 412 146, 438 130 C456 119, 470 112, 484 106" stroke="#53D6B0" stroke-width="3" stroke-linecap="round"/>
+          <!-- Secondary attribution dashed spline (Amber) -->
+          <path class="hseo-curve-sec" d="M284 212 C320 208, 352 198, 384 188 C416 178, 450 162, 484 148" stroke="#D99B50" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
           <!-- Glowing peak node -->
-          <circle class="hseo-peak-glow" cx="484" cy="106" r="9" fill="#286f64" fill-opacity=".2"/>
-          <circle cx="484" cy="106" r="4.5" fill="#286f64" stroke="#ffffff" stroke-width="1.8"/>
+          <circle class="hseo-peak-glow" cx="484" cy="106" r="9" fill="#53D6B0" fill-opacity=".28"/>
+          <circle cx="484" cy="106" r="4.5" fill="#53D6B0" stroke="#142B3A" stroke-width="1.8"/>
 
           <!-- Bottom Right: Channel Mix Animated Bars -->
-          <rect x="268" y="244" width="232" height="78" rx="10" fill="#ffffff" stroke="#e4dfd0" stroke-width="1"/>
-          <text x="284" y="263" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#5e6560" letter-spacing=".06em">CHANNEL ATTRIBUTION</text>
+          <rect x="268" y="244" width="232" height="78" rx="10" fill="#0F212D" stroke="#DCE8EF" stroke-opacity=".16" stroke-width="1"/>
+          <text x="284" y="263" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" fill="#DCE8EF" letter-spacing=".06em">CHANNEL ATTRIBUTION</text>
           <g class="hseo-bars">
-            <text x="284" y="281" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">SEO</text>
-            <rect x="318" y="274" width="142" height="7" rx="3.5" fill="#ece9dd"/>
-            <rect class="hseo-bar hseo-bar-1" x="318" y="274" width="124" height="7" rx="3.5" fill="#173a32"/>
+            <text x="284" y="281" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#FFFFFF">SEO</text>
+            <rect x="318" y="274" width="142" height="7" rx="3.5" fill="#DCE8EF" fill-opacity=".16"/>
+            <rect class="hseo-bar hseo-bar-1" x="318" y="274" width="124" height="7" rx="3.5" fill="#53D6B0"/>
 
-            <text x="284" y="296" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">AEO</text>
-            <rect x="318" y="289" width="142" height="7" rx="3.5" fill="#ece9dd"/>
-            <rect class="hseo-bar hseo-bar-2" x="318" y="289" width="102" height="7" rx="3.5" fill="#286f64"/>
+            <text x="284" y="296" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#FFFFFF">AEO</text>
+            <rect x="318" y="289" width="142" height="7" rx="3.5" fill="#DCE8EF" fill-opacity=".16"/>
+            <rect class="hseo-bar hseo-bar-2" x="318" y="289" width="102" height="7" rx="3.5" fill="#024950"/>
 
-            <text x="284" y="311" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#202522">ADS</text>
-            <rect x="318" y="304" width="142" height="7" rx="3.5" fill="#ece9dd"/>
-            <rect class="hseo-bar hseo-bar-3" x="318" y="304" width="90" height="7" rx="3.5" fill="#558d7f"/>
+            <text x="284" y="311" font-family="Inter, sans-serif" font-size="8" font-weight="600" fill="#FFFFFF">ADS</text>
+            <rect x="318" y="304" width="142" height="7" rx="3.5" fill="#DCE8EF" fill-opacity=".16"/>
+            <rect class="hseo-bar hseo-bar-3" x="318" y="304" width="90" height="7" rx="3.5" fill="#D99B50"/>
           </g>
         </svg>
 
@@ -368,17 +368,17 @@ $renderCaseVisual = function (array $cs): string {
           <svg viewBox="0 0 320 116" fill="none">
             <defs>
               <linearGradient id="expArea" x1="0" y1="0" x2="0" y2="116" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#286f64" stop-opacity=".26"/>
-                <stop offset="100%" stop-color="#286f64" stop-opacity="0"/>
+                <stop offset="0%" style="stop-color:var(--mint);stop-opacity:.35"/>
+                <stop offset="100%" style="stop-color:var(--mint);stop-opacity:0"/>
               </linearGradient>
             </defs>
-            <path d="M10 24h300M10 54h300M10 84h300" stroke="currentColor" stroke-opacity=".1" stroke-dasharray="3 3"/>
+            <path d="M10 24h300M10 54h300M10 84h300" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="3 3"/>
             <path d="M16 96L62 84L108 86L154 68L200 72L248 44L304 18V108H16z" fill="url(#expArea)"/>
-            <polyline class="exp-spark" points="16,96 62,84 108,86 154,68 200,72 248,44 304,18" stroke="#286f64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="62" cy="84" r="3.5" fill="#286f64"/>
-            <circle cx="154" cy="68" r="3.5" fill="#286f64"/>
-            <circle cx="248" cy="44" r="3.5" fill="#286f64"/>
-            <circle cx="304" cy="18" r="4.5" fill="#286f64" stroke="#ffffff" stroke-width="2"/>
+            <polyline class="exp-spark" points="16,96 62,84 108,86 154,68 200,72 248,44 304,18" style="stroke:var(--deep-teal)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="62" cy="84" r="3.5" style="fill:var(--mint)"/>
+            <circle cx="154" cy="68" r="3.5" style="fill:var(--amber)"/>
+            <circle cx="248" cy="44" r="3.5" style="fill:var(--mint)"/>
+            <circle cx="304" cy="18" r="4.5" style="fill:var(--mint);stroke:var(--ink-navy)" stroke-width="2"/>
           </svg>
         </div>
       </article>

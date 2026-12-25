@@ -240,35 +240,35 @@ function render_faq_page(array $pageRow): void {
         <svg viewBox="0 0 420 260" fill="none">
           <defs>
             <linearGradient id="faqGreenBubble" x1="110" y1="36" x2="290" y2="176" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#2c6f63"/>
-              <stop offset="100%" stop-color="#173a32"/>
+              <stop offset="0%" style="stop-color:var(--deep-teal)"/>
+              <stop offset="100%" style="stop-color:var(--ink-navy)"/>
             </linearGradient>
             <linearGradient id="faqLightBubble" x1="250" y1="100" x2="386" y2="215" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="100%" stop-color="#eae7db"/>
+              <stop offset="0%" style="stop-color:var(--white)"/>
+              <stop offset="100%" style="stop-color:var(--soft-blue)"/>
             </linearGradient>
             <filter id="faqShadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#173a32" flood-opacity="0.2"/>
+              <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#142B3A" flood-opacity="0.2"/>
             </filter>
           </defs>
-          <circle cx="280" cy="130" r="122" fill="#286f64" fill-opacity=".08"/>
+          <circle cx="280" cy="130" r="122" style="fill:var(--soft-blue)" fill-opacity=".7"/>
           <!-- Spark strokes -->
-          <g stroke="#286f64" stroke-width="2.5" stroke-linecap="round">
+          <g style="stroke:var(--mint)" stroke-width="2.5" stroke-linecap="round">
             <line x1="308" y1="42" x2="322" y2="22"/>
             <line x1="330" y1="58" x2="352" y2="48"/>
             <line x1="338" y1="80" x2="358" y2="80"/>
           </g>
-          <!-- Primary Forest Green Question Bubble -->
+          <!-- Primary Ink Navy / Deep Teal Question Bubble -->
           <g filter="url(#faqShadow)">
             <rect x="116" y="42" width="166" height="118" rx="30" fill="url(#faqGreenBubble)"/>
-            <path d="M148 156l-10 30 34-22z" fill="#1b433a"/>
+            <path d="M148 156l-10 30 34-22z" style="fill:var(--ink-navy)"/>
           </g>
-          <text x="199" y="124" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-weight="600" font-size="68" fill="#f6f4ee">?</text>
-          <!-- Secondary Ivory Reply Bubble -->
-          <rect x="242" y="114" width="136" height="92" rx="26" fill="url(#faqLightBubble)" stroke="#d5d2c5" stroke-width="1.5"/>
-          <path d="M332 202l16 20-34-16z" fill="#eae7db" stroke="#d5d2c5" stroke-width="1.2"/>
-          <line x1="276" y1="150" x2="344" y2="150" stroke="#7d847c" stroke-width="4" stroke-linecap="round"/>
-          <line x1="276" y1="170" x2="324" y2="170" stroke="#a8ada5" stroke-width="4" stroke-linecap="round"/>
+          <text x="199" y="124" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-weight="600" font-size="68" fill="#53D6B0">?</text>
+          <!-- Secondary White / Soft Blue Reply Bubble -->
+          <rect x="242" y="114" width="136" height="92" rx="26" fill="url(#faqLightBubble)" style="stroke:var(--line-strong)" stroke-width="1.5"/>
+          <path d="M332 202l16 20-34-16z" style="fill:var(--soft-blue);stroke:var(--line-strong)" stroke-width="1.2"/>
+          <line x1="276" y1="150" x2="344" y2="150" style="stroke:var(--deep-teal)" stroke-width="4" stroke-linecap="round"/>
+          <line x1="276" y1="170" x2="324" y2="170" style="stroke:var(--amber)" stroke-width="4" stroke-linecap="round"/>
         </svg>
       </div>
     </div>
@@ -341,22 +341,22 @@ function render_faq_page(array $pageRow): void {
 
     <div class="faq-cta-visual" aria-hidden="true">
       <svg viewBox="0 0 380 200" fill="none">
-        <circle cx="120" cy="140" r="150" fill="#286f64" fill-opacity=".28"/>
+        <circle cx="120" cy="140" r="150" fill="#024950" fill-opacity=".35"/>
         <!-- Minimal studio desk surface -->
-        <rect x="0" y="156" width="380" height="44" fill="#d7d2c3" fill-opacity=".22"/>
+        <rect x="0" y="156" width="380" height="44" fill="#DCE8EF" fill-opacity=".16"/>
         <!-- Sleek Laptop -->
-        <polygon points="48,144 196,144 182,158 34,158" fill="#d4d8d4"/>
-        <rect x="78" y="155" width="76" height="3" rx="1.5" fill="#707873"/>
+        <polygon points="48,144 196,144 182,158 34,158" fill="#DCE8EF"/>
+        <rect x="78" y="155" width="76" height="3" rx="1.5" fill="#53D6B0"/>
         <!-- Ceramic Mug with Averpeak A -->
-        <rect x="238" y="96" width="56" height="62" rx="8" fill="#132621" stroke="#315a4f" stroke-width="1.5"/>
-        <path d="M294 110c14 0 18 10 18 18s-4 18-18 18" stroke="#1b352d" stroke-width="6" stroke-linecap="round"/>
-        <ellipse cx="266" cy="96" rx="28" ry="6" fill="#214339"/>
-        <path d="M259 135l7-14 7 14h-4.2l-2.8-5.5-2.8 5.5z" fill="#f6f4ee"/>
-        <circle cx="266" cy="133" r="1.6" fill="#286f64"/>
-        <!-- Foliage silhouettes -->
-        <ellipse cx="326" cy="54" rx="24" ry="12" transform="rotate(-35 326 54)" fill="#2e594d" fill-opacity=".6"/>
-        <ellipse cx="352" cy="72" rx="26" ry="11" transform="rotate(-15 352 72)" fill="#24483e" fill-opacity=".55"/>
-        <ellipse cx="316" cy="84" rx="20" ry="10" transform="rotate(-55 316 84)" fill="#3b6e60" fill-opacity=".5"/>
+        <rect x="238" y="96" width="56" height="62" rx="8" fill="#142B3A" stroke="#53D6B0" stroke-opacity=".45" stroke-width="1.5"/>
+        <path d="M294 110c14 0 18 10 18 18s-4 18-18 18" stroke="#024950" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="266" cy="96" rx="28" ry="6" fill="#024950"/>
+        <path d="M259 135l7-14 7 14h-4.2l-2.8-5.5-2.8 5.5z" fill="#F6F4EF"/>
+        <circle cx="266" cy="133" r="1.6" fill="#53D6B0"/>
+        <!-- Accents -->
+        <ellipse cx="326" cy="54" rx="24" ry="12" transform="rotate(-35 326 54)" fill="#53D6B0" fill-opacity=".45"/>
+        <ellipse cx="352" cy="72" rx="26" ry="11" transform="rotate(-15 352 72)" fill="#024950" fill-opacity=".75"/>
+        <ellipse cx="316" cy="84" rx="20" ry="10" transform="rotate(-55 316 84)" fill="#D99B50" fill-opacity=".5"/>
       </svg>
     </div>
   </div>

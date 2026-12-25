@@ -30,41 +30,41 @@ function policy_svg_icon(string $name): string {
 function policy_hero_artwork(string $slug): string {
     $defs = '<defs>'
         . '<linearGradient id="polGradDark" x1="120" y1="30" x2="290" y2="230" gradientUnits="userSpaceOnUse">'
-        . '<stop offset="0%" stop-color="#2c7568"/><stop offset="100%" stop-color="#14322a"/>'
+        . '<stop offset="0%" style="stop-color:var(--deep-teal)"/><stop offset="100%" style="stop-color:var(--ink-navy)"/>'
         . '</linearGradient>'
-        . '<filter id="polShadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#14322a" flood-opacity="0.24"/></filter>'
+        . '<filter id="polShadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#142B3A" flood-opacity="0.24"/></filter>'
         . '</defs>';
 
-    $orbit = '<circle cx="220" cy="135" r="115" fill="#286f64" fill-opacity=".07"/>'
-        . '<ellipse cx="220" cy="142" rx="135" ry="44" transform="rotate(-14 220 142)" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.8"/>'
-        . '<ellipse cx="220" cy="142" rx="112" ry="34" transform="rotate(-14 220 142)" stroke="#286f64" stroke-opacity=".22" stroke-width="1.2"/>'
-        . '<ellipse cx="86" cy="108" rx="18" ry="8" transform="rotate(-25 86 108)" fill="#52946d" fill-opacity=".75"/>'
-        . '<ellipse cx="348" cy="82" rx="22" ry="9" transform="rotate(28 348 82)" fill="#4d8f68" fill-opacity=".85"/>'
-        . '<ellipse cx="332" cy="186" rx="20" ry="8.5" transform="rotate(-22 332 186)" fill="#3b7b57" fill-opacity=".85"/>';
+    $orbit = '<circle cx="220" cy="135" r="115" style="fill:var(--soft-blue)" fill-opacity=".65"/>'
+        . '<ellipse cx="220" cy="142" rx="135" ry="44" transform="rotate(-14 220 142)" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.8"/>'
+        . '<ellipse cx="220" cy="142" rx="112" ry="34" transform="rotate(-14 220 142)" style="stroke:var(--deep-teal)" stroke-opacity=".28" stroke-width="1.2"/>'
+        . '<ellipse cx="86" cy="108" rx="18" ry="8" transform="rotate(-25 86 108)" style="fill:var(--mint)" fill-opacity=".75"/>'
+        . '<ellipse cx="348" cy="82" rx="22" ry="9" transform="rotate(28 348 82)" style="fill:var(--deep-teal)" fill-opacity=".75"/>'
+        . '<ellipse cx="332" cy="186" rx="20" ry="8.5" transform="rotate(-22 332 186)" style="fill:var(--amber)" fill-opacity=".75"/>';
 
     if ($slug === 'editorial-policy') {
         $center = '<g filter="url(#polShadow)">'
             . '<rect x="148" y="42" width="144" height="176" rx="20" fill="url(#polGradDark)"/>'
-            . '<rect x="174" y="82" width="92" height="10" rx="5" fill="#f6f4ee" fill-opacity=".88"/>'
-            . '<rect x="174" y="106" width="76" height="8" rx="4" fill="#9fd4c5" fill-opacity=".78"/>'
-            . '<rect x="174" y="128" width="62" height="8" rx="4" fill="#9fd4c5" fill-opacity=".58"/>'
-            . '<circle cx="264" cy="184" r="24" fill="#f6f4ee"/>'
-            . '<path d="M254 184l6.5 6.5 13-13" stroke="#1e574e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+            . '<rect x="174" y="82" width="92" height="10" rx="5" fill="#FFFFFF" fill-opacity=".88"/>'
+            . '<rect x="174" y="106" width="76" height="8" rx="4" fill="#53D6B0" fill-opacity=".82"/>'
+            . '<rect x="174" y="128" width="62" height="8" rx="4" fill="#DCE8EF" fill-opacity=".6"/>'
+            . '<circle cx="264" cy="184" r="24" fill="#53D6B0"/>'
+            . '<path d="M254 184l6.5 6.5 13-13" stroke="#142B3A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
             . '</g>';
     } elseif ($slug === 'terms') {
         $center = '<g filter="url(#polShadow)">'
             . '<path d="M220 34l76 28v58c0 54-33 93-76 110-43-17-76-56-76-110V62l76-28z" fill="url(#polGradDark)"/>'
             . '<path d="M220 48l62 23v48c0 44-27 77-62 92-35-15-62-48-62-92V71l62-23z" fill="#ffffff" fill-opacity=".08"/>'
-            . '<path d="M220 84v74M188 104h64M196 104l-13 30h26l-13-30zM244 104l-13 30h26l-13-30zM200 158h40" stroke="#f6f4ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+            . '<path d="M220 84v74M188 104h64M196 104l-13 30h26l-13-30zM244 104l-13 30h26l-13-30zM200 158h40" stroke="#53D6B0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
             . '</g>';
     } else {
         $center = '<g filter="url(#polShadow)">'
             . '<path d="M220 34l76 28v58c0 54-33 93-76 110-43-17-76-56-76-110V62l76-28z" fill="url(#polGradDark)"/>'
             . '<path d="M220 48l62 23v48c0 44-27 77-62 92-35-15-62-48-62-92V71l62-23z" fill="#ffffff" fill-opacity=".08"/>'
-            . '<rect x="192" y="116" width="56" height="44" rx="8" fill="#f6f4ee"/>'
-            . '<path d="M204 116v-12a16 16 0 0132 0v12" stroke="#f6f4ee" stroke-width="6.5" stroke-linecap="round"/>'
-            . '<circle cx="220" cy="135" r="5" fill="#173a32"/>'
-            . '<path d="M220 138v9" stroke="#173a32" stroke-width="4" stroke-linecap="round"/>'
+            . '<rect x="192" y="116" width="56" height="44" rx="8" fill="#FFFFFF"/>'
+            . '<path d="M204 116v-12a16 16 0 0132 0v12" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>'
+            . '<circle cx="220" cy="135" r="5" fill="#142B3A"/>'
+            . '<path d="M220 138v9" stroke="#142B3A" stroke-width="4" stroke-linecap="round"/>'
             . '</g>';
     }
 
